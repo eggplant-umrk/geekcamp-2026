@@ -1,0 +1,13 @@
+{
+  "name": "@next-commit/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@next-commit/shared": "workspace:*",
+    "hono": "4.13.23"
+  }
+}
