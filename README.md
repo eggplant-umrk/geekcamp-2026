@@ -18,7 +18,14 @@
 | `docs/interview/` | 使う人への聞き取りのメモ |
 | `docs/pitch/` | 発表の台本・スライドの下書き・想定質問 |
 | `docs/GitHub運用ルール.md` | GitHub の使い方の決まり（**最初に読んでください**） |
-| `app/` | アプリのコード |
+| `docs/project-facts.md` | 表記・場所・日程などの事実 |
+| `docs/numbers.md` | 数字（費用・時間）。数字はここにだけ書く |
+| `docs/questions-for-user.md` | 迷ったことを、選ぶ形で書く場所 |
+| `CLAUDE.md` | AI のセッション共通の決まり |
+| `shared/` | データの形（Zod）と、確かめ用の例の JSON。**正はここ** |
+| `api/` | Hono API（梅澤） |
+| `web/` | 画面（あいら。技術は選択中） |
+| `app/` | （今は使っていない。どうするかは `docs/questions-for-user.md`） |
 | `hardware/` | 電子工作・回路・3D データなど |
 | `assets/` | 画像・ロゴ・動画の素材 |
 
@@ -35,4 +42,11 @@
 
 ## 動かし方
 
-（アプリができたら書く）
+Node.js 24 以上と pnpm が要ります。アプリ本体はまだありません。今あるのは、データの形とその確かめです。
+
+```bash
+pnpm install
+pnpm typecheck   # 型の確認
+pnpm lint        # 静的解析（Biome）
+pnpm test        # テスト（Vitest）
+```
