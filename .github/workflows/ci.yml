@@ -1,0 +1,43 @@
+name: CI（型・静的解析・テスト）
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 型の確認・静的解析・テスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: コードを取り出す
+        uses: actions/checkout@v7
+
+      - name: pnpm を入れる（版は package.json の packageManager から）
+        uses: pnpm/action-setup@v6
+
+      - name: Node.js を入れる
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: パッケージを入れる
+        run: pnpm install --frozen-lockfile
+
+      - name: 型の確認
+        run: pnpm typecheck
+
+      - name: 静的解析（Biome）
+        run: pnpm lint
+
+      - name: テスト（Vitest）
+        run: pnpm test
