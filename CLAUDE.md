@@ -15,6 +15,7 @@
 - `--force` と `reset --hard` は使わない
 - PR は、頼まれない限りマージしない
 - commit と PR に、`Co-Authored-By`・`Generated with` などの AI の末尾の行を付けない
+- PR の本文に「AI で作った部分」は書かなくてよい
 - GPG 署名は今の設定のままにする（付けたり外したりしない）
 - 頼まれていないファイルを commit に入れない。入れる前に `git status` で確かめる
 

@@ -3,7 +3,7 @@ import { EvidenceIdSchema } from "./evidence";
 
 // レベルと差分：どちらもコードが決める。AI は決めない。
 
-/** レベル（1〜5）。段の数は仮。docs/questions-for-user.md の Q1。 */
+/** レベル（1〜5 の5段）。 */
 export const LevelSchema = z.int().min(1).max(5);
 export type Level = z.infer<typeof LevelSchema>;
 

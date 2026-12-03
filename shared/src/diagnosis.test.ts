@@ -54,6 +54,13 @@ describe("壊した JSON は弾かれる", () => {
     expect(issuePaths(value)).toEqual(["ai.praises.0.evidenceIds.1"]);
   });
 
+  it("ほめる点が1つも無い", () => {
+    const value = broken(freshmanEmpty, (copy) => {
+      copy.ai.praises = [];
+    });
+    expect(issuePaths(value)).toEqual(["ai.praises"]);
+  });
+
   it("ほめる点に、根拠 ID が1つも無い", () => {
     const value = broken(freshmanEmpty, (copy) => {
       const praise = copy.ai.praises[0];

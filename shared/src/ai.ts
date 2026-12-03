@@ -32,8 +32,8 @@ export const RecommendedEventSchema = z.strictObject({
 export const AiOutputSchema = z.strictObject({
   /** 使ったモデルの名前。 */
   model: z.string().min(1),
-  /** ほめる点。0 個でもよい（無理に作らせない）。 */
-  praises: z.array(PraiseSchema),
+  /** ほめる点。1 個以上。 */
+  praises: z.array(PraiseSchema).min(1),
   gaps: z.array(GapSchema),
   /** 次にやること。1〜3 個。 */
   nextActions: z.array(NextActionSchema).min(1).max(3),
