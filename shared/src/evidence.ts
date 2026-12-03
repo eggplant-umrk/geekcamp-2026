@@ -1,0 +1,65 @@
+import { z } from "zod";
+
+// 根拠：取り込んだ活動から、コードが作る。AI はこの ID を引用してほめる。
+
+/** 根拠の ID。コードが付ける（例：ev_github_repo_1）。 */
+export const EvidenceIdSchema = z.string().regex(/^ev_[a-z0-9_]+$/, "根拠 ID は ev_ で始める");
+export type EvidenceId = z.infer<typeof EvidenceIdSchema>;
+
+/** 日時（ISO 8601、時差つき。例：2026-12-01T09:00:00+09:00）。 */
+export const DateTimeSchema = z.iso.datetime({ offset: true });
+
+const evidenceBase = {
+  id: EvidenceIdSchema,
+  /** 画面に出す短い題名（リポジトリ名・記事の題名・イベント名など）。 */
+  title: z.string().min(1),
+  /** その活動が起きた日時。 */
+  occurredAt: DateTimeSchema,
+};
+
+/** GitHub のリポジトリ。数はコードが数える。 */
+export const GithubRepoEvidenceSchema = z.strictObject({
+  ...evidenceBase,
+  kind: z.literal("github_repo"),
+  /** owner/name の形。 */
+  repoFullName: z.string().regex(/^[^/\s]+\/[^/\s]+$/),
+  url: z.url(),
+  commitCount: z.int().min(0),
+  languages: z.array(z.string().min(1)),
+  hasReadme: z.boolean(),
+});
+
+/** Zenn・Qiita の記事。 */
+export const ArticleEvidenceSchema = z.strictObject({
+  ...evidenceBase,
+  kind: z.literal("article"),
+  site: z.enum(["zenn", "qiita"]),
+  url: z.url(),
+  likeCount: z.int().min(0),
+});
+
+/** イベントへの参加。参加履歴は質問で聞くので、保存したイベントに無いこともある。 */
+export const EventAttendanceEvidenceSchema = z.strictObject({
+  ...evidenceBase,
+  kind: z.literal("event_attendance"),
+  /** 1日1回のバッチで保存したイベントに当たるものがあれば、その ID。無ければ null。 */
+  eventId: z.string().min(1).nullable(),
+  url: z.url().nullable(),
+});
+
+/** 質問への回答。 */
+export const AnswerEvidenceSchema = z.strictObject({
+  ...evidenceBase,
+  kind: z.literal("answer"),
+  questionId: z.string().min(1),
+  questionText: z.string().min(1),
+  answerText: z.string().min(1),
+});
+
+export const EvidenceSchema = z.discriminatedUnion("kind", [
+  GithubRepoEvidenceSchema,
+  ArticleEvidenceSchema,
+  EventAttendanceEvidenceSchema,
+  AnswerEvidenceSchema,
+]);
+export type Evidence = z.infer<typeof EvidenceSchema>;

@@ -1,0 +1,6 @@
+// 正とするデータの形。API と画面は、ここから読み込んで使う。
+export * from "./ai";
+export * from "./diagnosis";
+export * from "./event";
+export * from "./evidence";
+export * from "./level";

@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "id": "dg_example_broken_1",
+  "userId": "11111111-1111-4111-8111-111111111111",
+  "createdAt": "2026-12-07T20:00:00+09:00",
+  "evidences": [
+    {
+      "id": "ev_github_repo_1",
+      "kind": "github_repo",
+      "title": "c-kadai",
+      "occurredAt": "2026-11-20T21:30:00+09:00",
+      "repoFullName": "example-freshman/c-kadai",
+      "url": "https://github.com/example-freshman/c-kadai",
+      "commitCount": 2,
+      "languages": ["C"],
+      "hasReadme": false
+    },
+    {
+      "id": "ev_answer_1",
+      "kind": "answer",
+      "title": "授業の課題について",
+      "occurredAt": "2026-12-07T19:55:00+09:00",
+      "questionId": "q_class_work",
+      "questionText": "授業の課題で、最後まで作りきったものはありますか？",
+      "answerText": "C言語の授業で、じゃんけんゲームを最後まで作りました。"
+    },
+    {
+      "id": "ev_answer_2",
+      "kind": "answer",
+      "title": "イベントへの参加について",
+      "occurredAt": "2026-12-07T19:56:00+09:00",
+      "questionId": "q_event_history",
+      "questionText": "勉強会やハッカソンに参加したことはありますか？",
+      "answerText": "connpass は見たことがありますが、参加したことはありません。"
+    }
+  ],
+  "level": {
+    "level": 1,
+    "ruleVersion": "example-1",
+    "counts": {
+      "githubRepos": 1,
+      "githubCommits": 2,
+      "articles": 0,
+      "eventsAttended": 0
+    }
+  },
+  "diff": null,
+  "eventCandidates": [
+    {
+      "id": "evt_connpass_100001",
+      "source": "connpass",
+      "sourceEventId": "100001",
+      "title": "はじめての Git・GitHub もくもく会（例）",
+      "url": "https://example.connpass.com/event/100001/",
+      "startsAt": "2026-12-14T19:00:00+09:00",
+      "endsAt": "2026-12-14T21:00:00+09:00",
+      "format": "online",
+      "place": null,
+      "tags": ["初心者歓迎", "Git"],
+      "difficulty": "beginner",
+      "fetchedAt": "2026-12-07T04:00:00+09:00"
+    },
+    {
+      "id": "evt_connpass_100002",
+      "source": "connpass",
+      "sourceEventId": "100002",
+      "title": "学生向け Web 開発 LT 会（例）",
+      "url": "https://example.connpass.com/event/100002/",
+      "startsAt": "2026-12-18T18:30:00+09:00",
+      "endsAt": null,
+      "format": "offline",
+      "place": "東京都（例）",
+      "tags": ["学生", "LT"],
+      "difficulty": "intermediate",
+      "fetchedAt": "2026-12-07T04:00:00+09:00"
+    }
+  ],
+  "ai": {
+    "model": "example-model",
+    "praises": [
+      {
+        "text": "授業のじゃんけんゲームを最後まで作りきっています。作りきる経験は、次の作品の土台になります。",
+        "evidenceIds": ["ev_github_repo_99"]
+      },
+      {
+        "text": "課題を GitHub に上げています。最初の1つを上げるのがいちばん大変なので、もう一歩目は踏み出せています。",
+        "evidenceIds": ["ev_github_repo_1"]
+      }
+    ],
+    "gaps": [
+      {
+        "text": "リポジトリに README がなく、何を作ったのかが外から分かりません。"
+      }
+    ],
+    "nextActions": [
+      {
+        "title": "c-kadai に README を書く",
+        "detail": "何を作ったか、どう動かすかを3行で書きます。"
+      },
+      {
+        "title": "じゃんけんゲームも GitHub に上げる",
+        "detail": "作りきったものを、もう1つ見える場所に置きます。"
+      }
+    ],
+    "recommendedEvents": [
+      {
+        "eventId": "evt_connpass_100001",
+        "reason": "はじめて向けで、オンラインなので、最初の1回として参加しやすいです。"
+      }
+    ]
+  }
+}
