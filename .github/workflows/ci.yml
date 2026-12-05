@@ -1,4 +1,4 @@
-name: CI（型・静的解析・テスト）
+name: CI（型・静的解析・テスト・build）
 
 on:
   pull_request:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: 型の確認・静的解析・テスト
+    name: 型の確認・静的解析・テスト・build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,5 +39,8 @@ jobs:
       - name: 静的解析（Biome）
         run: pnpm lint
 
-      - name: テスト（Vitest）
+      - name: テスト（Vitest。shared の形と、web の見本のデータ）
         run: pnpm test
+
+      - name: web の build
+        run: pnpm --filter web build
