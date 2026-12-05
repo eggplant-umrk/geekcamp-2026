@@ -13,6 +13,21 @@
 | 本番の URL（API） | 未定 |
 | 技術構成の図 | `docs/architecture/stack.png`（もとは `docs/architecture/stack.html`） |
 
+## Cloudflare Pages の設定に使う値
+
+まだ Cloudflare のプロジェクトは作っていない（作るのは梅澤）。作るときに、次の値を入れる。
+
+| 設定 | 値 |
+|---|---|
+| ルートのフォルダ（Root directory） | リポジトリの一番上（空のまま。`web` にしない。`shared/` を一緒に読むため） |
+| build のコマンド（Build command） | `pnpm --filter web build` |
+| 出力フォルダ（Build output directory） | `web/dist` |
+| Node.js の版 | 24（`package.json` の engines に合わせる。Pages の環境変数 `NODE_VERSION` で指定する） |
+
+- 出力フォルダは、2026/12/6 に手元で `pnpm --filter web build` を流して `web/dist` に出ることを確かめた
+- build したものには、見本のデータ（MSW）は入らない。本物の API ができるまで、公開した画面では「診断の結果」と「話せるネタ帳」は取得エラーになる
+- API の置き場所は、環境変数 `VITE_API_BASE_URL` で渡す（秘密の値ではない。今は未定）
+
 ## 正式な表記
 
 | もの | 表記 |

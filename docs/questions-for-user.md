@@ -4,7 +4,33 @@
 
 ## まだ答えが出ていないもの
 
-（今は無し）
+### Q7. PR #4 がまだ main に入っていなかった（2026/12/6）
+
+A4 は「PR #4 が main に入っていること」が前提だったが、始めたとき PR #4 は開いたままだった。マージは梅澤がするものなので、していない。
+
+- したこと：PR #4 の枝 `docs/rename-nobishiro` の先から `feat/web-skeleton` を作った。A4 の PR は、PR #4 の枝に向けて作る
+- A（おすすめ）：梅澤が PR #4 を先にマージする。そのあと A4 の PR の向き先を main に変える（PR #4 の枝を消すと、GitHub が自動で main に向け直す）
+- B：A4 の PR を、PR #4 の中身ごと main に向ける
+
+### Q8. 話せるネタ帳のデータの形を、仮に決めた（2026/12/6）
+
+`shared/` にネタ帳の形が無かったので、画面を作るために `shared/src/notebook.ts` に足した（例は `shared/examples/notebook.json`、テストは `shared/src/notebook.test.ts`）。
+
+- 仮に決めたこと：
+  - 保存したほめ言葉 1 つは、ID（`sp_…`）・もとの診断の ID・保存した日時・ほめ言葉・引用した根拠の写しを持つ
+  - ほめ言葉が引用する根拠 ID は、一緒に持っている根拠に実在しないと弾く
+  - API の道は、仮に `GET /api/diagnoses/latest`（診断の結果）と `GET /api/notebook`（ネタ帳）にした（`web/src/api/endpoints.ts`）
+- A（おすすめ）：このまま進める。api/ を作るときに合わなければ、`shared/` を先に直す
+- B：形や道を変える（どう変えるかを教えてほしい）
+
+### Q9. shadcn/ui が今入れるパッケージが、了承の一覧と違った（2026/12/6）
+
+shadcn/ui の今の CLI（4.24.1）で button と card を入れると、一覧に無い `radix-ui`（まとめ版）・`cn`・`tw-animate-css`・`shadcn` を入れようとした。一覧に無いので、これらは外した。
+
+- したこと：CLI が作った button と card はそのまま使い、読み込み先だけを一覧にあるもの（`@radix-ui/react-slot`・`clsx`・`tailwind-merge`・`class-variance-authority`）に書き直した。`lucide-react` は button と card では使わないので、入れていない
+- 困ること：あいらが CLI で部品を足す（`pnpm dlx shadcn@latest add …`）と、また一覧に無いパッケージが入り、読み込み先も `radix-ui`・`cn` になる
+- A（おすすめ）：`radix-ui`・`cn`・`tw-animate-css`・`shadcn`・`lucide-react` を「入れてよい」に足す。あいらが CLI をそのまま使える
+- B：今のまま。部品を足すたびに、読み込み先を手で書き直す
 
 ## 済んだもの
 
@@ -49,3 +75,12 @@ Windows では git がファイルを CRLF の改行で取り出すので、Biom
 - C：そのままにして、Biome は CI の結果で見る
 - 答え（2026/12/6、梅澤）：A。決まった。`.gitattributes` に `* text=auto eol=lf` を足す
 - したこと：`.gitattributes` を足し、`git add --renormalize .` を流した。`docs/decisions.md` にも書いた
+
+### Q6. React の型のパッケージ（`@types/react`・`@types/react-dom`）を入れてよいか（2026/12/6）
+
+React は型を自分では持っていないので、TypeScript で画面（`.tsx`）を書くと、この 2 つが無いと型の確かめが通らない。A4 の頼みの一覧には入っていなかった。どちらも型だけのパッケージで、公開する画面の中身には入らない。
+
+- A（おすすめ）：`web/` の devDependencies に `@types/react` と `@types/react-dom` を足す。CLAUDE.md の一覧にも足す
+- B：入れない。`web/` の型の確かめをやめるか、型を手で書くことになる（CLAUDE.md の 6 に合わない）
+- 答え（2026/12/6、梅澤）：A。入れてよい。`@types/node` も、`vite.config.ts` などの型の確かめに要るときだけ入れてよい
+- したこと：`@types/react` と `@types/react-dom` を `web/` の devDependencies に入れ、CLAUDE.md の一覧に足した。`@types/node` は要らなかったので入れていない
