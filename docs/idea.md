@@ -83,7 +83,7 @@
 | 名前 | 担当 |
 |---|---|
 | 梅澤 | バックエンド・AI（Hono／Cloudflare Workers、Supabase、Claude、Evals）、デプロイ、ほか全部 |
-| あいら | フロントエンド（技術はA〜Dから選択中。診断の流れ、結果画面、差分とネタ帳の見せ方）、デバッグ |
+| あいら | フロントエンド（React + Vite + TypeScript、Cloudflare Pages。足す候補は shadcn/ui・Tailwind・TanStack Query。診断の流れ、結果画面、差分とネタ帳の見せ方）、デバッグ |
 | 2人で | 最初の半日でデータの形（`contracts.ts`）とサンプルのJSONを決める／イベント一覧／デモの台本 |
 
 ### 保留

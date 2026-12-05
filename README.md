@@ -24,7 +24,7 @@
 | `CLAUDE.md` | AI のセッション共通の決まり |
 | `shared/` | データの形（Zod）と、確かめ用の例の JSON。**正はここ** |
 | `api/` | Hono API（梅澤） |
-| `web/` | 画面（あいら。技術は選択中） |
+| `web/` | 画面（あいら。React + Vite + TypeScript、Cloudflare Pages） |
 | `hardware/` | 電子工作・回路・3D データなど |
 | `assets/` | 画像・ロゴ・動画の素材 |
 
