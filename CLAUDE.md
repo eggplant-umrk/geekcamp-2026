@@ -69,9 +69,16 @@
 
 ## 10. 入れてよいパッケージ
 
-- 今入れてよいのは、zod・typescript・vitest・Biome・hono まで
+- 全体で入れてよいのは、zod・typescript・vitest・Biome・hono
+- `web/` では、加えて次のものを入れてよい（2026/12/6、梅澤の了承済み）
+  - react・react-dom・@types/react・@types/react-dom（型だけ。devDependencies に入れる）
+  - vite・@vitejs/plugin-react
+  - tailwindcss・@tailwindcss/vite
+  - @tanstack/react-query
+  - msw
+  - shadcn/ui が入れるもの（class-variance-authority・clsx・tailwind-merge・lucide-react・使う部品の @radix-ui/*）
 - ほかが必要になったら、入れずに `docs/questions-for-user.md` に書く
-- `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。足す候補は shadcn/ui・Tailwind・TanStack Query（どれもまだ入れていない）
+- `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。Tailwind・shadcn/ui・TanStack Query・MSW を使う
 
 ## 11. 確かめるコマンド
 
@@ -80,4 +87,6 @@ pnpm install
 pnpm typecheck   # 型の確認
 pnpm lint        # 静的解析（Biome）
 pnpm test        # テスト（Vitest）
+pnpm --filter web build   # web の build（出力は web/dist）
+pnpm dev         # 画面を手元で動かす（見本のデータが出る）
 ```
