@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "userId": "22222222-2222-4222-8222-222222222222",
+  "savedPraises": [
+    {
+      "id": "sp_1",
+      "diagnosisId": "dg_example_active_1",
+      "savedAt": "2026-12-01T21:10:00+09:00",
+      "praise": {
+        "text": "todo-app を作り始めてから、少しずつ commit を重ねています。続けて手を動かせるのは強みです。",
+        "evidenceIds": ["ev_github_repo_1"]
+      },
+      "evidences": [
+        {
+          "id": "ev_github_repo_1",
+          "kind": "github_repo",
+          "title": "todo-app",
+          "occurredAt": "2026-11-28T23:10:00+09:00",
+          "repoFullName": "example-sophomore/todo-app",
+          "url": "https://github.com/example-sophomore/todo-app",
+          "commitCount": 34,
+          "languages": ["TypeScript", "CSS"],
+          "hasReadme": true
+        }
+      ]
+    },
+    {
+      "id": "sp_2",
+      "diagnosisId": "dg_example_active_2",
+      "savedAt": "2026-12-10T21:05:00+09:00",
+      "praise": {
+        "text": "前回から、記事を1本書いています。詰まったところを言葉にできるのは、面接で話せる強みです。",
+        "evidenceIds": ["ev_article_1"]
+      },
+      "evidences": [
+        {
+          "id": "ev_article_1",
+          "kind": "article",
+          "title": "はじめて TODO アプリを作って詰まったところ（例）",
+          "occurredAt": "2026-12-08T20:00:00+09:00",
+          "site": "zenn",
+          "url": "https://zenn.dev/example_sophomore/articles/first-todo-app",
+          "likeCount": 3
+        }
+      ]
+    },
+    {
+      "id": "sp_3",
+      "diagnosisId": "dg_example_active_2",
+      "savedAt": "2026-12-10T21:06:00+09:00",
+      "praise": {
+        "text": "前回のあと、新しく algorithm-practice を始めています。作ることと学ぶことの両方が進んでいます。",
+        "evidenceIds": ["ev_github_repo_2", "ev_article_1"]
+      },
+      "evidences": [
+        {
+          "id": "ev_github_repo_2",
+          "kind": "github_repo",
+          "title": "algorithm-practice",
+          "occurredAt": "2026-12-09T22:40:00+09:00",
+          "repoFullName": "example-sophomore/algorithm-practice",
+          "url": "https://github.com/example-sophomore/algorithm-practice",
+          "commitCount": 12,
+          "languages": ["Python"],
+          "hasReadme": false
+        },
+        {
+          "id": "ev_article_1",
+          "kind": "article",
+          "title": "はじめて TODO アプリを作って詰まったところ（例）",
+          "occurredAt": "2026-12-08T20:00:00+09:00",
+          "site": "zenn",
+          "url": "https://zenn.dev/example_sophomore/articles/first-todo-app",
+          "likeCount": 3
+        }
+      ]
+    }
+  ]
+}
