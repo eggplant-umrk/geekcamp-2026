@@ -71,7 +71,7 @@
 
 - 今入れてよいのは、zod・typescript・vitest・Biome・hono まで
 - ほかが必要になったら、入れずに `docs/questions-for-user.md` に書く
-- `web/` には、あいらが技術を選ぶまで、フロントのフレームワークを入れない
+- `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。足す候補は shadcn/ui・Tailwind・TanStack Query（どれもまだ入れていない）
 
 ## 11. 確かめるコマンド
 

@@ -39,3 +39,13 @@
   - おすすめイベントの数に上限は付けていない
 - 答え（2026/12/4、梅澤）：ほめる点は 1 個以上にする
 - したこと：`shared/src/ai.ts` を 1 個以上に直し、0 個が弾かれるテストを足した。ほかの仮決めには答えが無かったので、そのままにしてある
+
+### Q5. Windows の手元で `pnpm lint`（Biome）が改行のせいで失敗する（2026/12/6）
+
+Windows では git がファイルを CRLF の改行で取り出すので、Biome が「改行が違う」と言って失敗する。中身の問題ではなく、CI（Linux）では通る。2026/12/6 に梅澤の PC で起きた。
+
+- A（おすすめ）：`.gitattributes` に `* text=auto eol=lf` を足して、どの PC でも LF で取り出す。あいらの PC でも同じことが起きないようになる
+- B：`biome.json` で改行の確かめをゆるめる
+- C：そのままにして、Biome は CI の結果で見る
+- 答え（2026/12/6、梅澤）：A。決まった。`.gitattributes` に `* text=auto eol=lf` を足す
+- したこと：`.gitattributes` を足し、`git add --renormalize .` を流した。`docs/decisions.md` にも書いた
