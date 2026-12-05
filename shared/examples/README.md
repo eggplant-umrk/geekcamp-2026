@@ -1,6 +1,6 @@
 # shared/examples/
 
-確かめ用の例の JSON。`shared/src/diagnosis.test.ts` が、形に合うか（合わないか）を確かめる。
+確かめ用の例の JSON。`shared/src/diagnosis.test.ts` と `shared/src/notebook.test.ts` が、形に合うか（合わないか）を確かめる。
 中身はすべて作りものの例で、実在の人やイベントではない。
 
 | ファイル                          | 中身                                                         | 形に合うか           |
@@ -8,3 +8,4 @@
 | `freshman-empty.json`             | GitHub がほぼ空の1年生（初めての診断）                       | 合う                 |
 | `some-activity.json`              | 少し活動がある人（前回との差分つき）                         | 合う                 |
 | `broken-unknown-evidence-id.json` | わざと壊した例。ほめる点が、実在しない根拠 ID を引用している | 合わない（弾かれる） |
+| `notebook.json`                   | 話せるネタ帳（保存したほめ言葉が 3 つ）                      | 合う                 |

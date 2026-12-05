@@ -4,3 +4,4 @@ export * from "./diagnosis";
 export * from "./event";
 export * from "./evidence";
 export * from "./level";
+export * from "./notebook";
