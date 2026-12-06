@@ -14,6 +14,7 @@
 - `main` に直接 push しない。ブランチ → PR の順で入れる
 - `--force` と `reset --hard` は使わない
 - PR は、頼まれない限りマージしない
+- PR のマージは、梅澤の許可をもらってからリーダーがしてよい。やり方は Create a merge commit。許可はその PR ごとにもらう
 - commit と PR に、`Co-Authored-By`・`Generated with` などの AI の末尾の行を付けない
 - PR の本文に「AI で作った部分」は書かなくてよい
 - GPG 署名は今の設定のままにする（付けたり外したりしない）
@@ -69,9 +70,17 @@
 
 ## 10. 入れてよいパッケージ
 
-- 今入れてよいのは、zod・typescript・vitest・Biome・hono まで
+- 全体で入れてよいのは、zod・typescript・vitest・Biome・hono
+- `web/` では、加えて次のものを入れてよい（2026/12/6、梅澤の了承済み）
+  - react・react-dom・@types/react・@types/react-dom（型だけ。devDependencies に入れる）
+  - vite・@vitejs/plugin-react
+  - tailwindcss・@tailwindcss/vite
+  - @tanstack/react-query
+  - msw
+  - shadcn/ui が入れるもの（class-variance-authority・cn・radix-ui・使う部品の @radix-ui/*・lucide-react・tw-animate-css・shadcn・clsx・tailwind-merge）
+  - 今入っているのは class-variance-authority・cn・radix-ui・tw-animate-css・shadcn（`cn` と `shadcn` は shadcn 公式のパッケージ。2026/12/6 に了承）。部品は `pnpm dlx shadcn@latest add <部品>` で足す
 - ほかが必要になったら、入れずに `docs/questions-for-user.md` に書く
-- `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。足す候補は shadcn/ui・Tailwind・TanStack Query（どれもまだ入れていない）
+- `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。Tailwind・shadcn/ui・TanStack Query・MSW を使う
 
 ## 11. 確かめるコマンド
 
@@ -80,4 +89,6 @@ pnpm install
 pnpm typecheck   # 型の確認
 pnpm lint        # 静的解析（Biome）
 pnpm test        # テスト（Vitest）
+pnpm --filter web build   # web の build（出力は web/dist）
+pnpm dev         # 画面を手元で動かす（見本のデータが出る）
 ```

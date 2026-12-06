@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["api/**", "shared/**", "web/**", "*.json"]
+    "includes": ["api/**", "shared/**", "web/**", "*.json", "!web/public/mockServiceWorker.js"]
   },
   "formatter": {
     "indentStyle": "space",
@@ -17,6 +17,11 @@
     "enabled": true,
     "rules": {
       "preset": "recommended"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   }
 }

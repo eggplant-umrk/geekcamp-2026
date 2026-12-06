@@ -49,3 +49,51 @@ Windows では git がファイルを CRLF の改行で取り出すので、Biom
 - C：そのままにして、Biome は CI の結果で見る
 - 答え（2026/12/6、梅澤）：A。決まった。`.gitattributes` に `* text=auto eol=lf` を足す
 - したこと：`.gitattributes` を足し、`git add --renormalize .` を流した。`docs/decisions.md` にも書いた
+
+### Q6. React の型のパッケージ（`@types/react`・`@types/react-dom`）を入れてよいか（2026/12/6）
+
+React は型を自分では持っていないので、TypeScript で画面（`.tsx`）を書くと、この 2 つが無いと型の確かめが通らない。A4 の頼みの一覧には入っていなかった。どちらも型だけのパッケージで、公開する画面の中身には入らない。
+
+- A（おすすめ）：`web/` の devDependencies に `@types/react` と `@types/react-dom` を足す。CLAUDE.md の一覧にも足す
+- B：入れない。`web/` の型の確かめをやめるか、型を手で書くことになる（CLAUDE.md の 6 に合わない）
+- 答え（2026/12/6、梅澤）：A。入れてよい。`@types/node` も、`vite.config.ts` などの型の確かめに要るときだけ入れてよい
+- したこと：`@types/react` と `@types/react-dom` を `web/` の devDependencies に入れ、CLAUDE.md の一覧に足した。`@types/node` は要らなかったので入れていない
+
+### Q7. PR #4 がまだ main に入っていなかった（2026/12/6）
+
+A4 は「PR #4 が main に入っていること」が前提だったが、始めたとき PR #4 は開いたままだった。マージは梅澤がするものなので、していない。
+
+- したこと：PR #4 の枝 `docs/rename-nobishiro` の先から `feat/web-skeleton` を作った。A4 の PR は、PR #4 の枝に向けて作る
+- A（おすすめ）：梅澤が PR #4 を先にマージする。そのあと A4 の PR の向き先を main に変える（PR #4 の枝を消すと、GitHub が自動で main に向け直す）
+- B：A4 の PR を、PR #4 の中身ごと main に向ける
+- 答え（2026/12/6、梅澤）：A。PR #4 をマージしてよい（やり方は Create a merge commit）
+- したこと：PR #4 の CI が success であることを確かめてからマージし、枝 `docs/rename-nobishiro` を消した。PR #5 は自動では main に向き直らず、閉じた状態になった。そこで、消した枝を同じ commit でいったん戻し、PR #5 を開き直して main に向けてから、その枝をもう一度消した。main を `feat/web-skeleton` に取り込んだ（衝突なし）
+
+### Q8. 話せるネタ帳のデータの形を、仮に決めた（2026/12/6）
+
+`shared/` にネタ帳の形が無かったので、画面を作るために `shared/src/notebook.ts` に足した（例は `shared/examples/notebook.json`、テストは `shared/src/notebook.test.ts`）。
+
+- 仮に決めたこと：
+  - 保存したほめ言葉 1 つは、ID（`sp_…`）・もとの診断の ID・保存した日時・ほめ言葉・引用した根拠の写しを持つ
+  - ほめ言葉が引用する根拠 ID は、一緒に持っている根拠に実在しないと弾く
+  - API の道は、仮に `GET /api/diagnoses/latest`（診断の結果）と `GET /api/notebook`（ネタ帳）にした（`web/src/api/endpoints.ts`）
+- A（おすすめ）：このまま進める。api/ を作るときに合わなければ、`shared/` を先に直す
+- B：形や道を変える（どう変えるかを教えてほしい）
+- 答え（2026/12/6、梅澤）：ネタ帳の形と API の道は仮。12/9〜10 のバックエンドの作業で梅澤が正式に決める
+
+### Q9. shadcn/ui が今入れるパッケージが、了承の一覧と違った（2026/12/6）
+
+shadcn/ui の今の CLI（4.24.1）で button と card を入れると、一覧に無い `radix-ui`（まとめ版）・`cn`・`tw-animate-css`・`shadcn` を入れようとした。一覧に無いので、これらは外した。
+
+- はじめにしたこと（PR #5 を作ったとき）：CLI が作った button と card はそのまま使い、読み込み先だけを一覧にあるもの（`@radix-ui/react-slot`・`clsx`・`tailwind-merge`・`class-variance-authority`）に書き直した。`lucide-react` は button と card では使わないので、入れていない
+- 困ること：あいらが CLI で部品を足す（`pnpm dlx shadcn@latest add …`）と、また一覧に無いパッケージが入り、読み込み先も `radix-ui`・`cn` になる
+- A（おすすめ）：`radix-ui`・`cn`・`tw-animate-css`・`shadcn`・`lucide-react` を「入れてよい」に足す。あいらが CLI をそのまま使える
+- B：今のまま。部品を足すたびに、読み込み先を手で書き直す
+- 答え（2026/12/6、梅澤）：`radix-ui` と `tw-animate-css` は `web/` に入れてよい。`shadcn` は入れない（部品を足すときは `pnpm dlx shadcn@latest add <部品>`）。`cn` は入れない
+- したこと：`radix-ui` と `tw-animate-css` を入れ、`@radix-ui/react-slot` を外した。button と card は、CLI が作った読み込み先（`radix-ui`・`cn`）に戻した。`"cn"` という読み込み先は、`web/src/lib/utils.ts`（clsx と tailwind-merge で書いた関数）を指す別名にした（`web/vite.config.ts` と `web/tsconfig.json`）。CLI が作る `index.css` の `@import "shadcn/tailwind.css";` の行は、`shadcn` を入れないので外したままにしてある
+- `cn` を調べて分かったこと（入れても動かしてもいない。npm の情報と shadcn/ui の登録簿を読んだだけ）：
+  - 出どころは `components.json` ではなく、shadcn/ui の登録簿（スタイル `new-york-v4`）。登録簿の `utils`・`button`・スタイル本体が、依存に `cn` を書いている
+  - npm の `cn`（0.5.2）は、shadcn 本人が出しているパッケージ（リポジトリは `shadcn-ui/cn`）。説明は「clsx と tailwind-merge の置き換え」
+  - 今の CLI が作る `src/lib/utils.ts` は `export { cn } from "cn"` の 1 行で、部品も `import { cn } from "cn"` と書く。前のように `utils.ts` に関数を書く形ではなくなっている
+- 答えの続き（2026/12/6、梅澤）：`cn` は shadcn 公式のパッケージと分かったので、入れる。`shadcn` も devDependencies に入れる
+- 続きでしたこと：`cn` と `shadcn` を入れ、`"cn"` の別名を外した。`index.css` の `@import "shadcn/tailwind.css";` を戻した。`pnpm dlx shadcn@latest migrate cn` を流し、使わなくなった `clsx` と `tailwind-merge` を外した。今は、CLI が作るものをそのまま使う形になっている
