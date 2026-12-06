@@ -95,3 +95,5 @@ shadcn/ui の今の CLI（4.24.1）で button と card を入れると、一覧�
   - 出どころは `components.json` ではなく、shadcn/ui の登録簿（スタイル `new-york-v4`）。登録簿の `utils`・`button`・スタイル本体が、依存に `cn` を書いている
   - npm の `cn`（0.5.2）は、shadcn 本人が出しているパッケージ（リポジトリは `shadcn-ui/cn`）。説明は「clsx と tailwind-merge の置き換え」
   - 今の CLI が作る `src/lib/utils.ts` は `export { cn } from "cn"` の 1 行で、部品も `import { cn } from "cn"` と書く。前のように `utils.ts` に関数を書く形ではなくなっている
+- 答えの続き（2026/12/6、梅澤）：`cn` は shadcn 公式のパッケージと分かったので、入れる。`shadcn` も devDependencies に入れる
+- 続きでしたこと：`cn` と `shadcn` を入れ、`"cn"` の別名を外した。`index.css` の `@import "shadcn/tailwind.css";` を戻した。`pnpm dlx shadcn@latest migrate cn` を流し、使わなくなった `clsx` と `tailwind-merge` を外した。今は、CLI が作るものをそのまま使う形になっている

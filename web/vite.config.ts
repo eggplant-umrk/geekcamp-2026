@@ -7,8 +7,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     // "@/..." は web/src を指す（tsconfig.json の paths と同じ）。
-    // "cn" は、npm の cn というパッケージではなく、src/lib/utils.ts を指す。
-    // shadcn/ui の CLI が作る部品が import { cn } from "cn" と書くので、書き直さずに使うため。
-    alias: { "@": "/src", cn: "/src/lib/utils.ts" },
+    alias: { "@": "/src" },
   },
 });

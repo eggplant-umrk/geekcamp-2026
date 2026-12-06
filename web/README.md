@@ -45,16 +45,14 @@ http://localhost:5173/ を開くと、画面が見られる。バックエンド
 
 ## shadcn/ui の部品を足すとき
 
-`web/` の中で、次を打つ（`<部品>` は dialog などの名前）。`shadcn` 自体は入れずに、そのつど `pnpm dlx` で動かす。
+部品は `pnpm dlx shadcn@latest add <部品>` で足す。そのままで動く（`web/` の中で打つ。`<部品>` は dialog などの名前）。
 
 ```bash
 pnpm dlx shadcn@latest add <部品>
 ```
 
-- 作られたファイル（`src/components/ui/`）は、書き直さずにそのまま使える
-- 部品は `import { cn } from "cn"` と書くが、この `"cn"` は `src/lib/utils.ts` を指す別名にしてある（`vite.config.ts` と `tsconfig.json`）。npm の `cn` というパッケージは入れない
-- 足したあと、`web/package.json` を見る。`cn` や `shadcn` が足されていたら、その行を消して `pnpm install` を打つ
-- `radix-ui` と `tw-animate-css` は入れてある。それ以外のパッケージが足されたら、入れずに `docs/questions-for-user.md` に書く
+- 作られたファイル（`src/components/ui/`）は、書き直さなくてよい。commit の前に `pnpm format` を打つと、書き方がそろう
+- 部品が使う `cn`・`radix-ui`・`tw-animate-css`・`shadcn` は入れてある。それ以外のパッケージが `web/package.json` に足されたら、commit せずに `docs/questions-for-user.md` に書く
 
 ## 確かめるコマンド（リポジトリの一番上で）
 

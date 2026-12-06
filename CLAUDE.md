@@ -77,8 +77,8 @@
   - tailwindcss・@tailwindcss/vite
   - @tanstack/react-query
   - msw
-  - shadcn/ui が入れるもの（class-variance-authority・clsx・tailwind-merge・lucide-react・使う部品の @radix-ui/*・radix-ui・tw-animate-css）
-  - `shadcn` と `cn` というパッケージは入れない（部品を足すときは `pnpm dlx shadcn@latest add <部品>`。くわしくは `web/README.md`）
+  - shadcn/ui が入れるもの（class-variance-authority・cn・radix-ui・使う部品の @radix-ui/*・lucide-react・tw-animate-css・shadcn・clsx・tailwind-merge）
+  - 今入っているのは class-variance-authority・cn・radix-ui・tw-animate-css・shadcn（`cn` と `shadcn` は shadcn 公式のパッケージ。2026/12/6 に了承）。部品は `pnpm dlx shadcn@latest add <部品>` で足す
 - ほかが必要になったら、入れずに `docs/questions-for-user.md` に書く
 - `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。Tailwind・shadcn/ui・TanStack Query・MSW を使う
 
