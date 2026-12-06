@@ -14,6 +14,7 @@
 - `main` に直接 push しない。ブランチ → PR の順で入れる
 - `--force` と `reset --hard` は使わない
 - PR は、頼まれない限りマージしない
+- PR のマージは、梅澤の許可をもらってからリーダーがしてよい。やり方は Create a merge commit。許可はその PR ごとにもらう
 - commit と PR に、`Co-Authored-By`・`Generated with` などの AI の末尾の行を付けない
 - PR の本文に「AI で作った部分」は書かなくてよい
 - GPG 署名は今の設定のままにする（付けたり外したりしない）
@@ -76,7 +77,8 @@
   - tailwindcss・@tailwindcss/vite
   - @tanstack/react-query
   - msw
-  - shadcn/ui が入れるもの（class-variance-authority・clsx・tailwind-merge・lucide-react・使う部品の @radix-ui/*）
+  - shadcn/ui が入れるもの（class-variance-authority・clsx・tailwind-merge・lucide-react・使う部品の @radix-ui/*・radix-ui・tw-animate-css）
+  - `shadcn` と `cn` というパッケージは入れない（部品を足すときは `pnpm dlx shadcn@latest add <部品>`。くわしくは `web/README.md`）
 - ほかが必要になったら、入れずに `docs/questions-for-user.md` に書く
 - `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。Tailwind・shadcn/ui・TanStack Query・MSW を使う
 
