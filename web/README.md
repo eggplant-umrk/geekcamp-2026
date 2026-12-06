@@ -41,7 +41,20 @@ http://localhost:5173/ を開くと、画面が見られる。バックエンド
 - 画面に `fetch` を直接書かない。`src/api/` に足す
 - 見本のデータを変えたら `pnpm test` を流す（`shared/` の形に合うかを確かめる）
 - 見本のデータは、開発中（`pnpm dev`）だけ出る。build したものには入らない
-- 入れてよいパッケージは `CLAUDE.md` の 10 にある。shadcn/ui の部品を足すときは、先に `docs/questions-for-user.md` の Q9 を読む
+- 入れてよいパッケージは `CLAUDE.md` の 10 にある
+
+## shadcn/ui の部品を足すとき
+
+`web/` の中で、次を打つ（`<部品>` は dialog などの名前）。`shadcn` 自体は入れずに、そのつど `pnpm dlx` で動かす。
+
+```bash
+pnpm dlx shadcn@latest add <部品>
+```
+
+- 作られたファイル（`src/components/ui/`）は、書き直さずにそのまま使える
+- 部品は `import { cn } from "cn"` と書くが、この `"cn"` は `src/lib/utils.ts` を指す別名にしてある（`vite.config.ts` と `tsconfig.json`）。npm の `cn` というパッケージは入れない
+- 足したあと、`web/package.json` を見る。`cn` や `shadcn` が足されていたら、その行を消して `pnpm install` を打つ
+- `radix-ui` と `tw-animate-css` は入れてある。それ以外のパッケージが足されたら、入れずに `docs/questions-for-user.md` に書く
 
 ## 確かめるコマンド（リポジトリの一番上で）
 
