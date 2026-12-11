@@ -2,6 +2,11 @@
 
 決めたことと、その理由を残す。新しいものを上に足す。
 
+## 2026/12/12　api/ に入れるパッケージの版（A5 の夜、リーダーが決めた）
+
+- 決めたこと：`@anthropic-ai/sdk` は 1.19.0（1.20.0 は公開から 2 日以内だったため 1 つ前）。`postgres` は 3.4.11（4.3.0 は出たばかりの大きな版上げで、Drizzle が合うか分からないため）。`msw` は web/ と同じ 3.0.8
+- 決めたこと：drizzle-kit が連れてくる esbuild の install スクリプトは動かさない（`allowBuilds: esbuild: false`）。理由：スクリプトを止めたままだと `pnpm install` が失敗して CI が落ちる。動かさない方が外に触れず、戻しやすい。drizzle-kit はこのままで動いた
+
 ## 2026/12/6　改行は LF にそろえる
 
 - 決めたこと：改行は LF にそろえる。`.gitattributes` に `* text=auto eol=lf` を書いた

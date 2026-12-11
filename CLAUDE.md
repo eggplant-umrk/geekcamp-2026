@@ -79,6 +79,9 @@
   - msw
   - shadcn/ui が入れるもの（class-variance-authority・cn・radix-ui・使う部品の @radix-ui/*・lucide-react・tw-animate-css・shadcn・clsx・tailwind-merge）
   - 今入っているのは class-variance-authority・cn・radix-ui・tw-animate-css・shadcn（`cn` と `shadcn` は shadcn 公式のパッケージ。2026/12/6 に了承）。部品は `pnpm dlx shadcn@latest add <部品>` で足す
+- `api/` では、加えて次のものを入れてよい（2026/12/12、梅澤の了承済み）
+  - @hono/zod-openapi・drizzle-orm・drizzle-kit・postgres・@anthropic-ai/sdk・msw
+  - drizzle-kit が連れてくる esbuild の install スクリプトは動かさない（`pnpm-workspace.yaml` の `allowBuilds` で `esbuild: false`）
 - ほかが必要になったら、入れずに `docs/questions-for-user.md` に書く
 - `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。Tailwind・shadcn/ui・TanStack Query・MSW を使う
 

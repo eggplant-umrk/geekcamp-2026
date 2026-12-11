@@ -7,7 +7,15 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0",
+    "@hono/zod-openapi": "1.6.4",
     "@next-commit/shared": "workspace:*",
-    "hono": "4.13.23"
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.23",
+    "postgres": "3.4.11"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11",
+    "msw": "3.0.8"
   }
 }
