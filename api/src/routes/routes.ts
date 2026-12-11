@@ -1,0 +1,49 @@
+import { createRoute } from "@hono/zod-openapi";
+import {
+  CreateDiagnosisRequestSchema,
+  DiagnosisSchema,
+  ErrorResponseSchema,
+  HealthResponseSchema,
+  NotebookSchema,
+} from "@next-commit/shared";
+
+// 道の定義。入出力の形は shared/ の Zod だけを使う。
+
+const json = <T>(schema: T, description: string) => ({
+  content: { "application/json": { schema } },
+  description,
+});
+
+export const healthRoute = createRoute({
+  method: "get",
+  path: "/api/health",
+  responses: { 200: json(HealthResponseSchema, "動いている") },
+});
+
+export const latestDiagnosisRoute = createRoute({
+  method: "get",
+  path: "/api/diagnoses/latest",
+  responses: {
+    200: json(DiagnosisSchema, "いちばん新しい診断"),
+    404: json(ErrorResponseSchema, "診断がまだ無い"),
+  },
+});
+
+export const notebookRoute = createRoute({
+  method: "get",
+  path: "/api/notebook",
+  responses: { 200: json(NotebookSchema, "話せるネタ帳") },
+});
+
+export const createDiagnosisRoute = createRoute({
+  method: "post",
+  path: "/api/diagnoses",
+  request: {
+    body: { content: { "application/json": { schema: CreateDiagnosisRequestSchema } } },
+  },
+  responses: {
+    201: json(DiagnosisSchema, "診断を作った"),
+    400: json(ErrorResponseSchema, "入力が正しくない"),
+    503: json(ErrorResponseSchema, "診断を作る処理がまだ無い"),
+  },
+});

@@ -1,0 +1,91 @@
+import {
+  DiagnosisSchema,
+  ErrorResponseSchema,
+  HealthResponseSchema,
+  NotebookSchema,
+} from "@next-commit/shared";
+import { describe, expect, it } from "vitest";
+import activityExample from "../../shared/examples/some-activity.json";
+import { createApp } from "./app";
+import { createDebugAuth } from "./auth";
+import app from "./index";
+import type { DiagnosisRunner } from "./routes/diagnosis-runner";
+import { createMemoryStore } from "./store";
+
+const otherUser = "33333333-3333-4333-8333-333333333333";
+const validBody = { githubLogin: "example", interests: ["web"] };
+const post = (
+  a: { request: typeof app.request },
+  body: unknown,
+  headers: Record<string, string> = {},
+) =>
+  a.request("/api/diagnoses", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+
+describe("api の 4 つの道", () => {
+  it("GET /api/health", async () => {
+    const res = await app.request("/api/health");
+    expect(res.status).toBe(200);
+    HealthResponseSchema.parse(await res.json());
+  });
+
+  it("GET /api/diagnoses/latest は見本の診断を返す", async () => {
+    const res = await app.request("/api/diagnoses/latest");
+    expect(res.status).toBe(200);
+    DiagnosisSchema.parse(await res.json());
+  });
+
+  it("GET /api/notebook は Notebook を返す", async () => {
+    const res = await app.request("/api/notebook");
+    expect(res.status).toBe(200);
+    NotebookSchema.parse(await res.json());
+  });
+
+  it("診断が無い利用者の latest は 404、ネタ帳は空", async () => {
+    const headers = { "X-Debug-User-Id": otherUser };
+    const res = await app.request("/api/diagnoses/latest", { headers });
+    expect(res.status).toBe(404);
+    ErrorResponseSchema.parse(await res.json());
+    const nb = NotebookSchema.parse(await (await app.request("/api/notebook", { headers })).json());
+    expect(nb.savedPraises).toEqual([]);
+  });
+
+  it("runner が無い POST は 503", async () => {
+    const res = await post(app, validBody);
+    expect(res.status).toBe(503);
+    ErrorResponseSchema.parse(await res.json());
+  });
+
+  it("入力が壊れた POST は 400", async () => {
+    for (const body of [
+      "{broken",
+      { githubLogin: "", interests: [] },
+      { githubLogin: "a", interests: ["1", "2", "3", "4", "5", "6"] },
+    ]) {
+      const res = await post(app, body);
+      expect(res.status).toBe(400);
+      ErrorResponseSchema.parse(await res.json());
+    }
+  });
+
+  it("runner があれば 201 で診断を返し、保存する", async () => {
+    const diagnosis = DiagnosisSchema.parse(activityExample);
+    const runner: DiagnosisRunner = { run: async () => diagnosis };
+    const store = createMemoryStore();
+    const a = createApp({ store, runner, auth: createDebugAuth(diagnosis.userId) });
+    const res = await post(a, validBody);
+    expect(res.status).toBe(201);
+    DiagnosisSchema.parse(await res.json());
+    expect((await store.getLatest(diagnosis.userId))?.id).toBe(diagnosis.id);
+  });
+
+  it("GET /api/openapi.json が文書を返す", async () => {
+    const res = await app.request("/api/openapi.json");
+    expect(res.status).toBe(200);
+    const doc = (await res.json()) as { paths: Record<string, unknown> };
+    expect(Object.keys(doc.paths)).toContain("/api/diagnoses/latest");
+  });
+});
