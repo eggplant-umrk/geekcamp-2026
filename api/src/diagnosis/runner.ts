@@ -1,0 +1,89 @@
+import { DiagnosisSchema } from "@next-commit/shared";
+import type { PraiseWriter } from "../ai/praise";
+import { qiitaToEvidences, zennToEvidences } from "../articles/articles";
+import { pickEventCandidates } from "../events/pick";
+import { githubResponseToEvidences } from "../evidence/github";
+import { computeDiff, computeLevel, countActivity } from "../level/level";
+import type { DiagnosisRunner } from "../routes/diagnosis-runner";
+import type { DiagnosisStore } from "../store";
+import { DiagnosisError } from "./errors";
+import type { ActivitySource, EventSource } from "./sources";
+
+export interface DiagnosisRunnerDeps {
+  activity: ActivitySource;
+  events: EventSource;
+  praiseWriter: PraiseWriter;
+  store: DiagnosisStore;
+  /** 今の日時（ISO 8601）。テストでは決まったものを渡す。 */
+  now: () => string;
+  /** 診断の ID を作る。 */
+  newId: () => string;
+}
+
+/**
+ * 診断の流れ。数える・比べる・絞るはコード、AI は書くだけ。
+ * 根拠 → レベル → 前回との差分 → イベントの候補 → ほめ文 → 組み立て。
+ */
+export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunner {
+  return {
+    async run({ userId, request }) {
+      const responses = await deps.activity.fetchActivity(request.githubLogin);
+      const evidences = [
+        ...githubResponseToEvidences(responses.github),
+        ...zennToEvidences(responses.zenn),
+        ...qiitaToEvidences(responses.qiita),
+      ];
+      // ほめる点は 1 個以上の決まりなので、根拠が無いときは作らずに 422 を返す。
+      if (evidences.length === 0) {
+        throw new DiagnosisError(
+          422,
+          "no_evidence",
+          "活動の根拠が見つからないので、診断を作れない",
+        );
+      }
+
+      const level = computeLevel(countActivity(evidences));
+      const latest = await deps.store.getLatest(userId);
+      const diff = computeDiff(
+        { level, evidences },
+        latest
+          ? {
+              diagnosisId: latest.id,
+              level: latest.level,
+              evidenceIds: latest.evidences.map((evidence) => evidence.id),
+            }
+          : null,
+      );
+
+      const createdAt = deps.now();
+      const eventCandidates = pickEventCandidates(await deps.events.listEvents(), {
+        level: level.level,
+        interests: request.interests,
+        now: createdAt,
+      });
+
+      const praise = await deps.praiseWriter.writePraise({
+        userId,
+        evidences,
+        level,
+        diff,
+        eventCandidates,
+      });
+      if (!praise.ok) {
+        throw new DiagnosisError(502, "ai_failed", `ほめ文を作れなかった: ${praise.reason}`);
+      }
+
+      return DiagnosisSchema.parse({
+        schemaVersion: 1,
+        id: deps.newId(),
+        userId,
+        createdAt,
+        evidences,
+        level,
+        diff,
+        eventCandidates,
+        ai: praise.output,
+      });
+    },
+  };
+}

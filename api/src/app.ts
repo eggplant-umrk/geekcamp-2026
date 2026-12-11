@@ -2,6 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { DiagnosisSchema, type ErrorResponse } from "@next-commit/shared";
 import { HTTPException } from "hono/http-exception";
 import type { AuthPort } from "./auth";
+import { DiagnosisError } from "./diagnosis/errors";
 import type { DiagnosisRunner } from "./routes/diagnosis-runner";
 import {
   createDiagnosisRoute,
@@ -58,6 +59,10 @@ export function createApp({ store, runner, auth }: AppDeps) {
   app.onError((error, c) => {
     if (error instanceof HTTPException && error.status === 400) {
       return c.json(errorBody("invalid_request", "入力が正しくない"), 400);
+    }
+    // 診断を作る途中の、返す形が決まったエラー（422・502）。
+    if (error instanceof DiagnosisError) {
+      return c.json(errorBody(error.code, error.message), error.status);
     }
     return c.json(errorBody("internal_error", "サーバーでエラーが起きた"), 500);
   });

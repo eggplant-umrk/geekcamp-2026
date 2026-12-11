@@ -54,7 +54,12 @@ describe("api の 4 つの道", () => {
   });
 
   it("runner が無い POST は 503", async () => {
-    const res = await post(app, validBody);
+    // index.ts の app には runner をつないだので、runner なしの app をここで作る。
+    const noRunner = createApp({
+      store: createMemoryStore(),
+      auth: createDebugAuth(DiagnosisSchema.parse(activityExample).userId),
+    });
+    const res = await post(noRunner, validBody);
     expect(res.status).toBe(503);
     ErrorResponseSchema.parse(await res.json());
   });
