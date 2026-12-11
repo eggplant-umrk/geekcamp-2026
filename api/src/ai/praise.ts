@@ -1,0 +1,176 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import type { DiagnosisDiff, LevelResult } from "@next-commit/shared";
+import { type AiOutput, AiOutputSchema, type Event, type Evidence } from "@next-commit/shared";
+import { z } from "zod";
+import { buildSystemPrompt, buildUserPrompt } from "./prompt";
+
+// AI のほめ文を作る。Claude の答えは、形・根拠 ID・イベント ID をコードで確かめてから返す。
+
+/** 使うモデル（ここ 1 か所だけに書く）。 */
+export const AI_MODEL = "claude-haiku-5-5";
+/** 出力の上限（トークン）。 */
+export const AI_MAX_TOKENS = 1500;
+/** 1 人 1 日の呼び出し回数の上限（仮の値）。作り直しの 1 回も数える。 */
+export const DAILY_CALL_LIMIT = 10;
+/** 構造化出力に使うツールの名前。 */
+export const PRAISE_TOOL_NAME = "submit_praise";
+
+// ---- 回数の上限 ----
+
+export interface UsageLimiter {
+  /** 1 回ぶん使えるなら数えて true。上限なら数えずに false。 */
+  tryConsume(userId: string): boolean;
+}
+
+/** メモリで持つ上限。1 人 1 日。日付は now（時計の関数）から、日本時間で決める。 */
+export function createMemoryUsageLimiter(options: {
+  now: () => Date;
+  limitPerDay?: number;
+}): UsageLimiter {
+  const limit = options.limitPerDay ?? DAILY_CALL_LIMIT;
+  const used = new Map<string, number>();
+  const dayKey = () =>
+    new Date(options.now().getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return {
+    tryConsume(userId) {
+      const key = `${dayKey()}:${userId}`;
+      const count = used.get(key) ?? 0;
+      if (count >= limit) return false;
+      used.set(key, count + 1);
+      return true;
+    },
+  };
+}
+
+// ---- 確かめ ----
+
+/** AI に書かせる部分。model 欄はコードが埋める。 */
+export const AiPraiseBodySchema = AiOutputSchema.omit({ model: true });
+
+export type PraiseValidationInput = {
+  evidences: Evidence[];
+  eventCandidates: Event[];
+};
+
+export type PraiseValidation = { ok: true; output: AiOutput } | { ok: false; problems: string[] };
+
+/** 返ってきたものを Zod で確かめ、根拠 ID とイベント ID の実在もコードで確かめる。 */
+export function validatePraiseOutput(
+  raw: unknown,
+  input: PraiseValidationInput,
+  model: string,
+): PraiseValidation {
+  const parsed = AiPraiseBodySchema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      problems: parsed.error.issues.map(
+        (issue) => `形が違う（${issue.path.join(".") || "全体"}）: ${issue.message}`,
+      ),
+    };
+  }
+  const evidenceIds = new Set(input.evidences.map((evidence) => evidence.id));
+  const eventIds = new Set(input.eventCandidates.map((event) => event.id));
+  const problems: string[] = [];
+  for (const praise of parsed.data.praises) {
+    for (const id of praise.evidenceIds) {
+      if (!evidenceIds.has(id)) problems.push(`実在しない根拠 ID: ${id}`);
+    }
+  }
+  for (const recommended of parsed.data.recommendedEvents) {
+    if (!eventIds.has(recommended.eventId)) {
+      problems.push(`実在しないイベント ID: ${recommended.eventId}`);
+    }
+  }
+  if (problems.length > 0) return { ok: false, problems };
+  return { ok: true, output: { model, ...parsed.data } };
+}
+
+// ---- 書き手 ----
+
+export type PraiseInput = {
+  userId: string;
+  evidences: Evidence[];
+  level: LevelResult;
+  diff: DiagnosisDiff | null;
+  eventCandidates: Event[];
+};
+
+export type PraiseResult =
+  | { ok: true; output: AiOutput; attempts: number }
+  | { ok: false; reason: string; attempts: number };
+
+export type PraiseWriter = {
+  writePraise(input: PraiseInput): Promise<PraiseResult>;
+};
+
+/** ツールの入力の JSON Schema。shared の Zod から作る。 */
+function buildToolInputSchema(): Anthropic.Messages.Tool.InputSchema {
+  const schema = z.toJSONSchema(AiPraiseBodySchema, { target: "draft-2020-12" });
+  return { ...schema, type: "object" };
+}
+
+export function createPraiseWriter(options: {
+  client: Anthropic;
+  model?: string;
+  maxTokens?: number;
+  limiter: UsageLimiter;
+}): PraiseWriter {
+  const model = options.model ?? AI_MODEL;
+  const maxTokens = options.maxTokens ?? AI_MAX_TOKENS;
+  const inputSchema = buildToolInputSchema();
+
+  /** Claude を 1 回呼んで、ツールの入力（無ければ問題の一覧）を返す。 */
+  async function callOnce(
+    input: PraiseInput,
+    previousProblems?: string[],
+  ): Promise<{ raw: unknown } | { problems: string[] }> {
+    try {
+      const response = await options.client.messages.create({
+        model,
+        max_tokens: maxTokens,
+        system: buildSystemPrompt(),
+        messages: [{ role: "user", content: buildUserPrompt(input, previousProblems) }],
+        tools: [
+          {
+            name: PRAISE_TOOL_NAME,
+            description: "ほめる点・足りないところ・次にやること・おすすめイベントを返す。",
+            input_schema: inputSchema,
+          },
+        ],
+        tool_choice: { type: "tool", name: PRAISE_TOOL_NAME },
+      });
+      const block = response.content.find(
+        (item) => item.type === "tool_use" && item.name === PRAISE_TOOL_NAME,
+      );
+      if (block?.type !== "tool_use") {
+        return { problems: ["ツールを使って答えていない"] };
+      }
+      return { raw: block.input };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "不明なエラー";
+      return { problems: [`Claude の呼び出しに失敗した: ${message}`] };
+    }
+  }
+
+  return {
+    async writePraise(input) {
+      let problems: string[] | undefined;
+      // 1 回目と、作り直しの 1 回だけ。
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        if (!options.limiter.tryConsume(input.userId)) {
+          return { ok: false, reason: "1 日の回数の上限に達した", attempts: attempt - 1 };
+        }
+        const result = await callOnce(input, problems);
+        if ("raw" in result) {
+          const checked = validatePraiseOutput(result.raw, input, model);
+          if (checked.ok) return { ok: true, output: checked.output, attempts: attempt };
+          problems = checked.problems;
+        } else {
+          problems = result.problems;
+        }
+      }
+      return { ok: false, reason: (problems ?? []).join(" / "), attempts: 2 };
+    },
+  };
+}
