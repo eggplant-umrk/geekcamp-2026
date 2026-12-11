@@ -1,0 +1,22 @@
+{
+  "data": {
+    "user": {
+      "login": "example-freshman",
+      "repositories": {
+        "nodes": [
+          {
+            "name": "info-class-report1",
+            "nameWithOwner": "example-freshman/info-class-report1",
+            "url": "https://github.com/example-freshman/info-class-report1",
+            "createdAt": "2026-10-20T10:15:00Z",
+            "pushedAt": "2026-10-20T10:40:00Z",
+            "isFork": false,
+            "languages": { "nodes": [{ "name": "Python" }] },
+            "defaultBranchRef": { "target": { "history": { "totalCount": 3 } } },
+            "readme": null
+          }
+        ]
+      }
+    }
+  }
+}

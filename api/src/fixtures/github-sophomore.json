@@ -1,0 +1,66 @@
+{
+  "data": {
+    "user": {
+      "login": "example-sophomore",
+      "repositories": {
+        "nodes": [
+          {
+            "name": "todo-app",
+            "nameWithOwner": "example-sophomore/todo-app",
+            "url": "https://github.com/example-sophomore/todo-app",
+            "createdAt": "2026-10-01T09:00:00Z",
+            "pushedAt": "2026-11-28T14:10:00Z",
+            "isFork": false,
+            "languages": { "nodes": [{ "name": "TypeScript" }, { "name": "CSS" }] },
+            "defaultBranchRef": { "target": { "history": { "totalCount": 34 } } },
+            "readme": { "id": "RD_kwDOexample1" }
+          },
+          {
+            "name": "algorithm-practice",
+            "nameWithOwner": "example-sophomore/algorithm-practice",
+            "url": "https://github.com/example-sophomore/algorithm-practice",
+            "createdAt": "2026-11-05T12:00:00Z",
+            "pushedAt": "2026-12-09T13:40:00Z",
+            "isFork": false,
+            "languages": { "nodes": [{ "name": "Python" }] },
+            "defaultBranchRef": { "target": { "history": { "totalCount": 12 } } },
+            "readme": null
+          },
+          {
+            "name": "circle-site",
+            "nameWithOwner": "example-sophomore/circle-site",
+            "url": "https://github.com/example-sophomore/circle-site",
+            "createdAt": "2026-09-10T08:00:00Z",
+            "pushedAt": null,
+            "isFork": false,
+            "languages": { "nodes": [{ "name": "HTML" }, { "name": "JavaScript" }] },
+            "defaultBranchRef": { "target": { "history": { "totalCount": 9 } } },
+            "readme": { "id": "RD_kwDOexample3" }
+          },
+          {
+            "name": "some-library",
+            "nameWithOwner": "example-sophomore/some-library",
+            "url": "https://github.com/example-sophomore/some-library",
+            "createdAt": "2026-08-01T08:00:00Z",
+            "pushedAt": "2026-08-01T08:30:00Z",
+            "isFork": true,
+            "languages": { "nodes": [{ "name": "Go" }] },
+            "defaultBranchRef": { "target": { "history": { "totalCount": 500 } } },
+            "readme": { "id": "RD_kwDOexample4" }
+          },
+          {
+            "name": "empty-repo",
+            "nameWithOwner": "example-sophomore/empty-repo",
+            "url": "https://github.com/example-sophomore/empty-repo",
+            "createdAt": "2026-12-01T08:00:00Z",
+            "pushedAt": "2026-12-01T08:00:00Z",
+            "isFork": false,
+            "languages": { "nodes": [] },
+            "defaultBranchRef": null,
+            "readme": null
+          }
+        ]
+      }
+    }
+  }
+}
