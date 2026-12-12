@@ -38,3 +38,54 @@ export function createFixedUserAuth(defaultUserId: string): AuthPort {
     },
   };
 }
+
+/** ログインが要るときに投げる。app.ts の onError が 401 `unauthorized` にする。 */
+export class UnauthorizedError extends Error {
+  constructor(message = "ログインが要る") {
+    super(message);
+    this.name = "UnauthorizedError";
+  }
+}
+
+/**
+ * アクセストークン（Supabase Auth の JWT）を確かめる口。
+ * 通れば利用者の ID、だめなら null を返す。
+ * 本物は Supabase の JWKS で ES256 を Web Crypto で確かめる予定。新しいパッケージは入れない。
+ */
+export interface AccessTokenVerifier {
+  verify(token: string): Promise<{ userId: string } | null>;
+}
+
+/**
+ * 偽物の確かめ。決めた文字列のトークンだけ、決めた userId を返す。
+ * テストと手元だけで使う。本番の道では使わない。
+ * tokens は「トークン → userId（UUID）」。
+ */
+export function createFakeAccessTokenVerifier(tokens: Record<string, string>): AccessTokenVerifier {
+  return {
+    async verify(token) {
+      if (!Object.prototype.hasOwnProperty.call(tokens, token)) return null;
+      const userId = tokens[token];
+      return userId ? { userId } : null;
+    },
+  };
+}
+
+/**
+ * `Authorization: Bearer <token>` を読み、確かめに通れば userId を返す。
+ * ヘッダーが無い・形が違う・確かめに落ちたら UnauthorizedError を投げる。
+ * X-Debug-User-Id は見ない。
+ */
+export function createBearerAuth(verifier: AccessTokenVerifier): AuthPort {
+  return {
+    async getUserId(request) {
+      const header = request.headers.get("Authorization");
+      const match = header ? /^Bearer +(\S+)$/i.exec(header.trim()) : null;
+      const token = match?.[1];
+      if (!token) throw new UnauthorizedError();
+      const verified = await verifier.verify(token);
+      if (!verified) throw new UnauthorizedError();
+      return verified.userId;
+    },
+  };
+}
