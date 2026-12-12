@@ -103,6 +103,7 @@ describe("Zenn の本物の返事", () => {
     evidences.forEach((evidence, index) => {
       const article = articles[index];
       expect(article).toBeDefined();
+      expect(evidence.kind).toBe("article");
       if (!article || evidence.kind !== "article") return;
       expect(evidence.site).toBe("zenn");
       expect(evidence.title).toBe(article.title);
@@ -149,6 +150,7 @@ describe("Qiita の本物の返事", () => {
     evidences.forEach((evidence, index) => {
       const item = items[index];
       expect(item).toBeDefined();
+      expect(evidence.kind).toBe("article");
       if (!item || evidence.kind !== "article") return;
       expect(evidence.site).toBe("qiita");
       expect(evidence.title).toBe(item.title);
