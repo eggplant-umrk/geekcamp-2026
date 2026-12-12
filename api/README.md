@@ -19,3 +19,10 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - connpass へのリクエストの間は 12 秒以上あける（`REQUEST_INTERVAL_MS`）。1 回の実行は 5 リクエストまで（`MAX_REQUESTS_PER_RUN`）
 - 失敗したページがあっても、その日の実行は済みとして記録する（翌日まで取らない）
 - 今は見本の JSON を返す偽の取得（`createFixtureConnpassFetcher`）とメモリの保存だけ。本物の connpass には問い合わせない
+
+## ログインの口（`src/auth.ts`）
+
+- `AuthPort`：リクエストから利用者の ID を返す口。`createDebugAuth`（手元用）・`createFixedUserAuth`（本番の入り口）に加えて、`createBearerAuth(verifier)` がある
+- `AccessTokenVerifier`：アクセストークン（Supabase Auth の JWT）を確かめる口。通れば `{ userId }`、だめなら `null`。本物（JWKS・署名の確かめ）はまだ無く、偽物の `createFakeAccessTokenVerifier` だけ（テストと手元用）
+- `createBearerAuth`：`Authorization: Bearer <token>` だけを見る。無い・形が違う・確かめに落ちたら 401（`code: unauthorized`）。`X-Debug-User-Id` は見ない
+- 本物の確かめができるまで、本番の入り口（`src/index.ts`）にはつながない
