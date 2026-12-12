@@ -1,0 +1,183 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { DiagnosisSchema } from "@next-commit/shared";
+import { HttpResponse, http } from "msw";
+import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  createMemoryUsageLimiter,
+  createPraiseWriter,
+  PRAISE_TOOL_NAME,
+  type PraiseWriter,
+} from "../ai/praise";
+import { createApp } from "../app";
+import { createDebugAuth } from "../auth";
+import { githubResponseToEvidences } from "../evidence/github";
+import sophomoreFixture from "../fixtures/github-sophomore.json";
+import { createMemoryStore } from "../store";
+import { createFixturePraiseWriter } from "./fixture-praise";
+import { createDiagnosisRunner } from "./runner";
+import { createFixtureActivitySource, createFixtureEventSource, FIXTURE_LOGINS } from "./sources";
+
+const USER_ID = "11111111-1111-4111-8111-111111111111";
+const NOW = "2026-12-12T12:00:00+09:00";
+
+// 本物の Claude は呼ばない。msw で api.anthropic.com を偽物にする。
+let claudeReplies: Array<unknown> = [];
+const server = setupServer(
+  http.post("https://api.anthropic.com/v1/messages", async () => {
+    const next = claudeReplies.shift();
+    if (!next) return HttpResponse.json({ error: "返事の用意が無い" }, { status: 500 });
+    return HttpResponse.json(next as Record<string, unknown>);
+  }),
+);
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+afterEach(() => {
+  server.resetHandlers();
+  claudeReplies = [];
+});
+afterAll(() => server.close());
+
+function makeApp(praiseWriter: PraiseWriter = createFixturePraiseWriter()) {
+  const store = createMemoryStore();
+  let sequence = 0;
+  const runner = createDiagnosisRunner({
+    activity: createFixtureActivitySource(),
+    events: createFixtureEventSource({ fetchedAt: NOW }),
+    praiseWriter,
+    store,
+    now: () => NOW,
+    newId: () => `diag_test_${++sequence}`,
+  });
+  return createApp({ store, runner, auth: createDebugAuth(USER_ID) });
+}
+
+const post = (app: ReturnType<typeof makeApp>, githubLogin: string, interests: string[] = []) =>
+  app.request("/api/diagnoses", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ githubLogin, interests }),
+  });
+
+describe("POST /api/diagnoses", () => {
+  it("2 年生：201、形が正しく、根拠 ID が実在、diff は null、イベントは 1〜3 件", async () => {
+    const res = await post(makeApp(), FIXTURE_LOGINS.sophomore, ["react"]);
+    expect(res.status).toBe(201);
+    const diagnosis = DiagnosisSchema.parse(await res.json());
+    const ids = new Set(diagnosis.evidences.map((e) => e.id));
+    expect(diagnosis.id).toBe("diag_test_1");
+    expect(diagnosis.createdAt).toBe(NOW);
+    expect(diagnosis.ai.praises.length).toBeGreaterThanOrEqual(1);
+    for (const praise of diagnosis.ai.praises) {
+      for (const id of praise.evidenceIds) expect(ids.has(id)).toBe(true);
+    }
+    expect(diagnosis.evidences.some((e) => e.kind === "article")).toBe(true);
+    expect(diagnosis.level.level).toBeGreaterThanOrEqual(1);
+    expect(diagnosis.diff).toBeNull();
+    expect(diagnosis.eventCandidates.length).toBeGreaterThanOrEqual(1);
+    expect(diagnosis.eventCandidates.length).toBeLessThanOrEqual(3);
+    expect(diagnosis.ai.recommendedEvents.length).toBeLessThanOrEqual(1);
+  });
+
+  it("1 年生：201。同じ利用者でもう一度 POST すると diff に前回の id とレベルが入る", async () => {
+    const app = makeApp();
+    const first = DiagnosisSchema.parse(await (await post(app, FIXTURE_LOGINS.freshman)).json());
+    expect(first.diff).toBeNull();
+    expect(first.evidences.every((e) => e.kind === "github_repo")).toBe(true);
+
+    const res = await post(app, FIXTURE_LOGINS.freshman);
+    expect(res.status).toBe(201);
+    const second = DiagnosisSchema.parse(await res.json());
+    expect(second.id).toBe("diag_test_2");
+    expect(second.diff?.previousDiagnosisId).toBe(first.id);
+    expect(second.diff?.previousLevel).toBe(first.level.level);
+    expect(second.diff?.levelChange).toBe(0);
+    expect(second.diff?.newEvidenceIds).toEqual([]);
+  });
+
+  it("知らない login：根拠 0 件なのでほめる点を作れず 422（診断は保存しない）", async () => {
+    const app = makeApp();
+    const res = await post(app, "nobody-known");
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "no_evidence" } });
+    expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
+  });
+
+  it("書き手が ok: false を返すと 502", async () => {
+    const failing: PraiseWriter = {
+      async writePraise() {
+        return { ok: false, reason: "上限に達した", attempts: 0 };
+      },
+    };
+    const res = await post(makeApp(failing), FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ error: { code: "ai_failed" } });
+  });
+
+  it("書き手がない根拠 ID を返すと 502 ai_invalid で、保存されない", async () => {
+    const lying: PraiseWriter = {
+      async writePraise() {
+        return {
+          ok: true,
+          attempts: 1,
+          output: {
+            praises: [{ text: "ほめる", evidenceIds: ["ev_not_exist"] }],
+            gaps: [],
+            nextActions: [{ title: "公開する", detail: "作ったものを公開する" }],
+            recommendedEvents: [],
+            model: "claude-sonnet-5-5",
+          },
+        };
+      },
+    };
+    const app = makeApp(lying);
+    const res = await post(app, FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ error: { code: "ai_invalid" } });
+    expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
+  });
+
+  it("本物の createPraiseWriter ＋ 偽の Claude（msw）で 1 回通る", async () => {
+    const evidenceId = githubResponseToEvidences(sophomoreFixture)[0]?.id ?? "";
+    claudeReplies = [
+      {
+        id: "msg_test",
+        type: "message",
+        role: "assistant",
+        model: "claude-sonnet-5-5",
+        content: [
+          {
+            type: "tool_use",
+            id: "toolu_test",
+            name: PRAISE_TOOL_NAME,
+            input: {
+              praises: [{ text: "コミットを重ねている", evidenceIds: [evidenceId] }],
+              gaps: [],
+              nextActions: [{ title: "公開する", detail: "作ったものを公開する" }],
+              recommendedEvents: [],
+            },
+          },
+        ],
+        stop_reason: "tool_use",
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+      },
+    ];
+    const writer = createPraiseWriter({
+      client: new Anthropic({ apiKey: "test-dummy-key", maxRetries: 0 }),
+      limiter: createMemoryUsageLimiter({ now: () => new Date("2026-12-12T00:00:00Z") }),
+    });
+    const res = await post(makeApp(writer), FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(201);
+    const diagnosis = DiagnosisSchema.parse(await res.json());
+    expect(diagnosis.ai.model).toBe("claude-sonnet-5-5");
+    expect(diagnosis.ai.praises[0]?.evidenceIds).toEqual([evidenceId]);
+  });
+
+  it("POST のあと GET /api/diagnoses/latest がその診断を返す", async () => {
+    const app = makeApp();
+    const created = await (await post(app, FIXTURE_LOGINS.sophomore)).json();
+    const res = await app.request("/api/diagnoses/latest");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(created);
+  });
+});

@@ -54,6 +54,15 @@ pnpm dlx shadcn@latest add <部品>
 - 作られたファイル（`src/components/ui/`）は、書き直さなくてよい。commit の前に `pnpm format` を打つと、書き方がそろう
 - 部品が使う `cn`・`radix-ui`・`tw-animate-css`・`shadcn` は入れてある。それ以外のパッケージが `web/package.json` に足されたら、commit せずに `docs/questions-for-user.md` に書く
 
+## 本物の api/ につなぐとき
+
+- 取得先は環境変数 `VITE_API_MODE` で選ぶ。`mock`（既定。MSW の見本）か `api`（本物の api/）
+- `web/.env.local` に `VITE_API_MODE=api` と `VITE_API_BASE_URL=（api/ の置き場所）` を書く。書き方の例は `web/.env.example`
+- `.env.local` は commit しない。秘密の値は書かない
+- `pnpm dev` を立て直すと切り替わる。`api` のときは MSW を動かさない
+- `api` のときの取得（`src/api/client.api.test.ts`）は、本物の api/ の app にネット無しでつないで確かめている。`GET /api/diagnoses/latest`・`GET /api/notebook` が shared の Zod を通ること、`POST /api/diagnoses` が 201 で診断を返すこと、道が `endpoints.ts` と同じことを見る
+- api/ を手元で立てる道具はまだ無い（`docs/questions-for-user.md` の Q12）
+
 ## 確かめるコマンド（リポジトリの一番上で）
 
 ```bash

@@ -13,8 +13,13 @@
 - 始める前に、最新の `main` を取り込む
 - `main` に直接 push しない。ブランチ → PR の順で入れる
 - `--force` と `reset --hard` は使わない
-- PR は、頼まれない限りマージしない
-- PR のマージは、梅澤の許可をもらってからリーダーがしてよい。やり方は Create a merge commit。許可はその PR ごとにもらう
+- PR のマージは、やり方は Create a merge commit。ふだんは梅澤の許可をもらってからリーダーがする
+- クラウドで作業するときに限り、次の 2 つがそろえば、リーダーがマージしてよい。PR ごとの許可は要らない（2026/12/12、梅澤の了承済み）
+  - その PR の CI が success
+  - 作るのに関わっていない担当（sonnet）が差分を点検して、問題が無い
+- 「PR を作りました」「マージしました」は、そのつど必ず報告する（PR の URL・マージ commit の番号・CI の実行番号）
+- CI が 1 つでも失敗したら、マージしない。担当に直させるのは 2 回まで。それでもだめなら報告の「止まった所」に書く
+- クラウドの CI は Linux で動くので、Windows だけで起きる問題（改行など）は確かめられない。これは梅澤がノート PC で確かめる（2026/12/12 の夜）
 - commit と PR に、`Co-Authored-By`・`Generated with` などの AI の末尾の行を付けない
 - PR の本文に「AI で作った部分」は書かなくてよい
 - GPG 署名は今の設定のままにする（付けたり外したりしない）
@@ -79,6 +84,10 @@
   - msw
   - shadcn/ui が入れるもの（class-variance-authority・cn・radix-ui・使う部品の @radix-ui/*・lucide-react・tw-animate-css・shadcn・clsx・tailwind-merge）
   - 今入っているのは class-variance-authority・cn・radix-ui・tw-animate-css・shadcn（`cn` と `shadcn` は shadcn 公式のパッケージ。2026/12/6 に了承）。部品は `pnpm dlx shadcn@latest add <部品>` で足す
+- `api/` では、加えて次のものを入れてよい（2026/12/12、梅澤の了承済み）
+  - @hono/zod-openapi・drizzle-orm・drizzle-kit・postgres・@anthropic-ai/sdk・msw
+  - wrangler（devDependencies。手元で api/ を立てるだけ。デプロイとログインはしない。2026/12/12、Q12 で了承）
+  - drizzle-kit が連れてくる esbuild の install スクリプトは動かさない（`pnpm-workspace.yaml` の `allowBuilds` で `esbuild: false`）
 - ほかが必要になったら、入れずに `docs/questions-for-user.md` に書く
 - `web/` のフロントは React + Vite + TypeScript（Cloudflare Pages）。Tailwind・shadcn/ui・TanStack Query・MSW を使う
 

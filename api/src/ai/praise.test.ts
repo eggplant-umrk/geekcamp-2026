@@ -1,0 +1,217 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { type Diagnosis, DiagnosisSchema } from "@next-commit/shared";
+import { HttpResponse, http } from "msw";
+import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import example from "../../../shared/examples/some-activity.json";
+import {
+  AI_MODEL,
+  createMemoryUsageLimiter,
+  createPraiseWriter,
+  PRAISE_TOOL_NAME,
+  type PraiseInput,
+  type UsageLimiter,
+  validatePraiseOutput,
+} from "./praise";
+
+// 本物の Claude は呼ばない。msw で api.anthropic.com を偽物にする。
+
+const diagnosis: Diagnosis = DiagnosisSchema.parse(example);
+const USER_ID = diagnosis.userId;
+
+const input: PraiseInput = {
+  userId: USER_ID,
+  evidences: diagnosis.evidences,
+  level: diagnosis.level,
+  diff: diagnosis.diff,
+  eventCandidates: diagnosis.eventCandidates,
+};
+
+// 例の JSON から model を除いたもの（AI が書く部分）。
+const { model: _model, ...goodBody } = diagnosis.ai;
+
+const badEvidenceBody = {
+  ...goodBody,
+  praises: [{ text: "ないものをほめる", evidenceIds: ["ev_not_exist"] }],
+};
+const badEventBody = {
+  ...goodBody,
+  recommendedEvents: [{ eventId: "evt_not_exist", reason: "ない" }],
+};
+
+/** Claude の返事（ツールを使った形）。 */
+function toolUseResponse(toolInput: unknown) {
+  return {
+    id: "msg_test",
+    type: "message",
+    role: "assistant",
+    model: AI_MODEL,
+    content: [{ type: "tool_use", id: "toolu_test", name: PRAISE_TOOL_NAME, input: toolInput }],
+    stop_reason: "tool_use",
+    stop_sequence: null,
+    usage: { input_tokens: 1, output_tokens: 1 },
+  };
+}
+
+const textResponse = {
+  id: "msg_test",
+  type: "message",
+  role: "assistant",
+  model: AI_MODEL,
+  content: [{ type: "text", text: "ツールを使わずに答える" }],
+  stop_reason: "end_turn",
+  stop_sequence: null,
+  usage: { input_tokens: 1, output_tokens: 1 },
+};
+
+let replies: Array<() => Response> = [];
+let requests: Array<Record<string, unknown>> = [];
+
+const server = setupServer(
+  http.post("https://api.anthropic.com/v1/messages", async ({ request }) => {
+    requests.push((await request.json()) as Record<string, unknown>);
+    const next = replies.shift();
+    if (!next) return HttpResponse.json({ error: "返事の用意が無い" }, { status: 500 });
+    return next();
+  }),
+);
+
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+afterEach(() => {
+  server.resetHandlers();
+  replies = [];
+  requests = [];
+});
+afterAll(() => server.close());
+
+const json = (body: unknown) => () => HttpResponse.json(body as Record<string, unknown>);
+
+function makeWriter(limiter?: UsageLimiter) {
+  const client = new Anthropic({ apiKey: "test-dummy-key", maxRetries: 0 });
+  return createPraiseWriter({
+    client,
+    limiter: limiter ?? createMemoryUsageLimiter({ now: () => new Date("2026-12-12T00:00:00Z") }),
+  });
+}
+
+describe("writePraise", () => {
+  it("正しい返事なら ok で、attempts は 1、model は AI_MODEL", async () => {
+    replies = [json(toolUseResponse(goodBody))];
+    const result = await makeWriter().writePraise(input);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.attempts).toBe(1);
+      expect(result.output.model).toBe(AI_MODEL);
+      expect(result.output.praises).toEqual(goodBody.praises);
+    }
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      model: AI_MODEL,
+      tool_choice: { type: "tool", name: PRAISE_TOOL_NAME },
+    });
+  });
+
+  it("1 回目に無い根拠 ID、2 回目に正しい返事なら ok で attempts 2", async () => {
+    replies = [json(toolUseResponse(badEvidenceBody)), json(toolUseResponse(goodBody))];
+    const result = await makeWriter().writePraise(input);
+    expect(result).toMatchObject({ ok: true, attempts: 2 });
+    expect(requests).toHaveLength(2);
+    // 作り直しの文に、何が違ったかが入っている。
+    expect(JSON.stringify(requests[1])).toContain("ev_not_exist");
+  });
+
+  it("2 回とも無い根拠 ID なら失敗", async () => {
+    replies = [json(toolUseResponse(badEvidenceBody)), json(toolUseResponse(badEvidenceBody))];
+    const result = await makeWriter().writePraise(input);
+    expect(result).toMatchObject({ ok: false, attempts: 2 });
+    expect(requests).toHaveLength(2);
+  });
+
+  it("2 回とも無いイベント ID なら失敗", async () => {
+    replies = [json(toolUseResponse(badEventBody)), json(toolUseResponse(badEventBody))];
+    const result = await makeWriter().writePraise(input);
+    expect(result).toMatchObject({ ok: false, attempts: 2 });
+  });
+
+  it("ツールを使わない返事は、1 回作り直し、それでもだめなら失敗", async () => {
+    replies = [json(textResponse), json(textResponse)];
+    const result = await makeWriter().writePraise(input);
+    expect(result).toMatchObject({ ok: false, attempts: 2 });
+    expect(requests).toHaveLength(2);
+  });
+
+  it("欄が欠けた返事は、1 回作り直し、それでもだめなら失敗", async () => {
+    const { praises: _praises, ...missing } = goodBody;
+    replies = [json(toolUseResponse(missing)), json(toolUseResponse(missing))];
+    const result = await makeWriter().writePraise(input);
+    expect(result).toMatchObject({ ok: false, attempts: 2 });
+  });
+
+  it("欄が欠けた返事のあと、正しい返事なら ok で attempts 2", async () => {
+    replies = [json(toolUseResponse({})), json(toolUseResponse(goodBody))];
+    const result = await makeWriter().writePraise(input);
+    expect(result).toMatchObject({ ok: true, attempts: 2 });
+  });
+
+  it("JSON でない返事は、1 回作り直し、それでもだめなら失敗", async () => {
+    const broken = () =>
+      new HttpResponse("これは JSON ではない", { headers: { "content-type": "application/json" } });
+    replies = [broken, broken];
+    const result = await makeWriter().writePraise(input);
+    expect(result).toMatchObject({ ok: false, attempts: 2 });
+    expect(requests).toHaveLength(2);
+  });
+
+  it("上限を超えたら、Claude に届かずに失敗", async () => {
+    const limiter = createMemoryUsageLimiter({
+      now: () => new Date("2026-12-12T00:00:00Z"),
+      limitPerDay: 0,
+    });
+    replies = [json(toolUseResponse(goodBody))];
+    const result = await makeWriter(limiter).writePraise(input);
+    expect(result).toMatchObject({ ok: false, attempts: 0 });
+    expect(requests).toHaveLength(0);
+  });
+
+  it("作り直しの 1 回も回数に数え、足りなければ作り直さずに失敗", async () => {
+    const limiter = createMemoryUsageLimiter({
+      now: () => new Date("2026-12-12T00:00:00Z"),
+      limitPerDay: 1,
+    });
+    replies = [json(toolUseResponse(badEvidenceBody)), json(toolUseResponse(goodBody))];
+    const result = await makeWriter(limiter).writePraise(input);
+    expect(result).toMatchObject({ ok: false, attempts: 1 });
+    expect(requests).toHaveLength(1);
+  });
+});
+
+describe("createMemoryUsageLimiter", () => {
+  it("1 人 1 日ごとに数え、日が変われば戻る", () => {
+    let now = new Date("2026-12-12T00:00:00Z");
+    const limiter = createMemoryUsageLimiter({ now: () => now, limitPerDay: 2 });
+    expect(limiter.tryConsume("a")).toBe(true);
+    expect(limiter.tryConsume("a")).toBe(true);
+    expect(limiter.tryConsume("a")).toBe(false);
+    expect(limiter.tryConsume("b")).toBe(true);
+    now = new Date("2026-12-13T00:00:00Z");
+    expect(limiter.tryConsume("a")).toBe(true);
+  });
+});
+
+describe("validatePraiseOutput", () => {
+  it("正しいものは model を足して返す", () => {
+    const result = validatePraiseOutput(goodBody, input, "m");
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.output.model).toBe("m");
+  });
+
+  it("無い根拠 ID とイベント ID の両方を問題に挙げる", () => {
+    const both = { ...badEvidenceBody, recommendedEvents: badEventBody.recommendedEvents };
+    const result = validatePraiseOutput(both, input, "m");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.problems.join("\n")).toContain("ev_not_exist");
+      expect(result.problems.join("\n")).toContain("evt_not_exist");
+    }
+  });
+});

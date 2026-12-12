@@ -1,0 +1,51 @@
+{
+  "articles": [
+    {
+      "id": 201,
+      "post_type": "Article",
+      "title": "React の useState でつまずいたところ",
+      "slug": "React-Hooks-memo-2026",
+      "comments_count": 0,
+      "liked_count": 5,
+      "body_letters_count": 3200,
+      "article_type": "tech",
+      "emoji": "📝",
+      "is_suspending_private": false,
+      "published_at": "2026-11-20T18:30:12.345+09:00",
+      "body_updated_at": "2026-11-20T18:30:12.345+09:00",
+      "source_repo_updated_at": null,
+      "path": "/sample_user/articles/React-Hooks-memo-2026",
+      "user": {
+        "id": 1,
+        "username": "sample_user",
+        "name": "見本の2年生",
+        "avatar_small_url": "https://example.com/a.png"
+      },
+      "publication": null
+    },
+    {
+      "id": 202,
+      "post_type": "Article",
+      "title": "Hono で最初の API を作った",
+      "slug": "hono_first_api",
+      "comments_count": 0,
+      "liked_count": 12,
+      "body_letters_count": 3200,
+      "article_type": "tech",
+      "emoji": "📝",
+      "is_suspending_private": false,
+      "published_at": "2026-12-03T21:10:00.000+09:00",
+      "body_updated_at": "2026-12-03T21:10:00.000+09:00",
+      "source_repo_updated_at": null,
+      "path": "/sample_user/articles/hono_first_api",
+      "user": {
+        "id": 1,
+        "username": "sample_user",
+        "name": "見本の2年生",
+        "avatar_small_url": "https://example.com/a.png"
+      },
+      "publication": null
+    }
+  ],
+  "next_page": null
+}
