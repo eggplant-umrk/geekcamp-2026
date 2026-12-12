@@ -1,0 +1,416 @@
+{
+  "data": {
+    "user": {
+      "login": "eggplant-umrk",
+      "repositories": {
+        "nodes": [
+          {
+            "name": "biyoushi-kakomon",
+            "nameWithOwner": "eggplant-umrk/biyoushi-kakomon",
+            "url": "https://github.com/eggplant-umrk/biyoushi-kakomon",
+            "createdAt": "2026-11-09T19:56:55Z",
+            "pushedAt": "2026-12-11T08:59:48Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "TypeScript"
+                },
+                {
+                  "name": "CSS"
+                },
+                {
+                  "name": "Python"
+                },
+                {
+                  "name": "Shell"
+                },
+                {
+                  "name": "HTML"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 34
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOVoj3V9oAKDMzYjU0Nzc0ODY1YWQzYTQyYjUyNDQ3OWIzMTIxNzZmMDRiM2ViMjc"
+            }
+          },
+          {
+            "name": "portfolio",
+            "nameWithOwner": "eggplant-umrk/portfolio",
+            "url": "https://github.com/eggplant-umrk/portfolio",
+            "createdAt": "2026-06-04T02:02:30Z",
+            "pushedAt": "2026-12-09T01:08:43Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "TypeScript"
+                },
+                {
+                  "name": "CSS"
+                },
+                {
+                  "name": "JavaScript"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 89
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOSwjVn9oAKGJkMDI2MjhlYjE3OTgwMDlhNTc3NWMwMjA4ODNkNDg4MjVhOWFkM2M"
+            }
+          },
+          {
+            "name": "branchat",
+            "nameWithOwner": "eggplant-umrk/branchat",
+            "url": "https://github.com/eggplant-umrk/branchat",
+            "createdAt": "2026-12-08T23:15:48Z",
+            "pushedAt": "2026-12-08T23:28:13Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "TypeScript"
+                },
+                {
+                  "name": "PLpgSQL"
+                },
+                {
+                  "name": "JavaScript"
+                },
+                {
+                  "name": "Python"
+                },
+                {
+                  "name": "HTML"
+                },
+                {
+                  "name": "CSS"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 2
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOWMJ2bdoAKGVlMjU2MmRiZDQzZWE0YzA2NjQwZTNkYzBmNGY5ZGQ2MWE3NmY4ZjI"
+            }
+          },
+          {
+            "name": "KOKUDO",
+            "nameWithOwner": "eggplant-umrk/KOKUDO",
+            "url": "https://github.com/eggplant-umrk/KOKUDO",
+            "createdAt": "2026-08-28T11:25:53Z",
+            "pushedAt": "2026-12-08T02:33:07Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "Dart"
+                },
+                {
+                  "name": "JavaScript"
+                },
+                {
+                  "name": "TypeScript"
+                },
+                {
+                  "name": "C++"
+                },
+                {
+                  "name": "CMake"
+                },
+                {
+                  "name": "Swift"
+                },
+                {
+                  "name": "HTML"
+                },
+                {
+                  "name": "C"
+                },
+                {
+                  "name": "Kotlin"
+                },
+                {
+                  "name": "Objective-C"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 180
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOUHAw3NoAKDZlY2I1MjI1YWY2Y2ZjNDM5NjI1N2Q0ZmU4YjY4ODYxM2JmY2JiYTM"
+            }
+          },
+          {
+            "name": "TrailDrop",
+            "nameWithOwner": "eggplant-umrk/TrailDrop",
+            "url": "https://github.com/eggplant-umrk/TrailDrop",
+            "createdAt": "2026-09-19T14:45:55Z",
+            "pushedAt": "2026-12-04T22:33:20Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "JavaScript"
+                },
+                {
+                  "name": "Python"
+                },
+                {
+                  "name": "PLpgSQL"
+                },
+                {
+                  "name": "HTML"
+                },
+                {
+                  "name": "CSS"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 104
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOUhd6qtoAKDkwNjMwODEwNjExYzdlNjI4MGJmY2RjMDZkNjA3MjA0ZTVhMWQ4MTU"
+            }
+          },
+          {
+            "name": "challenge-board-app",
+            "nameWithOwner": "eggplant-umrk/challenge-board-app",
+            "url": "https://github.com/eggplant-umrk/challenge-board-app",
+            "createdAt": "2026-12-03T16:05:22Z",
+            "pushedAt": "2026-12-04T00:46:34Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "Python"
+                },
+                {
+                  "name": "HTML"
+                },
+                {
+                  "name": "JavaScript"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 4
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOWFsr6toAKGJkY2IzMzAxZDI0NDM4OTRlMzU4NTZjMTBlOGQyOTljZWNlYTJmODE"
+            }
+          },
+          {
+            "name": "techevent-agent",
+            "nameWithOwner": "eggplant-umrk/techevent-agent",
+            "url": "https://github.com/eggplant-umrk/techevent-agent",
+            "createdAt": "2026-11-21T02:23:59Z",
+            "pushedAt": "2026-11-22T08:05:39Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "TypeScript"
+                },
+                {
+                  "name": "JavaScript"
+                },
+                {
+                  "name": "Python"
+                },
+                {
+                  "name": "CSS"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 328
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOV2LkltoAKGU4NjBiYTU1NDNmMWY4ZmM3ZDZiZTJmNzBkMDE0YWUxZWI4ZGJhMTM"
+            }
+          },
+          {
+            "name": "core",
+            "nameWithOwner": "eggplant-umrk/core",
+            "url": "https://github.com/eggplant-umrk/core",
+            "createdAt": "2026-11-15T07:21:15Z",
+            "pushedAt": "2026-11-15T07:16:34Z",
+            "isFork": true,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "Python"
+                },
+                {
+                  "name": "Shell"
+                },
+                {
+                  "name": "Dockerfile"
+                },
+                {
+                  "name": "JavaScript"
+                },
+                {
+                  "name": "PLSQL"
+                },
+                {
+                  "name": "TypeScript"
+                },
+                {
+                  "name": "Jinja"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 124427
+                }
+              }
+            },
+            "readme": null
+          },
+          {
+            "name": "ja.react.dev",
+            "nameWithOwner": "eggplant-umrk/ja.react.dev",
+            "url": "https://github.com/eggplant-umrk/ja.react.dev",
+            "createdAt": "2026-11-15T05:50:42Z",
+            "pushedAt": "2026-11-15T06:15:55Z",
+            "isFork": true,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "JavaScript"
+                },
+                {
+                  "name": "TypeScript"
+                },
+                {
+                  "name": "CSS"
+                },
+                {
+                  "name": "HTML"
+                },
+                {
+                  "name": "Shell"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 8625
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOVu7HBtoAKGZjMzgyNDNjNDE2NmQxMTc0OTUxYjg5MmRmODE1OGNmNzRkNGYyMjE"
+            }
+          },
+          {
+            "name": "pic-led-lab",
+            "nameWithOwner": "eggplant-umrk/pic-led-lab",
+            "url": "https://github.com/eggplant-umrk/pic-led-lab",
+            "createdAt": "2026-11-09T15:02:53Z",
+            "pushedAt": "2026-11-09T19:15:59Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "JavaScript"
+                },
+                {
+                  "name": "CSS"
+                },
+                {
+                  "name": "HTML"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 5
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOVoRL39oAKGEwM2ZjZDgwM2RlMGQyOTgxYzc2OGViNTBkMTMwNTU1NTEzYWU1ZjM"
+            }
+          },
+          {
+            "name": "Taleglot",
+            "nameWithOwner": "eggplant-umrk/Taleglot",
+            "url": "https://github.com/eggplant-umrk/Taleglot",
+            "createdAt": "2026-08-30T05:01:53Z",
+            "pushedAt": "2026-09-18T02:13:05Z",
+            "isFork": false,
+            "languages": {
+              "nodes": [
+                {
+                  "name": "TypeScript"
+                },
+                {
+                  "name": "JavaScript"
+                },
+                {
+                  "name": "CSS"
+                },
+                {
+                  "name": "HTML"
+                }
+              ]
+            },
+            "defaultBranchRef": {
+              "target": {
+                "history": {
+                  "totalCount": 22
+                }
+              }
+            },
+            "readme": {
+              "id": "B_kwDOUIhnbdoAKGU3NGI1YTQxMjkyMTc5Mjk4NTMxZGY1NTRmMGQ3NTA0NzJjMzA0MDQ"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
