@@ -12,3 +12,9 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - `events.ts`：イベントの保存の口 `EventStore`（`upsertEvents`・`listEvents`）とメモリの実装。同じ `source` と `sourceEventId` は上書きする。connpass の毎日の取り込みがこれを使う
 - `rows.ts`：DB の行 ⇔ `shared/` の形をつなぐ純粋な関数。行から戻すときは、必ず `shared/` の Schema で確かめる
 - `drizzle.ts`：上の 2 つの Drizzle の実装（`createDrizzleDiagnosisStore`・`createDrizzleEventStore`）。db は引数で受け取る。接続や環境変数は扱わない。まだどこからも使っていない
+
+## connpass の毎日の取り込み（`src/ingest/connpass.ts`）
+
+- `runConnpassIngest`：Cloudflare の Cron Triggers から呼ぶ（`index.ts` の `scheduled`）。1 日 1 回（日本時間の日付で、今日もう走っていたら何も取らずに skipped）
+- connpass へのリクエストの間は 12 秒以上あける（`REQUEST_INTERVAL_MS`）。1 回の実行は 5 リクエストまで（`MAX_REQUESTS_PER_RUN`）
+- 今は見本の JSON を返す偽の取得（`createFixtureConnpassFetcher`）とメモリの保存だけ。本物の connpass には問い合わせない

@@ -6,7 +6,14 @@ import { createDebugAuth, createFixedUserAuth } from "./auth";
 import { createFixturePraiseWriter } from "./diagnosis/fixture-praise";
 import { createDiagnosisRunner } from "./diagnosis/runner";
 import { createFixtureActivitySource, createFixtureEventSource } from "./diagnosis/sources";
+import {
+  createFixtureConnpassFetcher,
+  createMemoryIngestRunLog,
+  DEFAULT_KEYWORDS,
+  runConnpassIngest,
+} from "./ingest/connpass";
 import { createMemoryStore } from "./store";
+import { createMemoryEventStore } from "./store/events";
 
 // Hono API の入り口。見本を入れたメモリの保存で動かす（DB はまだ無い）。
 const diagnosis = DiagnosisSchema.parse(activityExample);
@@ -45,4 +52,33 @@ const app = buildApp({ allowDebugUser: false });
 /** web/ から hono/client で型つきで呼ぶための型。 */
 export type AppType = typeof app;
 
-export default app;
+export { app };
+
+/** Cron Triggers の呼び出し。Workers の型が入っていないので、使う分だけ最小の型を書く。 */
+interface ScheduledControllerLike {
+  scheduledTime: number;
+  cron: string;
+}
+
+// 毎日の取り込み。今は見本の取得とメモリの保存だけ（本物の connpass には問い合わせない）。
+const ingestEventStore = createMemoryEventStore();
+const ingestRunLog = createMemoryIngestRunLog();
+
+// setTimeout の型は入っていないので、globalThis から最小の型で取り出す。
+const timer = globalThis as unknown as {
+  setTimeout: (callback: () => void, ms: number) => unknown;
+};
+
+async function scheduled(_controller?: ScheduledControllerLike): Promise<void> {
+  await runConnpassIngest({
+    fetcher: createFixtureConnpassFetcher(),
+    store: ingestEventStore,
+    now: () => new Date(),
+    sleep: (ms) => new Promise<void>((resolve) => timer.setTimeout(resolve, ms)),
+    runLog: ingestRunLog,
+    keywords: DEFAULT_KEYWORDS,
+  });
+}
+
+// Workers の形。fetch は API、scheduled は Cron Triggers から呼ばれる。
+export default { fetch: app.fetch, scheduled };
