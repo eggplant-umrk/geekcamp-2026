@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
 import activityExample from "../../shared/examples/some-activity.json";
 import { createApp } from "./app";
 import { createDebugAuth } from "./auth";
+import { DiagnosisError } from "./diagnosis/errors";
 import app from "./index";
+import localApp from "./local";
 import type { DiagnosisRunner } from "./routes/diagnosis-runner";
 import { createMemoryStore } from "./store";
 
@@ -46,10 +48,13 @@ describe("api の 4 つの道", () => {
 
   it("診断が無い利用者の latest は 404、ネタ帳は空", async () => {
     const headers = { "X-Debug-User-Id": otherUser };
-    const res = await app.request("/api/diagnoses/latest", { headers });
+    // ヘッダーが効くのは手元用の app だけ。
+    const res = await localApp.request("/api/diagnoses/latest", { headers });
     expect(res.status).toBe(404);
     ErrorResponseSchema.parse(await res.json());
-    const nb = NotebookSchema.parse(await (await app.request("/api/notebook", { headers })).json());
+    const nb = NotebookSchema.parse(
+      await (await localApp.request("/api/notebook", { headers })).json(),
+    );
     expect(nb.savedPraises).toEqual([]);
   });
 
@@ -85,6 +90,21 @@ describe("api の 4 つの道", () => {
     expect(res.status).toBe(201);
     DiagnosisSchema.parse(await res.json());
     expect((await store.getLatest(diagnosis.userId))?.id).toBe(diagnosis.id);
+  });
+
+  it("POST で、書き手がない根拠 ID を返すと 502 ai_invalid（保存されない）", async () => {
+    const diagnosis = DiagnosisSchema.parse(activityExample);
+    const runner: DiagnosisRunner = {
+      run: async () => {
+        throw new DiagnosisError(502, "ai_invalid", "AI の出力が診断の決まりに合わなかった");
+      },
+    };
+    const store = createMemoryStore();
+    const a = createApp({ store, runner, auth: createDebugAuth(diagnosis.userId) });
+    const res = await post(a, validBody);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ error: { code: "ai_invalid" } });
+    expect(await store.getLatest(diagnosis.userId)).toBeNull();
   });
 
   it("GET /api/openapi.json が文書を返す", async () => {

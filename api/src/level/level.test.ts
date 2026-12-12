@@ -17,7 +17,9 @@ describe("computeLevel の境目", () => {
   const cases: [string, Partial<ActivityCounts>, number][] = [
     ["何も無い", {}, 1],
     ["commit だけ（リポジトリ 0）", { githubCommits: 50 }, 1],
-    ["リポジトリ 1", { githubRepos: 1 }, 2],
+    ["リポジトリ 1・commit 0", { githubRepos: 1 }, 1],
+    ["リポジトリ 1・commit 4", { githubRepos: 1, githubCommits: 4 }, 1],
+    ["リポジトリ 1・commit 5", { githubRepos: 1, githubCommits: 5 }, 2],
     ["記事 1", { articles: 1 }, 2],
     ["イベント 1", { eventsAttended: 1 }, 2],
     ["リポジトリ 2・commit 19", { githubRepos: 2, githubCommits: 19 }, 2],
@@ -50,7 +52,7 @@ describe("computeLevel の境目", () => {
   });
 
   it("規則の版と数が入る", () => {
-    const result = computeLevel(counts({ githubRepos: 1 }));
+    const result = computeLevel(counts({ githubRepos: 1, githubCommits: 5 }));
     expect(result.ruleVersion).toBe(LEVEL_RULE_VERSION);
     expect(result.counts.githubRepos).toBe(1);
   });
@@ -60,10 +62,9 @@ describe("見本 2 人", () => {
   const freshmanEvidences = githubResponseToEvidences(freshman);
   const sophomoreEvidences = githubResponseToEvidences(sophomore);
 
-  it("1 年生：リポジトリ 1・commit 3 でレベル 2", () => {
-    // 頼みの想定は 1 だが、規則どおりだとリポジトリ 1 個で 2 になる。
+  it("1 年生：リポジトリ 1・commit 3 でレベル 1", () => {
     expect(countActivity(freshmanEvidences)).toEqual(counts({ githubRepos: 1, githubCommits: 3 }));
-    expect(computeLevel(countActivity(freshmanEvidences)).level).toBe(2);
+    expect(computeLevel(countActivity(freshmanEvidences)).level).toBe(1);
   });
 
   it("2 年生：リポジトリ 4・commit 55 でレベル 3", () => {
@@ -79,7 +80,7 @@ describe("computeDiff", () => {
   const freshmanEvidences = githubResponseToEvidences(freshman);
   const withRepo = computeLevel(countActivity(freshmanEvidences));
 
-  it("1 年生がリポジトリを 1 つ足すと 1→2 に上がる", () => {
+  it("1 年生がリポジトリを 1 つ足しても、commit 3 ではレベル 1 のまま", () => {
     const diff = computeDiff(
       { level: withRepo, evidences: freshmanEvidences },
       { diagnosisId: "dg_prev", level: empty, evidenceIds: [] },
@@ -87,7 +88,7 @@ describe("computeDiff", () => {
     expect(diff).toEqual({
       previousDiagnosisId: "dg_prev",
       previousLevel: 1,
-      levelChange: 1,
+      levelChange: 0,
       countsDelta: { githubRepos: 1, githubCommits: 3, articles: 0, eventsAttended: 0 },
       newEvidenceIds: freshmanEvidences.map((e) => e.id),
     });
@@ -108,7 +109,7 @@ describe("computeDiff", () => {
         evidenceIds: sophomoreEvidences.map((e) => e.id),
       },
     );
-    expect(diff?.levelChange).toBe(-1);
+    expect(diff?.levelChange).toBe(-2);
     expect(diff?.countsDelta).toEqual({
       githubRepos: -3,
       githubCommits: -52,

@@ -7,7 +7,7 @@ import { buildSystemPrompt, buildUserPrompt } from "./prompt";
 // AI のほめ文を作る。Claude の答えは、形・根拠 ID・イベント ID をコードで確かめてから返す。
 
 /** 使うモデル（ここ 1 か所だけに書く）。 */
-export const AI_MODEL = "claude-haiku-5-5";
+export const AI_MODEL = "claude-sonnet-5-5";
 /** 出力の上限（トークン）。 */
 export const AI_MAX_TOKENS = 1500;
 /** 1 人 1 日の呼び出し回数の上限（仮の値）。作り直しの 1 回も数える。 */

@@ -113,6 +113,29 @@ describe("POST /api/diagnoses", () => {
     expect(await res.json()).toMatchObject({ error: { code: "ai_failed" } });
   });
 
+  it("書き手がない根拠 ID を返すと 502 ai_invalid で、保存されない", async () => {
+    const lying: PraiseWriter = {
+      async writePraise() {
+        return {
+          ok: true,
+          attempts: 1,
+          output: {
+            praises: [{ text: "ほめる", evidenceIds: ["ev_not_exist"] }],
+            gaps: [],
+            nextActions: [{ title: "公開する", detail: "作ったものを公開する" }],
+            recommendedEvents: [],
+            model: "claude-sonnet-5-5",
+          },
+        };
+      },
+    };
+    const app = makeApp(lying);
+    const res = await post(app, FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ error: { code: "ai_invalid" } });
+    expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
+  });
+
   it("本物の createPraiseWriter ＋ 偽の Claude（msw）で 1 回通る", async () => {
     const evidenceId = githubResponseToEvidences(sophomoreFixture)[0]?.id ?? "";
     claudeReplies = [
@@ -120,7 +143,7 @@ describe("POST /api/diagnoses", () => {
         id: "msg_test",
         type: "message",
         role: "assistant",
-        model: "claude-haiku-5-5",
+        model: "claude-sonnet-5-5",
         content: [
           {
             type: "tool_use",
@@ -146,7 +169,7 @@ describe("POST /api/diagnoses", () => {
     const res = await post(makeApp(writer), FIXTURE_LOGINS.sophomore);
     expect(res.status).toBe(201);
     const diagnosis = DiagnosisSchema.parse(await res.json());
-    expect(diagnosis.ai.model).toBe("claude-haiku-5-5");
+    expect(diagnosis.ai.model).toBe("claude-sonnet-5-5");
     expect(diagnosis.ai.praises[0]?.evidenceIds).toEqual([evidenceId]);
   });
 

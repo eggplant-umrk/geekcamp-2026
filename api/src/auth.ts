@@ -1,5 +1,5 @@
 // 利用者の決め方の口。ログインはまだ無い。
-// 今夜の実装は、デバッグ用のヘッダーか、見本の利用者を使う。
+// デバッグ用のヘッダーは手元とテストだけ。本番の入り口は見本の利用者に固定する。
 
 /** 利用者の決定に要る分だけのリクエスト（標準の Request が入る）。 */
 export interface RequestLike {
@@ -23,6 +23,18 @@ export function createDebugAuth(defaultUserId: string): AuthPort {
     getUserId(request) {
       const header = request.headers.get(DEBUG_USER_HEADER)?.trim();
       return header ? header : defaultUserId;
+    },
+  };
+}
+
+/**
+ * ヘッダーを見ずに、決まった利用者を返す。本番（デプロイする入り口）で使う。
+ * X-Debug-User-Id が付いていても無視する。
+ */
+export function createFixedUserAuth(defaultUserId: string): AuthPort {
+  return {
+    getUserId() {
+      return defaultUserId;
     },
   };
 }

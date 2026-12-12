@@ -73,7 +73,7 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         throw new DiagnosisError(502, "ai_failed", `ほめ文を作れなかった: ${praise.reason}`);
       }
 
-      return DiagnosisSchema.parse({
+      const parsed = DiagnosisSchema.safeParse({
         schemaVersion: 1,
         id: deps.newId(),
         userId,
@@ -84,6 +84,19 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         eventCandidates,
         ai: praise.output,
       });
+      // 書き手が確かめを通さずに、ない根拠 ID などを返したときは、理由のある 502 にする。
+      if (!parsed.success) {
+        const summary = parsed.error.issues
+          .slice(0, 3)
+          .map((issue) => `${issue.path.join(".") || "(全体)"}: ${issue.message}`)
+          .join(" / ");
+        throw new DiagnosisError(
+          502,
+          "ai_invalid",
+          `AI の出力が診断の決まりに合わなかった（根拠 ID の実在など）: ${summary}`,
+        );
+      }
+      return parsed.data;
     },
   };
 }

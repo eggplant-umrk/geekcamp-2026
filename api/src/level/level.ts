@@ -1,4 +1,4 @@
-// 仮の規則。梅澤が正式に決める。
+// 梅澤が決めた規則（2026/12/12）。
 
 import type {
   ActivityCounts,
@@ -10,7 +10,7 @@ import type {
 import { DiagnosisDiffSchema, LevelResultSchema } from "@next-commit/shared";
 
 /** 規則の版。規則を変えたら上げる。 */
-export const LEVEL_RULE_VERSION = "2026-12-12-provisional";
+export const LEVEL_RULE_VERSION = "2026-12-12-v2";
 
 /** 1 以上の数がある種類（リポジトリ・記事・イベント）がいくつあるか。 */
 function activeKinds(counts: ActivityCounts): number {
@@ -36,7 +36,11 @@ export const LEVEL_RULES: ReadonlyArray<{
     level: 3,
     matches: (c) => (c.githubRepos >= 2 && c.githubCommits >= 20) || activeKinds(c) >= 2,
   },
-  { level: 2, matches: (c) => activeKinds(c) >= 1 },
+  {
+    level: 2,
+    matches: (c) =>
+      (c.githubRepos >= 1 && c.githubCommits >= 5) || c.articles >= 1 || c.eventsAttended >= 1,
+  },
 ];
 
 /** 根拠から、レベルのもとになる数を数える。 */
