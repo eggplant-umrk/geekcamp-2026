@@ -9,7 +9,7 @@ import activityExample from "../../shared/examples/some-activity.json";
 import { createApp } from "./app";
 import { createDebugAuth } from "./auth";
 import { DiagnosisError } from "./diagnosis/errors";
-import app from "./index";
+import { app } from "./index";
 import localApp from "./local";
 import type { DiagnosisRunner } from "./routes/diagnosis-runner";
 import { createMemoryStore } from "./store";
