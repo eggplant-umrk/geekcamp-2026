@@ -60,6 +60,7 @@ pnpm dlx shadcn@latest add <部品>
 - `web/.env.local` に `VITE_API_MODE=api` と `VITE_API_BASE_URL=（api/ の置き場所）` を書く。書き方の例は `web/.env.example`
 - `.env.local` は commit しない。秘密の値は書かない
 - `pnpm dev` を立て直すと切り替わる。`api` のときは MSW を動かさない
+- `api` のときの取得（`src/api/client.api.test.ts`）は、本物の api/ の app にネット無しでつないで確かめている。`GET /api/diagnoses/latest`・`GET /api/notebook` が shared の Zod を通ること、`POST /api/diagnoses` が 201 で診断を返すこと、道が `endpoints.ts` と同じことを見る
 - api/ を手元で立てる道具はまだ無い（`docs/questions-for-user.md` の Q12）
 
 ## 確かめるコマンド（リポジトリの一番上で）
