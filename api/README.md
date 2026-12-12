@@ -17,4 +17,5 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 
 - `runConnpassIngest`：Cloudflare の Cron Triggers から呼ぶ（`index.ts` の `scheduled`）。1 日 1 回（日本時間の日付で、今日もう走っていたら何も取らずに skipped）
 - connpass へのリクエストの間は 12 秒以上あける（`REQUEST_INTERVAL_MS`）。1 回の実行は 5 リクエストまで（`MAX_REQUESTS_PER_RUN`）
+- 失敗したページがあっても、その日の実行は済みとして記録する（翌日まで取らない）
 - 今は見本の JSON を返す偽の取得（`createFixtureConnpassFetcher`）とメモリの保存だけ。本物の connpass には問い合わせない

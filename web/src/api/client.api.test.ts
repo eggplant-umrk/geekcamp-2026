@@ -1,4 +1,4 @@
-import app from "@next-commit/api";
+import { app } from "@next-commit/api";
 import { DiagnosisSchema, NotebookSchema } from "@next-commit/shared";
 import { describe, expect, it } from "vitest";
 import { createApiClient, createFetchers } from "./client";
