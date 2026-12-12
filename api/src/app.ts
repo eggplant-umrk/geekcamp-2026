@@ -1,7 +1,7 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { DiagnosisSchema, type ErrorResponse } from "@next-commit/shared";
 import { HTTPException } from "hono/http-exception";
-import type { AuthPort } from "./auth";
+import { type AuthPort, UnauthorizedError } from "./auth";
 import { DiagnosisError } from "./diagnosis/errors";
 import type { DiagnosisRunner } from "./routes/diagnosis-runner";
 import {
@@ -57,6 +57,10 @@ export function createApp({ store, runner, auth }: AppDeps) {
 
   // 壊れた JSON など、Hono が投げる 4xx も共通のエラーの形にする。
   app.onError((error, c) => {
+    // ログインが要る（Authorization が無い・正しくない）。
+    if (error instanceof UnauthorizedError) {
+      return c.json(errorBody("unauthorized", error.message), 401);
+    }
     if (error instanceof HTTPException && error.status === 400) {
       return c.json(errorBody("invalid_request", "入力が正しくない"), 400);
     }
