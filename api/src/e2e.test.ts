@@ -75,12 +75,12 @@ describe("端から端までの流れ", () => {
     const questionsRes = await app.request("/api/questions", { headers: AUTH });
     expect(questionsRes.status).toBe(200);
     const { questions } = QuestionListSchema.parse(await questionsRes.json());
-    const first = questions[0];
-    const second = questions[1];
-    if (!first || !second) throw new Error("問いが 2 つ以上ある前提");
+    const first = questions.find((q) => q.id === "q_interest_area");
+    const second = questions.find((q) => q.id === "q_best_work");
+    if (!first || !second) throw new Error("決まった問いが入っている前提");
     const answers = [
-      { questionId: first.id, answerText: "Web アプリを作ってみたい" },
-      { questionId: second.id, answerText: "学内のもくもく会に 1 回行った" },
+      { questionId: first.id, answerText: "Web" },
+      { questionId: second.id, answerText: "学内のもくもく会で作った時間割アプリ" },
     ];
 
     // 1 回目：1 年生の活動。diff は null。答えが answer の根拠に入る。

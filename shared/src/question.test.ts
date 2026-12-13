@@ -12,7 +12,13 @@ describe("AI の短い質問の形", () => {
   it("問いの一覧の例が形に合う（短い文と選ぶ形）", () => {
     const result = QuestionListSchema.safeParse(questionsExample);
     expect(result.error?.issues).toBeUndefined();
-    expect(result.data?.questions.map((q) => q.answerType)).toEqual(["text", "choice"]);
+    expect(result.data?.questions.map((q) => q.answerType)).toEqual([
+      "choice",
+      "choice",
+      "text",
+      "choice",
+      "text",
+    ]);
   });
 
   it("選ぶ形で選択肢が無いと弾く", () => {
