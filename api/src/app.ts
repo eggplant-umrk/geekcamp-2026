@@ -6,9 +6,9 @@ import { type AuthPort, type AuthUser, type RequestLike, UnauthorizedError } fro
 import type { GithubLoginResolver } from "./auth/github-login";
 import { createCorsMiddleware } from "./cors";
 import { DiagnosisError } from "./diagnosis/errors";
-import { createRequestLogMiddleware, type RequestLogSink } from "./request-log";
 import { checkAnswers } from "./questions/answers";
 import { QUESTIONS } from "./questions/questions";
+import { createRequestLogMiddleware, type RequestLogSink } from "./request-log";
 import type { DiagnosisRunner } from "./routes/diagnosis-runner";
 import {
   createDiagnosisRoute,
