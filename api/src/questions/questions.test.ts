@@ -77,7 +77,9 @@ describe("答えを根拠にする", () => {
   });
 
   it("空の答え・長すぎる答えは 400", async () => {
-    const empty = await post(makeApp(), { answers: [{ questionId: "q_interest", answerText: " " }] });
+    const empty = await post(makeApp(), {
+      answers: [{ questionId: "q_interest", answerText: " " }],
+    });
     expect(empty.status).toBe(400);
     const long = await post(makeApp(), {
       answers: [{ questionId: "q_interest", answerText: "あ".repeat(201) }],
@@ -101,7 +103,9 @@ describe("checkAnswers（選ぶ形）", () => {
 
   it("選択肢にある答えは通り、無い答えは問題になる", () => {
     expect(checkAnswers([{ questionId: "q_time", answerText: "短い" }], [choice])).toEqual([]);
-    expect(checkAnswers([{ questionId: "q_time", answerText: "中くらい" }], [choice])).toHaveLength(1);
+    expect(checkAnswers([{ questionId: "q_time", answerText: "中くらい" }], [choice])).toHaveLength(
+      1,
+    );
   });
 
   it("根拠 ID は問いの ID から決まる", () => {

@@ -15,7 +15,8 @@ export function checkAnswers(answers: readonly Answer[], questions: readonly Que
       problems.push(`知らない問いの ID: ${answer.questionId}`);
       continue;
     }
-    if (seen.has(answer.questionId)) problems.push(`同じ問いに 2 回答えている: ${answer.questionId}`);
+    if (seen.has(answer.questionId))
+      problems.push(`同じ問いに 2 回答えている: ${answer.questionId}`);
     seen.add(answer.questionId);
     if (question.answerType === "choice" && !question.choices.includes(answer.answerText)) {
       problems.push(`選択肢に無い答え: ${answer.questionId}`);
