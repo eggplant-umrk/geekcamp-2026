@@ -139,8 +139,16 @@ describe("要求ごとのログ", () => {
     } finally {
       consoleLike.log = original;
     }
-    expect(logs).toHaveLength(1);
-    expect(parse(logs[0])).toMatchObject({ status: 503, errorCode: "misconfigured" });
+    // 要求の行が 1 行と、欠けた設定の理由の行（type: failure）が 1 行出る。
+    const lines = logs.map(parse);
+    const requestLines = lines.filter((line) => line.type === "request");
+    const failureLines = lines.filter((line) => line.type === "failure");
+    expect(lines).toHaveLength(2);
+    expect(requestLines).toHaveLength(1);
+    expect(requestLines[0]).toMatchObject({ status: 503, errorCode: "misconfigured" });
+    expect(failureLines).toHaveLength(1);
+    expect(failureLines[0]?.requestId).toBe(requestLines[0]?.requestId);
+    expect(String(failureLines[0]?.reason)).toMatch(/^env_missing:/);
   });
 });
 
