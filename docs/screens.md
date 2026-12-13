@@ -16,6 +16,11 @@
 
 ## まだ無いもの
 
+- 質問に答える画面（`#/questions` などは未定）。作るときは次のとおり（2026/12/13、Q24 で問いを A 組の 5 つにした）
+  - 使う API：`GET /api/questions`（形は `QuestionListSchema`）で問いを取り、`POST /api/diagnoses` の `answers` に答えを入れて送る（`fetchQuestions`・`createDiagnosis`、`web/src/api/client.ts`）
+  - 文の問い（3 の `q_best_work`・5 の `q_next_month`）は飛ばせるようにする。答えを送らなくても診断は通る
+  - 選んだ語をイベント選びの興味（`interests`）に入れるとき、「まだ決めていない」「まだ分からない」は入れない
+
 - ログイン（GitHub）。ボタンだけある
 - ほめ言葉を保存する操作（ネタ帳は、見るだけ）
 - 本物の API。つなぐときは `web/src/api/client.ts` と `web/src/api/endpoints.ts` を直す
