@@ -37,6 +37,22 @@ describe("AI の短い質問の形", () => {
     ).toBe(true);
   });
 
+  it("GitHub の login の形（英数字とハイフン・39 文字まで・先頭はハイフン以外）", () => {
+    const parse = (githubLogin: string) =>
+      CreateDiagnosisRequestSchema.safeParse({ githubLogin, interests: [] }).success;
+    for (const ok of ["a", "Example-User1", "a".repeat(39), "1abc"]) expect(parse(ok)).toBe(true);
+    for (const bad of ["", "-a", "a b", "a_b", "a/b", "日本語", "a".repeat(40)]) {
+      expect(parse(bad), bad).toBe(false);
+    }
+  });
+
+  it("興味の 1 語は 50 文字まで", () => {
+    const parse = (word: string) =>
+      CreateDiagnosisRequestSchema.safeParse({ githubLogin: "example", interests: [word] }).success;
+    expect(parse("あ".repeat(50))).toBe(true);
+    expect(parse("あ".repeat(51))).toBe(false);
+  });
+
   it("空の答え・長すぎる答えは弾く", () => {
     expect(AnswerSchema.safeParse({ questionId: "q_a", answerText: "   " }).success).toBe(false);
     const tooLong = "あ".repeat(ANSWER_TEXT_MAX_LENGTH + 1);

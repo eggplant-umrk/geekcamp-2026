@@ -66,6 +66,66 @@ describe("createBearerAuth", () => {
   });
 });
 
+describe("公開の道以外は、入力を読む前にログインを確かめる", () => {
+  const PUBLIC = new Set(["/api/health", "/api/questions", "/api/openapi.json"]);
+
+  it("ログインしていないと、openapi の全部の道（health・questions・openapi 以外）が 401", async () => {
+    const doc = (await (await app.request("/api/openapi.json")).json()) as {
+      paths: Record<string, Record<string, unknown>>;
+    };
+    const targets: Array<[string, string]> = [];
+    for (const [path, methods] of Object.entries(doc.paths)) {
+      if (PUBLIC.has(path)) continue;
+      for (const method of Object.keys(methods)) targets.push([method.toUpperCase(), path]);
+    }
+    // 少なくとも、診断・ネタ帳の 4 本は対象に入っている。
+    expect(targets.length).toBeGreaterThanOrEqual(4);
+    for (const [method, path] of targets) {
+      const res = await app.request(path, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        // 壊れた body でも、400 より先に 401。
+        body: method === "GET" ? undefined : "{broken",
+      });
+      expect(res.status, `${method} ${path}`).toBe(401);
+    }
+  });
+
+  it("道の定義にない /api/* も、ログインしていなければ 401", async () => {
+    await expectUnauthorized(await app.request("/api/not-defined"));
+  });
+
+  it("公開の道は、ログインなしで 200", async () => {
+    for (const path of PUBLIC) {
+      expect((await app.request(path)).status, path).toBe(200);
+    }
+  });
+
+  it("ログインしていても、body が大きすぎると 413（ログインなしは 413 でなく 401）", async () => {
+    const big = JSON.stringify({ githubLogin: "example", interests: [], pad: "x".repeat(20_000) });
+    const headers = { "Content-Type": "application/json" };
+    await expectUnauthorized(
+      await app.request("/api/diagnoses", { method: "POST", headers, body: big }),
+    );
+    const res = await app.request("/api/diagnoses", {
+      method: "POST",
+      headers: { ...headers, Authorization: "Bearer token-sample" },
+      body: big,
+    });
+    expect(res.status).toBe(413);
+    expect(ErrorResponseSchema.parse(await res.json()).error.code).toBe("payload_too_large");
+  });
+
+  it("ログインしていて形が正しい小さな body は、上限に引っかからない（形が違えば 400）", async () => {
+    const res = await app.request("/api/diagnoses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer token-sample" },
+      body: JSON.stringify({ githubLogin: "-bad", interests: [] }),
+    });
+    expect(res.status).toBe(400);
+  });
+});
+
 describe("本番の入り口", () => {
   it("今までどおり X-Debug-User-Id を無視し、Authorization も要らない", async () => {
     const res = await productionApp.request("/api/diagnoses/latest", {

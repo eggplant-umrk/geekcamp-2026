@@ -1,4 +1,4 @@
-import { eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { DAILY_CALL_LIMIT, type UsageLimiter } from "../ai/praise";
 import { aiUsage, ingestRuns } from "../db/schema";
@@ -24,6 +24,15 @@ export function createDrizzleUsageLimiter<TSchema extends Record<string, unknown
   const now = options.now ?? (() => new Date());
   const limit = options.limitPerDay ?? DAILY_CALL_LIMIT;
   return {
+    async hasRemaining(userId) {
+      if (!canConsumeAtAll(limit)) return false;
+      const rows = await db
+        .select({ count: aiUsage.count })
+        .from(aiUsage)
+        .where(and(eq(aiUsage.userId, userId), eq(aiUsage.day, jstDay(now()))))
+        .limit(1);
+      return (rows[0]?.count ?? 0) < limit;
+    },
     async tryConsume(userId) {
       if (!canConsumeAtAll(limit)) return false;
       const rows = await db

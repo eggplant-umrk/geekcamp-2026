@@ -143,7 +143,62 @@ describe("POST /api/diagnoses", () => {
     };
     const res = await post(makeApp(failing), FIXTURE_LOGINS.sophomore);
     expect(res.status).toBe(502);
-    expect(await res.json()).toMatchObject({ error: { code: "ai_failed" } });
+    expect(await res.json()).toEqual({
+      error: {
+        code: "ai_failed",
+        message: "AI の呼び出しに失敗しました。少し待ってから試してください。",
+      },
+    });
+  });
+
+  it("上限を使い切った利用者は、GitHub を 1 回も呼ばずに 429 rate_limited", async () => {
+    const limiter = createMemoryUsageLimiter({ now: () => new Date(NOW), limitPerDay: 1 });
+    limiter.tryConsume(USER_ID);
+    let activityCalls = 0;
+    let eventCalls = 0;
+    const store = createMemoryStore();
+    const runner = createDiagnosisRunner({
+      activity: {
+        async fetchActivity() {
+          activityCalls++;
+          throw new Error("呼ばれてはいけない");
+        },
+      },
+      events: {
+        async listEvents() {
+          eventCalls++;
+          return [];
+        },
+      },
+      praiseWriter: createFixturePraiseWriter(),
+      limiter,
+      store,
+      now: () => NOW,
+      newId: () => "diag_x",
+    });
+    const app = createApp({ store, runner, auth: createDebugAuth(USER_ID) });
+    const res = await post(app, FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: { code: "rate_limited" } });
+    expect(activityCalls).toBe(0);
+    expect(eventCalls).toBe(0);
+  });
+
+  it("残りがある利用者は、GitHub の取得に進む（残りを見ても数えない）", async () => {
+    const limiter = createMemoryUsageLimiter({ now: () => new Date(NOW), limitPerDay: 1 });
+    const store = createMemoryStore();
+    const runner = createDiagnosisRunner({
+      activity: createFixtureActivitySource(),
+      events: createFixtureEventSource({ fetchedAt: NOW }),
+      praiseWriter: createFixturePraiseWriter(),
+      limiter,
+      store,
+      now: () => NOW,
+      newId: () => "diag_x",
+    });
+    const app = createApp({ store, runner, auth: createDebugAuth(USER_ID) });
+    expect((await post(app, FIXTURE_LOGINS.sophomore)).status).toBe(201);
+    expect(limiter.hasRemaining(USER_ID)).toBe(true);
   });
 
   it("書き手が上限（limited: true）を返すと 429 rate_limited で、画面に出せる日本語の文", async () => {
@@ -204,7 +259,11 @@ describe("POST /api/diagnoses", () => {
     const app = makeApp(lying);
     const res = await post(app, FIXTURE_LOGINS.sophomore);
     expect(res.status).toBe(502);
-    expect(await res.json()).toMatchObject({ error: { code: "ai_invalid" } });
+    const body = (await res.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe("ai_invalid");
+    // 内部の形（根拠 ID・Zod の path）は返さない。
+    expect(body.error.message).not.toContain("ev_not_exist");
+    expect(body.error.message).not.toContain("praises");
     expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
   });
 

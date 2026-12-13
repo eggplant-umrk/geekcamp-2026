@@ -74,6 +74,10 @@ describe("api の 4 つの道", () => {
       "{broken",
       { githubLogin: "", interests: [] },
       { githubLogin: "a", interests: ["1", "2", "3", "4", "5", "6"] },
+      { githubLogin: "-leading-hyphen", interests: [] },
+      { githubLogin: "has space", interests: [] },
+      { githubLogin: "a".repeat(40), interests: [] },
+      { githubLogin: "example", interests: ["あ".repeat(51)] },
     ]) {
       const res = await post(app, body);
       expect(res.status).toBe(400);

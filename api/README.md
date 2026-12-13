@@ -57,3 +57,12 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - JWKS は `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` から取り、`JWKS_CACHE_TTL_MS` のあいだ覚える。取得の関数は引数 `fetchJwks`（既定は `defaultJwksFetcher`、テストでは使わない）
 - 取得に失敗し続けたとき、古い鍵を使い続けてよいのは `JWKS_MAX_STALE_MS`（1 時間）まで。過ぎたら null
 - 本番の入り口（`production.ts`）につないである
+
+## 守りの点検で直したこと
+
+- 回数の上限は、GitHub を呼ぶ前に見る。`UsageLimiter.hasRemaining`（数えずに残りだけ見る）を足し、runner の最初で残りが無ければすぐ 429 `rate_limited`
+- 公開の道（health・questions・openapi）以外の `/api/*` は、入力を読む前にログインを確かめる（`app.ts` の中間処理。付け忘れても 401）。body は `MAX_BODY_BYTES`（16KB）まで、超えたら 413。`githubLogin` は GitHub の形（英数字とハイフン・39 文字まで・先頭はハイフン以外）、`interests` の 1 語は 50 文字まで（`shared/src/api.ts`）
+- 502 の `ai_failed`・`ai_invalid` は決まった日本語の文だけ返す。中の理由は返さず捨てている（ログは別の作業で足す）
+- 時間切れ：GitHub と JWKS の取得は 5 秒、Claude は 30 秒。JWKS の取得中は Promise を共有し、同時の取りに行きを 1 つにまとめる
+- Supabase の匿名サインイン（`is_anonymous: true`）はログイン扱いにしない（null）
+- 保存したほめ言葉の ID は `crypto.randomUUID` から作る（`sp_` ＋ ハイフンを除いた UUID）
