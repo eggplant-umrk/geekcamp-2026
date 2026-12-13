@@ -40,3 +40,9 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - トークンは `env.GITHUB_TOKEN` から読む（値は書かない・ログやエラーに出さない）。無ければエラー
 - commit は本人のものだけ数える（Q14）。先に `user(login)` の node id を引き（1 回目）、`history(author: { id })` に付けて取る（2 回目）
 - `errors` を含む返事・HTTP が 200 でない返事はエラー。`ActivitySource` の github の部分に使う形で、入口（`index.ts`）にはまだつないでいない
+
+## 本物の JWT の確かめ（`src/auth/supabase-jwt.ts`）
+
+- `createSupabaseJwtVerifier({ env: { SUPABASE_URL }, now, fetchJwks?, jwks? })`：Supabase Auth のアクセストークンを Web Crypto で確かめる `AccessTokenVerifier`。ES256 だけ通す（HS256・none は null）。alg・kid・署名・exp・iss（`${SUPABASE_URL}/auth/v1`）・aud（`authenticated`）・sub（UUID）を確かめ、だめなら例外ではなく null
+- JWKS は `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` から取り、`JWKS_CACHE_TTL_MS` のあいだ覚える。取得の関数は引数 `fetchJwks`（既定は `defaultJwksFetcher`、テストでは使わない）
+- まだ `src/index.ts` にはつながない
