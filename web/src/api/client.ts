@@ -2,7 +2,8 @@ import type { AppType } from "@next-commit/api";
 import type { Diagnosis, Notebook } from "@next-commit/shared";
 import { DiagnosisSchema, NotebookSchema } from "@next-commit/shared";
 import { hc } from "hono/client";
-import { apiBaseUrl } from "./mode";
+import { createDemoBackend, createDemoFetchers, parseDemoOptions } from "../demo/backend";
+import { apiBaseUrl, apiMode, currentSearch } from "./mode";
 
 // 取りに行く処理は、このファイルにまとめる。
 // 型つきの呼び出し（hono/client）で道の名前を間違えないようにし、
@@ -48,7 +49,11 @@ export function createFetchers(api: ReturnType<typeof createApiClient>) {
 }
 
 // queryFn に渡すので、引数なしの関数として出す（react-query が引数を渡しても影響しない）。
-const fetchers = createFetchers(client);
+// demo のときは、外へ問い合わせず、見本（web/src/demo/）を返す。fetch も MSW も使わない。
+const fetchers =
+  apiMode === "demo"
+    ? createDemoFetchers(createDemoBackend(parseDemoOptions(currentSearch())))
+    : createFetchers(client);
 
 /** いちばん新しい診断の結果を取る。 */
 export const fetchLatestDiagnosis = (): Promise<Diagnosis> => fetchers.fetchLatestDiagnosis();

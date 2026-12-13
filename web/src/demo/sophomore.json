@@ -1,0 +1,251 @@
+{
+  "persona": "sophomore",
+  "githubLogin": "example-sophomore",
+  "diagnoses": [
+    {
+      "schemaVersion": 1,
+      "id": "dg_example_active_1",
+      "userId": "22222222-2222-4222-8222-222222222222",
+      "createdAt": "2026-12-01T21:00:00+09:00",
+      "evidences": [
+        {
+          "id": "ev_github_repo_1",
+          "kind": "github_repo",
+          "title": "todo-app",
+          "occurredAt": "2026-11-28T23:10:00+09:00",
+          "repoFullName": "example-sophomore/todo-app",
+          "url": "https://github.com/example-sophomore/todo-app",
+          "commitCount": 34,
+          "languages": ["TypeScript", "CSS"],
+          "hasReadme": true
+        },
+        {
+          "id": "ev_event_attendance_1",
+          "kind": "event_attendance",
+          "title": "学生向け Web 開発 LT 会（例・前回）",
+          "occurredAt": "2026-11-15T18:30:00+09:00",
+          "eventId": null,
+          "url": null
+        }
+      ],
+      "level": {
+        "level": 1,
+        "ruleVersion": "example-1",
+        "counts": {
+          "githubRepos": 1,
+          "githubCommits": 34,
+          "articles": 0,
+          "eventsAttended": 1
+        }
+      },
+      "diff": null,
+      "eventCandidates": [
+        {
+          "id": "evt_connpass_100002",
+          "source": "connpass",
+          "sourceEventId": "100002",
+          "title": "学生向け Web 開発 LT 会（例）",
+          "url": "https://example.connpass.com/event/100002/",
+          "startsAt": "2026-12-18T18:30:00+09:00",
+          "endsAt": null,
+          "format": "offline",
+          "place": "東京都（例）",
+          "tags": ["学生", "LT"],
+          "difficulty": "intermediate",
+          "fetchedAt": "2026-12-01T04:00:00+09:00"
+        }
+      ],
+      "ai": {
+        "model": "example-model",
+        "praises": [
+          {
+            "text": "todo-app を作り始めてから、少しずつ commit を重ねています。続けて手を動かせるのは強みです。",
+            "evidenceIds": ["ev_github_repo_1"]
+          },
+          {
+            "text": "LT 会に参加しています。外に出て学ぶ一歩目は、もう踏み出せています。",
+            "evidenceIds": ["ev_event_attendance_1"]
+          }
+        ],
+        "gaps": [
+          {
+            "text": "外に出した文章（記事など）が、まだ見当たりません。"
+          }
+        ],
+        "nextActions": [
+          {
+            "title": "作っているものの記事を1本書く",
+            "detail": "todo-app で詰まったところを、Zenn に短く書きます。"
+          },
+          {
+            "title": "次の LT 会に申し込む",
+            "detail": "前回と同じ形の会に、もう一度出ます。"
+          }
+        ],
+        "recommendedEvents": [
+          {
+            "eventId": "evt_connpass_100002",
+            "reason": "前に参加した LT 会と同じ形で、出やすいです。"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "dg_example_active_2",
+      "userId": "22222222-2222-4222-8222-222222222222",
+      "createdAt": "2026-12-10T21:00:00+09:00",
+      "evidences": [
+        {
+          "id": "ev_github_repo_1",
+          "kind": "github_repo",
+          "title": "todo-app",
+          "occurredAt": "2026-11-28T23:10:00+09:00",
+          "repoFullName": "example-sophomore/todo-app",
+          "url": "https://github.com/example-sophomore/todo-app",
+          "commitCount": 34,
+          "languages": ["TypeScript", "CSS"],
+          "hasReadme": true
+        },
+        {
+          "id": "ev_github_repo_2",
+          "kind": "github_repo",
+          "title": "algorithm-practice",
+          "occurredAt": "2026-12-09T22:40:00+09:00",
+          "repoFullName": "example-sophomore/algorithm-practice",
+          "url": "https://github.com/example-sophomore/algorithm-practice",
+          "commitCount": 12,
+          "languages": ["Python"],
+          "hasReadme": false
+        },
+        {
+          "id": "ev_article_1",
+          "kind": "article",
+          "title": "はじめて TODO アプリを作って詰まったところ（例）",
+          "occurredAt": "2026-12-08T20:00:00+09:00",
+          "site": "zenn",
+          "url": "https://zenn.dev/example_sophomore/articles/first-todo-app",
+          "likeCount": 3
+        },
+        {
+          "id": "ev_event_attendance_1",
+          "kind": "event_attendance",
+          "title": "学生向け Web 開発 LT 会（例・前回）",
+          "occurredAt": "2026-11-15T18:30:00+09:00",
+          "eventId": null,
+          "url": null
+        },
+        {
+          "id": "ev_answer_1",
+          "kind": "answer",
+          "title": "今いちばん作りたいもの",
+          "occurredAt": "2026-12-10T20:55:00+09:00",
+          "questionId": "q_want_to_build",
+          "questionText": "今、いちばん作ってみたいものは何ですか？",
+          "answerText": "サークルの出欠を取れる Web アプリを作りたいです。"
+        }
+      ],
+      "level": {
+        "level": 2,
+        "ruleVersion": "example-1",
+        "counts": {
+          "githubRepos": 2,
+          "githubCommits": 46,
+          "articles": 1,
+          "eventsAttended": 1
+        }
+      },
+      "diff": {
+        "previousDiagnosisId": "dg_example_active_1",
+        "previousLevel": 1,
+        "levelChange": 1,
+        "countsDelta": {
+          "githubRepos": 1,
+          "githubCommits": 12,
+          "articles": 1,
+          "eventsAttended": 0
+        },
+        "newEvidenceIds": ["ev_github_repo_2", "ev_article_1"]
+      },
+      "eventCandidates": [
+        {
+          "id": "evt_connpass_100002",
+          "source": "connpass",
+          "sourceEventId": "100002",
+          "title": "学生向け Web 開発 LT 会（例）",
+          "url": "https://example.connpass.com/event/100002/",
+          "startsAt": "2026-12-18T18:30:00+09:00",
+          "endsAt": null,
+          "format": "offline",
+          "place": "東京都（例）",
+          "tags": ["学生", "LT"],
+          "difficulty": "intermediate",
+          "fetchedAt": "2026-12-10T04:00:00+09:00"
+        },
+        {
+          "id": "evt_connpass_100003",
+          "source": "connpass",
+          "sourceEventId": "100003",
+          "title": "TypeScript もくもく会（例）",
+          "url": "https://example.connpass.com/event/100003/",
+          "startsAt": "2026-12-21T13:00:00+09:00",
+          "endsAt": "2026-12-21T17:00:00+09:00",
+          "format": "hybrid",
+          "place": "大阪府（例）",
+          "tags": ["TypeScript", "もくもく会"],
+          "difficulty": "beginner",
+          "fetchedAt": "2026-12-10T04:00:00+09:00"
+        }
+      ],
+      "ai": {
+        "model": "example-model",
+        "praises": [
+          {
+            "text": "前回から、記事を1本書いています。詰まったところを言葉にできるのは、面接で話せる強みです。",
+            "evidenceIds": ["ev_article_1"]
+          },
+          {
+            "text": "todo-app は 34 回の commit を重ね、README もあります。続けて手を入れた跡が、外から見て分かります。",
+            "evidenceIds": ["ev_github_repo_1"]
+          },
+          {
+            "text": "前回のあと、新しく algorithm-practice を始めています。作ることと学ぶことの両方が進んでいます。",
+            "evidenceIds": ["ev_github_repo_2", "ev_article_1"]
+          }
+        ],
+        "gaps": [
+          {
+            "text": "algorithm-practice に README がありません。"
+          },
+          {
+            "text": "ほかの人と一緒に作った経験が、まだ見当たりません。"
+          }
+        ],
+        "nextActions": [
+          {
+            "title": "サークルの出欠アプリの画面を1枚だけ作る",
+            "detail": "作りたいものが決まっているので、まず出欠を押す画面だけを作って上げます。"
+          },
+          {
+            "title": "algorithm-practice に README を書く",
+            "detail": "何を解いたかを一覧にします。"
+          },
+          {
+            "title": "LT 会で5分話す",
+            "detail": "Zenn の記事の内容を、そのまま発表にします。"
+          }
+        ],
+        "recommendedEvents": [
+          {
+            "eventId": "evt_connpass_100002",
+            "reason": "前に参加した LT 会と同じ形なので、今度は話す側で出やすいです。"
+          },
+          {
+            "eventId": "evt_connpass_100003",
+            "reason": "todo-app で使っている TypeScript の会で、はじめて向けです。"
+          }
+        ]
+      }
+    }
+  ]
+}
