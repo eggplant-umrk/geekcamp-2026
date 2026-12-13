@@ -1,16 +1,23 @@
 // VITE_API_MODE と VITE_API_BASE_URL を読むのは、web/src/api/ のこのファイルだけ。
 
-/** 取得先。mock = MSW の見本、api = 本物の api/。 */
-export type ApiMode = "mock" | "api";
+/** 取得先。mock = MSW の見本、api = 本物の api/、demo = 発表用の見本（外へ問い合わせない）。 */
+export type ApiMode = "mock" | "api" | "demo";
 
-/** 値から取得先を決める。mock と api 以外（未設定を含む）は mock にする。 */
+/** 値から取得先を決める。api と demo 以外（未設定を含む）は mock にする。 */
 export function parseApiMode(value: string | undefined): ApiMode {
-  return value === "api" ? "api" : "mock";
+  if (value === "api") return "api";
+  if (value === "demo") return "demo";
+  return "mock";
 }
 
 /** 今の取得先。 */
 export const apiMode: ApiMode = parseApiMode(import.meta.env.VITE_API_MODE);
 
-/** API の置き場所。mock のときは空（画面と同じ場所。MSW が見本を返す）。 */
+/** API の置き場所。mock と demo のときは空（外へは問い合わせない）。 */
 export const apiBaseUrl: string =
   apiMode === "api" ? (import.meta.env.VITE_API_BASE_URL ?? "") : "";
+
+/** いまの URL の ?～ の部分。demo の見本の 2 人の切り替え（?demo=freshman など）に使う。 */
+export function currentSearch(): string {
+  return typeof window === "undefined" ? "" : window.location.search;
+}
