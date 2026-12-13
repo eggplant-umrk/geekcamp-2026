@@ -159,7 +159,7 @@ export function createProductionApp(
     newId: () => `diag_${randomUuid()}`,
   });
   const verifier = overrides.verifier ?? getVerifier(env.SUPABASE_URL as string);
-  const app = createApp({ store, runner, auth: createBearerAuth(verifier) });
+  const app = createApp({ store, runner, auth: createBearerAuth(verifier), requireGithubLogin: true });
   return {
     fetch: (request) => app.fetch(request),
     request: (...args) => app.request(...args),

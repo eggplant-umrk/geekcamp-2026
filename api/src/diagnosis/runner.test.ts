@@ -145,6 +145,45 @@ describe("POST /api/diagnoses", () => {
     expect(await res.json()).toMatchObject({ error: { code: "ai_failed" } });
   });
 
+  it("書き手が上限（limited: true）を返すと 429 rate_limited で、画面に出せる日本語の文", async () => {
+    const limited: PraiseWriter = {
+      async writePraise() {
+        return { ok: false, limited: true, attempts: 0 };
+      },
+    };
+    const app = makeApp(limited);
+    const res = await post(app, FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({
+      error: {
+        code: "rate_limited",
+        message: "今日の診断はここまでです。明日また試してください。",
+      },
+    });
+    expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
+  });
+
+  it("上限 0 の本物の書き手でも 429 rate_limited（Claude には届かない）", async () => {
+    const writer = createPraiseWriter({
+      client: new Anthropic({ apiKey: "test-key", maxRetries: 0 }),
+      limiter: createMemoryUsageLimiter({ now: () => new Date(NOW), limitPerDay: 0 }),
+    });
+    const res = await post(makeApp(writer), FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: { code: "rate_limited" } });
+  });
+
+  it("上限まで使った limiter なら、次の診断は 429", async () => {
+    const writer = createPraiseWriter({
+      client: new Anthropic({ apiKey: "test-key", maxRetries: 0 }),
+      limiter: createMemoryUsageLimiter({ now: () => new Date(NOW), limitPerDay: 1 }),
+    });
+    claudeReplies = [];
+    // 1 回目は返事が無く（500）、回数だけ 1 つ使う。作り直しは上限で 429。
+    const res = await post(makeApp(writer), FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(429);
+  });
+
   it("書き手がない根拠 ID を返すと 502 ai_invalid で、保存されない", async () => {
     const lying: PraiseWriter = {
       async writePraise() {
@@ -211,5 +250,47 @@ describe("POST /api/diagnoses", () => {
     const res = await app.request("/api/diagnoses/latest");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(created);
+  });
+});
+
+describe("POST /api/diagnoses の本人の login", () => {
+  function makeLoginApp(githubLogin?: string, requireGithubLogin = false) {
+    const store = createMemoryStore();
+    const runner = createDiagnosisRunner({
+      activity: createFixtureActivitySource(),
+      events: createFixtureEventSource({ fetchedAt: NOW }),
+      praiseWriter: createFixturePraiseWriter(),
+      store,
+      now: () => NOW,
+      newId: () => "diag_login_1",
+    });
+    return createApp({
+      store,
+      runner,
+      requireGithubLogin,
+      auth: {
+        getUser: () => (githubLogin ? { userId: USER_ID, githubLogin } : { userId: USER_ID }),
+      },
+    });
+  }
+
+  it("本人の login なら 201（大文字小文字は区別しない）", async () => {
+    const app = makeLoginApp(FIXTURE_LOGINS.sophomore.toUpperCase(), true);
+    expect((await post(app, FIXTURE_LOGINS.sophomore)).status).toBe(201);
+  });
+
+  it("他人の login なら 403 forbidden_login で、保存しない", async () => {
+    const app = makeLoginApp(FIXTURE_LOGINS.freshman);
+    const res = await post(app, FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: { code: "forbidden_login", message: "自分の GitHub アカウントだけ診断できます。" },
+    });
+    expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
+  });
+
+  it("login が取れない口でも、requireGithubLogin なら 403、そうでなければ今までどおり 201", async () => {
+    expect((await post(makeLoginApp(undefined, true), FIXTURE_LOGINS.sophomore)).status).toBe(403);
+    expect((await post(makeLoginApp(undefined), FIXTURE_LOGINS.sophomore)).status).toBe(201);
   });
 });

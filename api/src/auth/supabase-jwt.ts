@@ -131,6 +131,20 @@ function isJwks(value: unknown): value is JwksLike {
 }
 
 /**
+ * 署名を確かめたあとの claims から、GitHub のログイン名を取る。
+ * GitHub でログインすると、Supabase が user_metadata.user_name に入れる（無ければ preferred_username）。
+ * どちらも文字列でなければ undefined。
+ */
+function readGithubLogin(userMetadata: unknown): string | undefined {
+  if (typeof userMetadata !== "object" || userMetadata === null) return undefined;
+  const meta = userMetadata as Record<string, unknown>;
+  for (const value of [meta.user_name, meta.preferred_username]) {
+    if (typeof value === "string" && value.trim() !== "") return value.trim();
+  }
+  return undefined;
+}
+
+/**
  * Supabase の JWT（ES256）を確かめる AccessTokenVerifier。
  * alg・kid・署名・exp・iss・aud・sub を確かめ、ひとつでも違えば null。
  */
@@ -161,7 +175,9 @@ export function createSupabaseJwtVerifier(
     }
   }
 
-  async function verifyToken(token: string): Promise<{ userId: string } | null> {
+  async function verifyToken(
+    token: string,
+  ): Promise<{ userId: string; githubLogin?: string } | null> {
     const parts = token.split(".");
     if (parts.length !== 3) return null;
     const [headerPart, payloadPart, signaturePart] = parts;
@@ -205,7 +221,8 @@ export function createSupabaseJwtVerifier(
       aud === EXPECTED_AUDIENCE || (Array.isArray(aud) && aud.includes(EXPECTED_AUDIENCE));
     if (!audOk) return null;
     if (typeof sub !== "string" || !UUID_PATTERN.test(sub)) return null;
-    return { userId: sub };
+    const githubLogin = readGithubLogin(payload.user_metadata);
+    return githubLogin ? { userId: sub, githubLogin } : { userId: sub };
   }
 
   return {

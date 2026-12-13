@@ -61,6 +61,8 @@ export const createDiagnosisRoute = createRoute({
   responses: {
     201: json(DiagnosisSchema, "診断を作った"),
     400: json(ErrorResponseSchema, "入力が正しくない"),
+    403: json(ErrorResponseSchema, "自分の GitHub アカウント以外は診断できない（forbidden_login）"),
+    429: json(ErrorResponseSchema, "今日の回数の上限に達した（rate_limited）"),
     503: json(ErrorResponseSchema, "診断を作る処理がまだ無い"),
   },
 });
