@@ -67,7 +67,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 
 ## 守りの点検で直したこと
 
-- 診断の要求の 1 時間の上限（`src/diagnosis/hourly-limit.ts`）：1 人 1 時間あたり 20 回（仮。値は `docs/numbers.md` と同じ）。ログインと入力の確かめ（401・400・403）のあと、GitHub を呼ぶ前に 1 回数え、超えたら 429 `rate_limited`（shared の文のまま）で GitHub も DB の重い読みもしない。根拠が 0 件の 422・GitHub の 502 になる要求も数える。枠は日本時間の 1 時間（`2026-12-13T09` の形）。本番は `diagnosis_requests` 表（主キー `user_id`・`hour_jst`）に、1 本の `insert ... on conflict do update`（`count < 上限` のときだけ足す）で数えるので、同時に来ても超えない。`createProductionApp` は `ProductionRunnerDeps`（型）で渡し忘れを防ぐ。見本・手元は渡さず、上限なし。古い行は消していない（数が増えたら消す作業を足す）。本物の DB での動きは未確認
+- 診断の要求の 1 時間の上限（`src/diagnosis/hourly-limit.ts`）：1 人 1 時間あたりの回数（値は `docs/numbers.md` の上限）。ログインと入力の確かめ（401・400・403）のあと、GitHub を呼ぶ前に 1 回数え、超えたら 429 `rate_limited`（shared の文のまま）で GitHub も DB の重い読みもしない。根拠が 0 件の 422・GitHub の 502 になる要求も数える。枠は日本時間の 1 時間（`2026-12-13T09` の形）。本番は `diagnosis_requests` 表（主キー `user_id`・`hour_jst`）に、1 本の `insert ... on conflict do update`（`count < 上限` のときだけ足す）で数えるので、同時に来ても超えない。`createProductionApp` は `ProductionRunnerDeps`（型）で渡し忘れを防ぐ。見本・手元は渡さず、上限なし。古い行は消していない（数が増えたら消す作業を足す）。本物の DB での動きは未確認
 - 回数の上限は、GitHub を呼ぶ前に見る。`UsageLimiter.hasRemaining`（数えずに残りだけ見る）を足し、runner の最初で残りが無ければすぐ 429 `rate_limited`
 - 公開の道（health・questions・openapi）以外の `/api/*` は、入力を読む前にログインを確かめる（`app.ts` の中間処理。付け忘れても 401）。body は `MAX_BODY_BYTES`（16KB）まで、超えたら 413。`githubLogin` は GitHub の形（英数字とハイフン・39 文字まで・先頭はハイフン以外）、`interests` の 1 語は 50 文字まで（`shared/src/api.ts`）
 - 502 の `ai_failed`・`ai_invalid` は決まった日本語の文だけ返す。中の理由は返さず捨てている（ログは別の作業で足す）
