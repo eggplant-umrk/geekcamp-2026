@@ -1,6 +1,6 @@
 import type { AppType } from "@next-commit/api";
-import type { Diagnosis, Notebook } from "@next-commit/shared";
-import { DiagnosisSchema, NotebookSchema } from "@next-commit/shared";
+import type { Diagnosis, ErrorCode, Notebook } from "@next-commit/shared";
+import { DiagnosisSchema, ErrorResponseSchema, NotebookSchema } from "@next-commit/shared";
 import { hc } from "hono/client";
 import { createDemoBackend, createDemoFetchers, parseDemoOptions } from "../demo/backend";
 import { apiBaseUrl, apiMode, currentSearch } from "./mode";
@@ -20,15 +20,43 @@ export function createApiClient(baseUrl: string = apiBaseUrl, fetchImpl?: FetchL
 
 const client = createApiClient();
 
-/** 返事を確かめて返す。エラーの返事のときは投げる。 */
+/** エラーの返事の形が違う・読めないときの決まった文。 */
+export const COMMUNICATION_FAILED_MESSAGE = "通信に失敗しました。";
+
+/**
+ * API がエラーを返したときに投げる。message は画面にそのまま出せる日本語の文。
+ * code は API が返した code（形が読めなかったときは undefined）。
+ */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: ErrorCode,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+/** エラーの返事を shared の形で読む。読めなければ決まった文。 */
+async function readApiError(response: Response): Promise<ApiError> {
+  try {
+    const parsed = ErrorResponseSchema.safeParse(await response.json());
+    if (parsed.success) {
+      return new ApiError(parsed.data.error.message, response.status, parsed.data.error.code);
+    }
+  } catch {
+    // JSON ではない返事（HTML など）は、下の決まった文にする。
+  }
+  return new ApiError(COMMUNICATION_FAILED_MESSAGE, response.status);
+}
+
+/** 返事を確かめて返す。エラーの返事のときは、message を持つ ApiError を投げる。 */
 async function parseResponse<T>(
   response: Response,
   schema: { parse: (value: unknown) => T },
-  label: string,
 ): Promise<T> {
-  if (!response.ok) {
-    throw new Error(`API がエラーを返した: ${response.status} ${label}`);
-  }
+  if (!response.ok) throw await readApiError(response);
   return schema.parse(await response.json());
 }
 
@@ -38,12 +66,12 @@ export function createFetchers(api: ReturnType<typeof createApiClient>) {
     /** いちばん新しい診断の結果を取る。 */
     async fetchLatestDiagnosis(): Promise<Diagnosis> {
       const response = await api.api.diagnoses.latest.$get();
-      return parseResponse(response, DiagnosisSchema, "diagnoses/latest");
+      return parseResponse(response, DiagnosisSchema);
     },
     /** 話せるネタ帳を取る。 */
     async fetchNotebook(): Promise<Notebook> {
       const response = await api.api.notebook.$get();
-      return parseResponse(response, NotebookSchema, "notebook");
+      return parseResponse(response, NotebookSchema);
     },
   };
 }

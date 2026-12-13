@@ -2,6 +2,7 @@
 export * from "./ai";
 export * from "./api";
 export * from "./diagnosis";
+export * from "./error";
 export * from "./event";
 export * from "./evidence";
 export * from "./level";

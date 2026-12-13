@@ -208,14 +208,16 @@ pnpm exec wrangler dev
 
 | 見えたもの | 意味 | 見る所 |
 |---|---|---|
-| 503 `misconfigured` | 環境変数の名前が欠けている。返事の message に、欠けている名前が出る（値は出ない） | `api/.dev.vars` の 5 つ（`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN`）が空でないか。空白だけも「無い」になる。本番なら `wrangler secret list` |
-| 401 `unauthorized` | トークンが無い・形が違う・確かめに落ちた | `Authorization: Bearer <トークン>` の形か。期限が切れていないか。`SUPABASE_URL` が、トークンを出した Supabase のものと同じか。X-Debug-User-Id は本番では効かない |
-| 502 `github_unavailable` | GitHub から活動を取れなかった（理由の文は返さない） | `GITHUB_TOKEN` の期限と権限。login の綴り。GitHub の障害 |
-| 502 `ai_failed` | Claude の答えが決まりに合わなかった（形や、無い根拠 ID）。作り直しの 1 回も失敗した | もう 1 回やってみる（1 日 10 回に数えられる）。続くなら、返事の理由の一覧とログを見る（ログの見方は（要確認）） |
-| 502 `ai_invalid` | 書き手の確かめを抜けた答えが、最後の確かめ（`DiagnosisSchema`）で落ちた。ふつうは起きない | コードの不具合の見込み。返事の理由の文を控えて、作業のセッションに渡す |
-| 422 `no_evidence` | 活動の根拠が 0 件 | 公開のリポジトリが無い login ではないか |
+| 503 `misconfigured` | 環境変数が欠けている。返事の message は決まった文「サーバーの設定が足りません。管理する人に知らせてください。」で、欠けている名前は出ない（値も出ない） | 欠けている名前は返事に出ないので、`api/.dev.vars` の 5 つ（`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN`）が空でないか。空白だけも「無い」になる。本番なら `wrangler secret list` |
+| 401 `unauthorized` | トークンが無い・形が違う・確かめに落ちた。message は「ログインしてください。」 | `Authorization: Bearer <トークン>` の形か。期限が切れていないか。`SUPABASE_URL` が、トークンを出した Supabase のものと同じか。X-Debug-User-Id は本番では効かない |
+| 502 `github_unavailable` | GitHub から活動を取れなかった。message は「GitHub から活動を取れませんでした。少し待ってから試してください。」（理由の文は返さない） | `GITHUB_TOKEN` の期限と権限。login の綴り。GitHub の障害 |
+| 502 `ai_failed` | Claude を呼べなかった、または答えが決まりに合わなかった。message は「AI の呼び出しに失敗しました。少し待ってから試してください。」 | もう 1 回やってみる（1 日 10 回に数えられる）。続くなら、ログを見る（ログの見方は（要確認）。返事には理由は出ない） |
+| 502 `ai_invalid` | 書き手の確かめを抜けた答えが、最後の確かめ（`DiagnosisSchema`）で落ちた。ふつうは起きない。message は「AI の答えを診断にできませんでした。少し待ってから試してください。」 | コードの不具合の見込み。起きた時刻と login を控えて、作業のセッションに渡す（返事には理由は出ない） |
+| 422 `no_evidence` | 活動の根拠が 0 件。message は「活動の根拠が見つからないので、診断を作れません。」 | 公開のリポジトリが無い login ではないか |
 | 429 `rate_limited` | 1 日 10 回に達した（Claude は呼ばれない）。message は「今日の診断はここまでです。明日また試してください。」 | 翌日（日本時間）に戻る |
-| 403 `forbidden_login` | 入れた GitHub の login が、ログインした本人の login と違う。または、本人の GitHub の login を DB（`auth.identities`）から引けなかった（GitHub でログインしていない、など） | 自分の GitHub アカウントの login を入れる。GitHub でログインしているか（Supabase の GitHub ログイン） |
+| 403 `forbidden_login` | message は「自分の GitHub アカウントだけ診断できます。」。入れた GitHub の login が、ログインした本人の login と違う。または、本人の GitHub の login を DB（`auth.identities`）から引けなかった（GitHub でログインしていない、など） | 自分の GitHub アカウントの login を入れる。GitHub でログインしているか（Supabase の GitHub ログイン） |
+| 400 `invalid_request` | 入力が壊れている。message は決まった文（Zod の文は返さない） | 送った JSON の形（`shared/` の `CreateDiagnosisRequestSchema`） |
+| 404 `not_found`・413 `payload_too_large`・500 `internal_error` | 診断や道が無い・入力が大きすぎる（16KB）・想定外の例外。message は `shared/src/error.ts` の決まった文 | 内部の理由は返事に出ない。500 はログを見る |
 | 手順 3 の途中で DB のエラー | `DATABASE_URL` が直接の接続になっている、または表が無い | プーラーの文字列か。3 の表の確かめ |
 
 ## 秘密の値が写ってしまったら

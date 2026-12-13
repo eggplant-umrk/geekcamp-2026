@@ -11,15 +11,6 @@ import type { DiagnosisStore } from "../store";
 import { DiagnosisError } from "./errors";
 import type { ActivitySource, EventSource } from "./sources";
 
-/** 回数の上限に当たったときの文。画面にそのまま出せる。 */
-export const RATE_LIMITED_MESSAGE = "今日の診断はここまでです。明日また試してください。";
-
-/** AI の呼び出しに失敗したときの文。中の理由は入れない。 */
-export const AI_FAILED_MESSAGE = "AI の呼び出しに失敗しました。少し待ってから試してください。";
-/** AI の出力が決まりに合わなかったときの文。内部の形は入れない。 */
-export const AI_INVALID_MESSAGE =
-  "AI の答えを診断にできませんでした。少し待ってから試してください。";
-
 export interface DiagnosisRunnerDeps {
   activity: ActivitySource;
   events: EventSource;
@@ -45,7 +36,7 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
     async run({ userId, request }) {
       // 回数が尽きた利用者は、GitHub も DB の重い読みも使う前に 429 にする。
       if (deps.limiter && !(await deps.limiter.hasRemaining(userId))) {
-        throw new DiagnosisError(429, "rate_limited", RATE_LIMITED_MESSAGE);
+        throw new DiagnosisError("rate_limited");
       }
       const responses = await deps.activity.fetchActivity(request.githubLogin);
       const activityEvidences = [
@@ -55,11 +46,7 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
       ];
       // ほめる点は 1 個以上の決まりなので、根拠が無いときは作らずに 422 を返す。
       if (activityEvidences.length === 0) {
-        throw new DiagnosisError(
-          422,
-          "no_evidence",
-          "活動の根拠が見つからないので、診断を作れない",
-        );
+        throw new DiagnosisError("no_evidence");
       }
 
       // 質問の答えも根拠にする（ID は問いの ID から決まる）。レベルには数えない。
@@ -97,10 +84,10 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
       });
       if (!praise.ok) {
         if (praise.limited) {
-          throw new DiagnosisError(429, "rate_limited", RATE_LIMITED_MESSAGE);
+          throw new DiagnosisError("rate_limited");
         }
         // praise.reason（中の理由）は返さずに捨てる。利用者には決まった文だけ（ログは別の作業で足す）。
-        throw new DiagnosisError(502, "ai_failed", AI_FAILED_MESSAGE);
+        throw new DiagnosisError("ai_failed");
       }
 
       const parsed = DiagnosisSchema.safeParse({
@@ -117,7 +104,7 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
       // 書き手が確かめを通さずに、ない根拠 ID などを返したときは 502 にする。
       // Zod の path など内部の形は返さずに捨てる（ログは別の作業で足す）。
       if (!parsed.success) {
-        throw new DiagnosisError(502, "ai_invalid", AI_INVALID_MESSAGE);
+        throw new DiagnosisError("ai_invalid");
       }
       return parsed.data;
     },

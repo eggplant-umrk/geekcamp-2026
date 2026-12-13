@@ -1,4 +1,4 @@
-import { DiagnosisSchema } from "@next-commit/shared";
+import { DiagnosisSchema, ERROR_MESSAGES } from "@next-commit/shared";
 import { describe, expect, it } from "vitest";
 import activityExample from "../../shared/examples/some-activity.json";
 import { createApp } from "./app";
@@ -100,7 +100,7 @@ describe("本番の CORS", () => {
       expect(res.status).toBe(503);
       const body = (await res.json()) as { error: { code: string; message: string } };
       expect(body.error.code).toBe("misconfigured");
-      expect(body.error.message).toContain("ALLOWED_ORIGIN");
+      expect(body.error.message).toBe(ERROR_MESSAGES.misconfigured);
     }
   });
 

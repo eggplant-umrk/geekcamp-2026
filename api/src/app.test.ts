@@ -100,7 +100,7 @@ describe("api の 4 つの道", () => {
     const diagnosis = DiagnosisSchema.parse(activityExample);
     const runner: DiagnosisRunner = {
       run: async () => {
-        throw new DiagnosisError(502, "ai_invalid", "AI の出力が診断の決まりに合わなかった");
+        throw new DiagnosisError("ai_invalid");
       },
     };
     const store = createMemoryStore();

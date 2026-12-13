@@ -1,4 +1,4 @@
-import { DiagnosisSchema } from "@next-commit/shared";
+import { DiagnosisSchema, ERROR_MESSAGES } from "@next-commit/shared";
 import { describe, expect, it } from "vitest";
 import activityExample from "../../shared/examples/some-activity.json";
 import { createFakeAccessTokenVerifier } from "./auth";
@@ -56,7 +56,9 @@ describe("必要な環境変数が欠けたとき", () => {
       const text = await res.text();
       const body = JSON.parse(text) as { error: { code: string; message: string } };
       expect(body.error.code).toBe("misconfigured");
-      expect(body.error.message).toContain("DATABASE_URL");
+      // 欠けている名前は返事に出さない（決まった文だけ）。
+      expect(body.error.message).toBe(ERROR_MESSAGES.misconfigured);
+      expect(text).not.toContain("DATABASE_URL");
       expect(text).not.toContain(sample.id);
       for (const value of Object.values(fullEnv)) {
         if (value) expect(text).not.toContain(value);

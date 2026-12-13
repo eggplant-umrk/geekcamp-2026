@@ -10,17 +10,6 @@ export const HealthResponseSchema = z.strictObject({
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 
-/** エラーの返事。どの道でも同じ形で返す。 */
-export const ErrorResponseSchema = z.strictObject({
-  error: z.strictObject({
-    /** 機械が読む短い名前（例：not_found）。 */
-    code: z.string().min(1),
-    /** 人が読む説明。 */
-    message: z.string().min(1),
-  }),
-});
-export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
-
 /** GitHub の login の最大の長さ。 */
 export const GITHUB_LOGIN_MAX_LENGTH = 39;
 /** 興味の 1 語の最大の長さ。 */
