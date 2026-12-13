@@ -1,0 +1,220 @@
+# 本物をつなぐ手順書（梅澤用）
+
+上から順にやれば終わるように書いた。分からない所は「（要確認）」と書いてある。
+
+## 0. はじめに
+
+印の意味：
+
+- 【お金】お金がかかるかもしれない所
+- 【アカウント】アカウントの操作をする所。梅澤が自分でする（`CLAUDE.md` の 4）
+
+決まり：
+
+- 秘密の値は、`api/.dev.vars`（手元）と Cloudflare の secret（本番）にだけ置く
+- ほかには貼らない。チャット・Issue・PR・メモ・スクリーンショットにも貼らない
+- `api/.dev.vars` は `.gitignore` に入っている。例の `api/.dev.vars.example` だけが git に上がる
+- 使う名前は 5 つ
+
+| 名前 | 何に使うか |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude のキー（ほめ文） |
+| `GITHUB_TOKEN` | GitHub のトークン（公開リポジトリを読む） |
+| `SUPABASE_URL` | Supabase の URL（ログインの確かめ） |
+| `DATABASE_URL` | DB の接続文字列（Supabase の接続プーラー） |
+| `CONNPASS_API_KEY` | connpass のキー（毎日の取り込み） |
+
+日程の注意：12/15（火）23:15〜0:15 は Supabase の保守。その時間は 2-3 の Supabase、3、6 の作業をしない（`docs/plan.md`）。
+
+## 1. 手元の準備
+
+1. wrangler を入れる（`CLAUDE.md` の 10 で了承済み。`api/` の devDependencies に入れる）
+   - どこで：リポジトリの一番上
+   - コマンド：`pnpm --filter @next-commit/api add -D wrangler`
+   - 出たばかりの版なら、1 つ前の版を指定する（例：`wrangler@<1 つ前の版>`）。今の最新の版は（要確認）
+   - 確かめ：`api/package.json` の devDependencies に `wrangler` が増えている
+2. `api/.dev.vars.example` を `api/.dev.vars` に写す
+   - コマンド（`api/` の中で）：`cp .dev.vars.example .dev.vars`（Windows の PowerShell なら `Copy-Item .dev.vars.example .dev.vars`）
+   - 確かめ：`git status` に `.dev.vars` が出ない
+3. `api/.dev.vars` の 5 つの値は、2 で作りながら入れていく
+
+## 2. 各サービスでの準備
+
+### 2-1. Anthropic（Claude）【お金】【アカウント】
+
+1. Anthropic の Console にログインする
+2. 先に、支出の上限を決める
+   - どこで：Console の設定の、使った金額の上限（Limits。画面の名前は（要確認））
+   - 値：`docs/numbers.md` の「上限」の節を見る。支出の上限の値は、まだそこに書かれていない（要確認。梅澤が決めて、`docs/numbers.md` に書く）
+3. API キーを作る
+   - どこで：Console の API Keys
+   - 入れる名前：`ANTHROPIC_API_KEY`（`api/.dev.vars`）
+   - 確かめ：キーの値は表示しない。入れたあとで、6 の手順で Claude が 1 回動くかを見る
+4. このアプリは、1 人 1 日 10 回、1 回の出力 1500 トークンまで（仮。`docs/numbers.md`）
+
+### 2-2. GitHub のトークン【アカウント】
+
+1. どこで：GitHub の Settings → Developer settings → Personal access tokens
+2. 種類：細かく決められる方（Fine-grained）か、classic か。どちらでもよいが、こちらで確かめていない（要確認）
+3. 要る権限：公開のリポジトリを読むだけ
+   - Fine-grained なら、Resource owner は自分、Repository access は「Public repositories (read-only)」。ほかの権限は付けない
+   - classic なら、チェックは 1 つも付けない（付けなくても公開の情報は読める。要確認）
+   - 非公開のリポジトリは読まない（コードは公開のリポジトリだけ取る）
+4. 入れる名前：`GITHUB_TOKEN`
+5. 確かめ：6 の手順で診断が通れば読めている。通らなければ 7 を見る
+
+### 2-3. Supabase【アカウント】
+
+1. プロジェクトを作る（無料の枠で足りるか、費用は（要確認）【お金】）
+2. `SUPABASE_URL`
+   - どこで：Project Settings → API の Project URL
+   - 形：`https://<プロジェクトの名前>.supabase.co`（最後のスラッシュは付けても付けなくてもよい。コードが外す）
+   - 入れる名前：`SUPABASE_URL`
+3. `DATABASE_URL`
+   - どこで：画面の上の Connect → 接続プーラー（Transaction pooler。画面の名前は（要確認））の接続文字列
+   - 直接の接続ではなく、プーラーの方を使う（コードは `prepare: false` で、プーラーのトランザクションモード向け）
+   - パスワードは、プロジェクトを作るときに決めたもの。接続文字列の `[YOUR-PASSWORD]` の所に入れる
+   - 入れる名前：`DATABASE_URL`
+4. GitHub ログインを使えるようにする
+   1. Supabase：Authentication → Sign In / Providers → GitHub（画面の名前は（要確認））
+   2. その画面に出る Callback URL をコピーする（自分で組み立てない）
+   3. GitHub：Settings → Developer settings → OAuth Apps → New OAuth App
+      - Authorization callback URL に、さっきの Callback URL を貼る
+      - Homepage URL は、本番の URL が決まるまで仮でよい（要確認）
+   4. GitHub に出る Client ID と、作った Client secret を、Supabase の GitHub の欄に入れる
+   5. Supabase の URL Configuration の Site URL と Redirect URLs に、画面の URL（手元は `http://localhost:5173`、本番は決まってから）を入れる（要確認）
+5. 12/15 23:15〜0:15 は保守なので、この作業を避ける
+
+### 2-4. connpass【アカウント】
+
+1. connpass の API キーを申し込む（申し込みの場所と、承認に何日かかるかは（要確認））
+2. 入れる名前：`CONNPASS_API_KEY`（コードは `X-API-Key` の見出しで送る）
+3. 決まり：取り込みは 1 日 1 回。利用者の操作のたびには呼ばない（`docs/project-facts.md`）
+
+## 3. DB の表を作る（マイグレーション）
+
+`api/drizzle/` に 2 つある。0000 が `ai_usage`・`diagnoses`・`events`・`saved_praises`、0001 が `ingest_runs`。
+
+1. `api/.dev.vars` に `DATABASE_URL` を入れておく
+2. `drizzle-kit` は `.dev.vars` を自分では読まない（`drizzle.config.ts` は環境変数 `DATABASE_URL` を読む）。そこで、値を打たずに、その場だけ環境変数にする
+   - bash の例（`api/` の中で）：
+     ```bash
+     set -a; . ./.dev.vars; set +a
+     pnpm exec drizzle-kit migrate
+     ```
+   - PowerShell の書き方は（要確認）。値をコマンドに直接打たない
+   - この読み方は `.dev.vars` をシェルの文として読む。値に `#`・空白・`&`・`$`・`;`・`` ` ``・`'`・`"` が入ると、途中で切れたり、別のコマンドとして動いたりする。DB のパスワードは、英字と数字だけで作る（Supabase の画面で作り直せる）。それができないときの読み方は（要確認）
+3. 2 つ流れる。0000 と 0001 の順に流れる
+4. 確かめ：Supabase の Table Editor（または SQL Editor で `select table_name from information_schema.tables where table_schema = 'public';`）に、次の 5 つが出る
+   - `ai_usage`、`diagnoses`、`events`、`saved_praises`、`ingest_runs`
+   - drizzle の記録の表（`drizzle` スキーマの `__drizzle_migrations`）も増える
+5. 12/15 23:15〜0:15 は避ける
+
+## 4. Cloudflare【アカウント】【お金（要確認）】
+
+1. wrangler でログインする（梅澤が自分でする）：`pnpm exec wrangler login`
+2. secret を 5 つ入れる（`api/` の中で、1 つずつ）。値は、聞かれたところで手で打つか貼る。コマンドの後ろに値を付けない（履歴に残るため）
+   ```bash
+   pnpm exec wrangler secret put ANTHROPIC_API_KEY
+   pnpm exec wrangler secret put GITHUB_TOKEN
+   pnpm exec wrangler secret put SUPABASE_URL
+   pnpm exec wrangler secret put DATABASE_URL
+   pnpm exec wrangler secret put CONNPASS_API_KEY
+   ```
+   - 最初の `secret put` で、Worker がまだ無いと、作るか聞かれる（要確認）。Worker の名前は `nobishiro-api`（`api/wrangler.jsonc`）
+3. 確かめ：`pnpm exec wrangler secret list` に 5 つの名前が出る（値は出ない）
+4. Pages（画面）の環境変数
+   - どこで：Cloudflare の Pages のプロジェクト → Settings → Variables and Secrets（画面の名前は（要確認））
+   - `VITE_API_MODE` = `api`
+   - `VITE_API_BASE_URL` = 本番の API の URL（Worker の URL。デプロイしたあとに分かる。秘密の値ではない）
+   - `NODE_VERSION` = `24`、build のコマンドなどは `docs/project-facts.md` の表のとおり
+   - `VITE_` で始まる値は画面に埋め込まれて公開される。秘密の値は入れない
+5. デプロイは梅澤がする（12/18 の予定。`docs/plan.md`）。デプロイのコマンドは（要確認。まだ試していない）
+6. Cron は `api/wrangler.jsonc` に書いてある。毎日 UTC 20:00（日本時間の翌朝 5:00）に 1 回
+
+## 5. 入れたあとに流すコマンド
+
+リポジトリの一番上で、順に。
+
+```bash
+pnpm install
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm --filter web build
+```
+
+- 確かめ：5 つとも、エラー無しで終わる
+
+手元で API を立てる（`api/` の中で）：
+
+```bash
+pnpm exec wrangler dev
+```
+
+- `api/.dev.vars` の値が使われる
+- 出る URL（たいてい `http://localhost:8787`）を控える。実際の番号は（要確認）
+- 確かめ：API に要る 4 つ（`CONNPASS_API_KEY` を除く）のうち 1 つでも空だと、全部の道が 503 `misconfigured` を返す。`CONNPASS_API_KEY` は Cron だけで使う
+
+画面を本物につなぐとき：`web/.env.example` を `web/.env.local` に写し、`VITE_API_MODE=api`、`VITE_API_BASE_URL=http://localhost:8787` にして `pnpm dev`。
+
+## 6. 本物で 1 回だけ確かめる
+
+【お金】Claude を使う。上限の回数（1 日 10 回）に数えられる。やり直しは 1 回分に数える。
+
+以下の `$API` は、手元なら `http://localhost:8787`。`$TOKEN` は手順 2 で取るトークン。トークンはシェルの変数に入れ、ファイルや履歴に残さない。`TOKEN=…` と打つと履歴に残るので、`read -rs TOKEN` と打ってから貼り付ける（画面にも出ない）。
+
+1. 生きているか
+   ```bash
+   curl $API/api/health
+   ```
+   - 確かめ：`{"status":"ok"}` が返る。ただし、環境変数が欠けていると、ここも 503 になる（全部の道が 503）
+2. ログインしてトークンを取る
+   - 12/14 から確かめる予定（`docs/plan.md`）。ログインの画面は、まだ作っていない
+   - 取り方は（要確認）。たとえば Supabase の GitHub ログインのあとに出るアクセストークン（JWT）を使う
+   - 確かめ：次の手順で 401 にならない
+3. 診断を 1 回作る（自分の GitHub の login で）
+   ```bash
+   curl -X POST $API/api/diagnoses \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"githubLogin":"<自分の login>","interests":["Web"]}'
+   ```
+   - Claude を 1 回使う
+   - 確かめ：返事の `ai.praises` のそれぞれに `evidenceIds` が付いている。その ID が、同じ返事の `evidences` の中に実在する（コードが確かめる。作り直しの 1 回でも直らなければ 502 `ai_failed` になる）
+   - 本人の login かどうかを API が確かめるか（他人の login を入れられるか）は（要確認）
+4. 2 回目で差分
+   - 手順 3 をもう 1 回する（また Claude を 1 回使う）
+   - 確かめ：返事の `diff` が、前回との差分になっている。`GET $API/api/diagnoses/latest` でも見られる
+5. ネタ帳に保存
+   ```bash
+   curl -X POST $API/api/notebook \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"diagnosisId":"<診断の id>","praiseIndex":0}'
+   ```
+   - 確かめ：`GET $API/api/notebook`（同じ見出し）に出る
+6. Cron を 1 回だけ試す【お金（なし。ただし connpass に実際に問い合わせる）】
+   - 1 日 1 回の決まりがある。同じ日に 2 回目をやっても、取り込みは動かず skipped になる
+   - `wrangler dev` を `--test-scheduled` 付きで立てる：`pnpm exec wrangler dev --test-scheduled`
+   - 別の窓で：`curl "http://localhost:8787/__scheduled?cron=0+20+*+*+*"`
+   - 確かめ：Supabase の `events` に行が増え、`ingest_runs` に `connpass` の今日の日付が入る
+   - 12 秒の待ちが入るので、終わるまで数十秒かかる
+   - 手元の `wrangler dev` が本物の DB につながる点は（要確認）
+
+## 7. うまくいかないとき
+
+| 見えたもの | 意味 | 見る所 |
+|---|---|---|
+| 503 `misconfigured` | 環境変数の名前が欠けている。返事の message に、欠けている名前が出る（値は出ない） | `api/.dev.vars` の 4 つ（`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`）が空でないか。空白だけも「無い」になる。本番なら `wrangler secret list` |
+| 401 `unauthorized` | トークンが無い・形が違う・確かめに落ちた | `Authorization: Bearer <トークン>` の形か。期限が切れていないか。`SUPABASE_URL` が、トークンを出した Supabase のものと同じか。X-Debug-User-Id は本番では効かない |
+| 502 `github_unavailable` | GitHub から活動を取れなかった（理由の文は返さない） | `GITHUB_TOKEN` の期限と権限。login の綴り。GitHub の障害 |
+| 502 `ai_failed` | Claude の答えが決まりに合わなかった（形や、無い根拠 ID）。作り直しの 1 回も失敗した | もう 1 回やってみる（1 日 10 回に数えられる）。続くなら、返事の理由の一覧とログを見る（ログの見方は（要確認）） |
+| 502 `ai_invalid` | 書き手の確かめを抜けた答えが、最後の確かめ（`DiagnosisSchema`）で落ちた。ふつうは起きない | コードの不具合の見込み。返事の理由の文を控えて、作業のセッションに渡す |
+| 422 `no_evidence` | 活動の根拠が 0 件 | 公開のリポジトリが無い login ではないか |
+| 回数の上限 | 1 日 10 回に達した（Claude は呼ばれない） | 翌日（日本時間）に戻る。出方（HTTP の状態）は（要確認） |
+| 手順 3 の途中で DB のエラー | `DATABASE_URL` が直接の接続になっている、または表が無い | プーラーの文字列か。3 の表の確かめ |
+
+## 秘密の値が写ってしまったら
+
+その場で、古いキーを無効にして作り直す。作り直しも梅澤がする。
