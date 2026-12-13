@@ -13,6 +13,7 @@ import {
   type ProductionEnv,
   runScheduledIngest,
 } from "./production";
+import { runLoggedScheduled } from "./request-log";
 import { createMemoryStore } from "./store";
 
 // Hono API の入り口。
@@ -79,7 +80,8 @@ export default {
     env: ProductionEnv,
     _ctx?: WorkerContext,
   ): Promise<void> {
-    await runScheduledIngest(env);
+    // 1 回ごとに 1 行のログ（種類・かかった時間・結果の数）。
+    await runLoggedScheduled("connpass_ingest", () => runScheduledIngest(env));
   },
 };
 

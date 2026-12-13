@@ -8,6 +8,7 @@ import { createCorsMiddleware } from "./cors";
 import { DiagnosisError } from "./diagnosis/errors";
 import { checkAnswers } from "./questions/answers";
 import { QUESTIONS } from "./questions/questions";
+import { createRequestLogMiddleware, type RequestLogSink } from "./request-log";
 import type { DiagnosisRunner } from "./routes/diagnosis-runner";
 import {
   createDiagnosisRoute,
@@ -39,6 +40,8 @@ export interface AppDeps {
    * 省略すると、どの Origin も許さない。
    */
   allowedOrigins?: readonly string[];
+  /** 1 回の呼び出しごとの 1 行のログの出力先。省略するとログを出さない。本番は console.log を渡す。 */
+  requestLog?: RequestLogSink;
 }
 
 /** body の大きさの上限（バイト）。診断の入力は小さいので 16KB で足りる。 */
@@ -70,6 +73,7 @@ export function createApp({
   newSavedPraiseId = defaultSavedPraiseId,
   now = () => new Date().toISOString(),
   allowedOrigins = [],
+  requestLog,
 }: AppDeps) {
   const base = new OpenAPIHono({
     // 入力が壊れているときは、共通のエラーの形で 400 を返す（Zod の文は返さない）。
@@ -82,6 +86,9 @@ export function createApp({
 
   // 知らない道の 404 も、共通のエラーの形にする（Hono の既定の文字列は返さない）。
   base.notFound((c) => c.json(errorResponse("not_found"), 404));
+
+  // ログは、いちばん外側（CORS のプリフライト・ログイン前の 401 も 1 行出す）。
+  if (requestLog) base.use("*", createRequestLogMiddleware({ sink: requestLog }));
 
   // CORS は、ログインの確かめより前。プリフライト（OPTIONS）を 401 にしないため。
   base.use("/api/*", createCorsMiddleware(allowedOrigins));
