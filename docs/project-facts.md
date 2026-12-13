@@ -80,6 +80,7 @@
 | `SUPABASE_URL`（ログインの確かめ） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
 | `DATABASE_URL`（Postgres の接続文字列） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
 | `CONNPASS_API_KEY`（connpass のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
+| `ALLOWED_ORIGIN`（画面の置き場所。CORS） | 手元は `api/.dev.vars`（localhost）、本番は Cloudflare の secret（Cloudflare Pages の URL） | 名前を決めた。値は未作成（Pages の URL が決まってから） |
 
 - `.env` は `.gitignore` に入っていて、GitHub に上がらない
-- 環境変数の名前は、作るときに決めてここに足す。api/（Workers）の名前は上の 5 つ。`api/.dev.vars` も `.gitignore` に入っている（例は `api/.dev.vars.example`、名前だけ）
+- 環境変数の名前は、作るときに決めてここに足す。api/（Workers）の名前は上の 6 つ。`api/.dev.vars` も `.gitignore` に入っている（例は `api/.dev.vars.example`、名前だけ）

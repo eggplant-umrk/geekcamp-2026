@@ -26,6 +26,7 @@ const fullEnv: ProductionEnv = {
   SUPABASE_URL: "https://example.supabase.test",
   DATABASE_URL: "postgres://user:pass@localhost:1/db",
   CONNPASS_API_KEY: "test-connpass",
+  ALLOWED_ORIGIN: "https://app.example.test",
 };
 
 // 呼ばれたら落ちる DB。認証で止まる道では、DB に触れないことも確かめる。

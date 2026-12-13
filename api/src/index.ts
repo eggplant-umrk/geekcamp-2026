@@ -3,6 +3,7 @@ import notebookExample from "../../shared/examples/notebook.json";
 import activityExample from "../../shared/examples/some-activity.json";
 import { createApp } from "./app";
 import { createDebugAuth, createFixedUserAuth } from "./auth";
+import { LOCAL_ALLOWED_ORIGINS } from "./cors";
 import { createFixturePraiseWriter } from "./diagnosis/fixture-praise";
 import { createDiagnosisRunner } from "./diagnosis/runner";
 import { createFixtureActivitySource, createFixtureEventSource } from "./diagnosis/sources";
@@ -44,7 +45,8 @@ export function buildApp({ allowDebugUser }: { allowDebugUser: boolean }) {
   const auth = allowDebugUser
     ? createDebugAuth(diagnosis.userId)
     : createFixedUserAuth(diagnosis.userId);
-  return createApp({ store, runner, auth });
+  // 手元の画面（vite の既定の Origin）だけ、ブラウザからの呼び出しを許す。
+  return createApp({ store, runner, auth, allowedOrigins: LOCAL_ALLOWED_ORIGINS });
 }
 
 // 見本の app（見本の利用者に固定。X-Debug-User-Id は受け付けない）。

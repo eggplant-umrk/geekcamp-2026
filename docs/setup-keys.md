@@ -14,7 +14,7 @@
 - 秘密の値は、`api/.dev.vars`（手元）と Cloudflare の secret（本番）にだけ置く
 - ほかには貼らない。チャット・Issue・PR・メモ・スクリーンショットにも貼らない
 - `api/.dev.vars` は `.gitignore` に入っている。例の `api/.dev.vars.example` だけが git に上がる
-- 使う名前は 5 つ
+- 使う名前は 6 つ
 
 | 名前 | 何に使うか |
 |---|---|
@@ -23,6 +23,7 @@
 | `SUPABASE_URL` | Supabase の URL（ログインの確かめ） |
 | `DATABASE_URL` | DB の接続文字列（Supabase の接続プーラー） |
 | `CONNPASS_API_KEY` | connpass のキー（毎日の取り込み） |
+| `ALLOWED_ORIGIN` | 画面の置き場所の Origin（CORS）。本番は Cloudflare Pages の URL（`https://` から、パスなし）、手元は `http://localhost:5173`。カンマで複数可。秘密ではないが、他と同じく secret で入れる |
 
 日程の注意：12/15（火）23:15〜0:15 は Supabase の保守。その時間は 2-3 の Supabase、3、6 の作業をしない（`docs/plan.md`）。
 
@@ -36,7 +37,7 @@
 2. `api/.dev.vars.example` を `api/.dev.vars` に写す
    - コマンド（`api/` の中で）：`cp .dev.vars.example .dev.vars`（Windows の PowerShell なら `Copy-Item .dev.vars.example .dev.vars`）
    - 確かめ：`git status` に `.dev.vars` が出ない
-3. `api/.dev.vars` の 5 つの値は、2 で作りながら入れていく
+3. `api/.dev.vars` の 6 つの値は、2 で作りながら入れていく
 
 ## 2. 各サービスでの準備
 
@@ -113,16 +114,17 @@
 ## 4. Cloudflare【アカウント】【お金（要確認）】
 
 1. wrangler でログインする（梅澤が自分でする）：`pnpm exec wrangler login`
-2. secret を 5 つ入れる（`api/` の中で、1 つずつ）。値は、聞かれたところで手で打つか貼る。コマンドの後ろに値を付けない（履歴に残るため）
+2. secret を 6 つ入れる（`api/` の中で、1 つずつ）。値は、聞かれたところで手で打つか貼る。コマンドの後ろに値を付けない（履歴に残るため）
    ```bash
    pnpm exec wrangler secret put ANTHROPIC_API_KEY
    pnpm exec wrangler secret put GITHUB_TOKEN
    pnpm exec wrangler secret put SUPABASE_URL
    pnpm exec wrangler secret put DATABASE_URL
    pnpm exec wrangler secret put CONNPASS_API_KEY
+   pnpm exec wrangler secret put ALLOWED_ORIGIN
    ```
    - 最初の `secret put` で、Worker がまだ無いと、作るか聞かれる（要確認）。Worker の名前は `nobishiro-api`（`api/wrangler.jsonc`）
-3. 確かめ：`pnpm exec wrangler secret list` に 5 つの名前が出る（値は出ない）
+3. 確かめ：`pnpm exec wrangler secret list` に 6 つの名前が出る（値は出ない）
 4. Pages（画面）の環境変数
    - どこで：Cloudflare の Pages のプロジェクト → Settings → Variables and Secrets（画面の名前は（要確認））
    - `VITE_API_MODE` = `api`
@@ -144,7 +146,7 @@ pnpm test
 pnpm --filter web build
 ```
 
-- 確かめ：5 つとも、エラー無しで終わる
+- 確かめ：6 つとも、エラー無しで終わる
 
 手元で API を立てる（`api/` の中で）：
 
@@ -154,7 +156,7 @@ pnpm exec wrangler dev
 
 - `api/.dev.vars` の値が使われる
 - 出る URL（たいてい `http://localhost:8787`）を控える。実際の番号は（要確認）
-- 確かめ：API に要る 4 つ（`CONNPASS_API_KEY` を除く）のうち 1 つでも空だと、全部の道が 503 `misconfigured` を返す。`CONNPASS_API_KEY` は Cron だけで使う
+- 確かめ：API に要る 5 つ（`CONNPASS_API_KEY` を除く）のうち 1 つでも空だと、全部の道が 503 `misconfigured` を返す。`CONNPASS_API_KEY` は Cron だけで使う
 
 画面を本物につなぐとき：`web/.env.example` を `web/.env.local` に写し、`VITE_API_MODE=api`、`VITE_API_BASE_URL=http://localhost:8787` にして `pnpm dev`。
 
@@ -206,7 +208,7 @@ pnpm exec wrangler dev
 
 | 見えたもの | 意味 | 見る所 |
 |---|---|---|
-| 503 `misconfigured` | 環境変数の名前が欠けている。返事の message に、欠けている名前が出る（値は出ない） | `api/.dev.vars` の 4 つ（`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`）が空でないか。空白だけも「無い」になる。本番なら `wrangler secret list` |
+| 503 `misconfigured` | 環境変数の名前が欠けている。返事の message に、欠けている名前が出る（値は出ない） | `api/.dev.vars` の 5 つ（`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN`）が空でないか。空白だけも「無い」になる。本番なら `wrangler secret list` |
 | 401 `unauthorized` | トークンが無い・形が違う・確かめに落ちた | `Authorization: Bearer <トークン>` の形か。期限が切れていないか。`SUPABASE_URL` が、トークンを出した Supabase のものと同じか。X-Debug-User-Id は本番では効かない |
 | 502 `github_unavailable` | GitHub から活動を取れなかった（理由の文は返さない） | `GITHUB_TOKEN` の期限と権限。login の綴り。GitHub の障害 |
 | 502 `ai_failed` | Claude の答えが決まりに合わなかった（形や、無い根拠 ID）。作り直しの 1 回も失敗した | もう 1 回やってみる（1 日 10 回に数えられる）。続くなら、返事の理由の一覧とログを見る（ログの見方は（要確認）） |

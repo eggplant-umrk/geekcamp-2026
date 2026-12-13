@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { type AuthPort, type AuthUser, type RequestLike, UnauthorizedError } from "./auth";
 import type { GithubLoginResolver } from "./auth/github-login";
+import { createCorsMiddleware } from "./cors";
 import { DiagnosisError } from "./diagnosis/errors";
 import { checkAnswers } from "./questions/answers";
 import { QUESTIONS } from "./questions/questions";
@@ -33,6 +34,11 @@ export interface AppDeps {
   newSavedPraiseId?: () => string;
   /** 今の日時（ISO 8601、時差つき）。省略すると今の時刻。 */
   now?: () => string;
+  /**
+   * ブラウザからの呼び出しを許す画面の Origin の一覧。ここに無い Origin には CORS の見出しを付けない。
+   * 省略すると、どの Origin も許さない。
+   */
+  allowedOrigins?: readonly string[];
 }
 
 /** body の大きさの上限（バイト）。診断の入力は小さいので 16KB で足りる。 */
@@ -68,6 +74,7 @@ export function createApp({
   githubLoginResolver,
   newSavedPraiseId = defaultSavedPraiseId,
   now = () => new Date().toISOString(),
+  allowedOrigins = [],
 }: AppDeps) {
   const base = new OpenAPIHono({
     // 入力が壊れているときは、共通のエラーの形で 400 を返す。
@@ -77,6 +84,9 @@ export function createApp({
       }
     },
   });
+
+  // CORS は、ログインの確かめより前。プリフライト（OPTIONS）を 401 にしないため。
+  base.use("/api/*", createCorsMiddleware(allowedOrigins));
 
   // 同じリクエストで確かめを 2 回しないように、確かめた結果を覚える。
   const users = new WeakMap<object, AuthUser>();
