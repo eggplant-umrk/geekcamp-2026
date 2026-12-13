@@ -89,12 +89,12 @@ describe("Zenn の本物の返事", () => {
 
   it("代表の 1 件の値が直に合う", () => {
     expect(evidences[1]).toEqual({
-      id: "ev_zenn_d403b90b3d9cc0",
+      id: "ev_zenn_example_slug_2",
       kind: "article",
       site: "zenn",
       title: "見本の記事 2",
       occurredAt: "2024-07-04T14:34:43.333+09:00",
-      url: "https://zenn.dev/example-user/articles/d403b90b3d9cc0",
+      url: "https://zenn.dev/example-user/articles/example-slug-2",
       likeCount: 3037,
     });
   });
@@ -136,12 +136,12 @@ describe("Qiita の本物の返事", () => {
 
   it("代表の 1 件の値が直に合う", () => {
     expect(evidences[1]).toEqual({
-      id: "ev_qiita_e90a8fade4ff8de2f2e5",
+      id: "ev_qiita_example_item_2",
       kind: "article",
       site: "qiita",
       title: "見本の記事 2",
       occurredAt: "2026-10-31T16:17:19+09:00",
-      url: "https://qiita.com/example-user/items/e90a8fade4ff8de2f2e5",
+      url: "https://qiita.com/example-user/items/example-item-2",
       likeCount: 142,
     });
   });
