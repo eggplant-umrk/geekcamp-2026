@@ -65,11 +65,7 @@ async function makeToken(
     ...overrides.payload,
   };
   const input = `${jsonPart(header)}.${jsonPart(payload)}`;
-  const sig = await subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" },
-    pair.privateKey,
-    ascii(input),
-  );
+  const sig = await subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, ascii(input));
   return `${input}.${b64url(new Uint8Array(sig))}`;
 }
 

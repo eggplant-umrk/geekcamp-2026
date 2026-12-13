@@ -121,9 +121,7 @@ function decodeJsonObject(text: string): Record<string, unknown> | null {
 
 function isJwks(value: unknown): value is JwksLike {
   return (
-    typeof value === "object" &&
-    value !== null &&
-    Array.isArray((value as { keys?: unknown }).keys)
+    typeof value === "object" && value !== null && Array.isArray((value as { keys?: unknown }).keys)
   );
 }
 
