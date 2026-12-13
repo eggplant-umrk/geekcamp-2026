@@ -20,14 +20,14 @@ export const CORS_MAX_AGE_SECONDS = 600;
 
 /**
  * 環境変数 ALLOWED_ORIGIN（カンマ区切りで複数可）を Origin の一覧にする。
- * 前後の空白と末尾の / を取り、空と `*` は捨てる。
+ * 前後の空白と末尾の / を取り、空・`*`・文字列 `null` は捨てる。
  */
 export function parseAllowedOrigins(value: string | undefined): string[] {
   if (!value) return [];
   return value
     .split(",")
     .map((item) => item.trim().replace(/\/+$/, ""))
-    .filter((item) => item !== "" && item !== "*");
+    .filter((item) => item !== "" && item !== "*" && item !== "null");
 }
 
 /**

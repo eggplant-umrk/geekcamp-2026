@@ -27,6 +27,9 @@ describe("parseAllowedOrigins", () => {
       "https://b.test",
     ]);
     expect(parseAllowedOrigins(undefined)).toEqual([]);
+    // 文字列 null（file:// などの不透明な Origin）は許さない。
+    expect(parseAllowedOrigins("null, https://a.test")).toEqual(["https://a.test"]);
+    expect(parseAllowedOrigins("null")).toEqual([]);
     expect(parseAllowedOrigins("*")).toEqual([]);
   });
 });
