@@ -13,7 +13,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - 環境変数（名前だけ）：`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN`・`CONNPASS_API_KEY`（取り込みだけ）。欠けていたら見本に戻らず、全部の道で 503（`code: misconfigured`、足りない名前だけ。値は出さない）。scheduled は欠けていれば投げる
 - `buildApp`・`app`・`AppType` は見本のメモリで動く手元・テスト用（web/ の型とテストが使う）。本番の default export では使わない
 - 手元で動かすときは `api/.dev.vars.example` を `api/.dev.vars` に写して値を入れる（git に上げない）。Cron は 1 日 1 回（UTC 20:00 = 日本時間 05:00、`wrangler.jsonc`）
-- マイグレーションは `drizzle/0000`・`0001_ingest_runs`。まだ本物の DB に流していない
+- マイグレーションは `drizzle/0000`・`0001_ingest_runs`・`0002_diagnosis_requests`。まだ本物の DB に流していない
 
 ## エラーの返事
 
@@ -67,6 +67,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 
 ## 守りの点検で直したこと
 
+- 診断の要求の 1 時間の上限（`src/diagnosis/hourly-limit.ts`）：1 人 1 時間あたり 20 回（仮。値は `docs/numbers.md` と同じ）。ログインと入力の確かめ（401・400・403）のあと、GitHub を呼ぶ前に 1 回数え、超えたら 429 `rate_limited`（shared の文のまま）で GitHub も DB の重い読みもしない。根拠が 0 件の 422・GitHub の 502 になる要求も数える。枠は日本時間の 1 時間（`2026-12-13T09` の形）。本番は `diagnosis_requests` 表（主キー `user_id`・`hour_jst`）に、1 本の `insert ... on conflict do update`（`count < 上限` のときだけ足す）で数えるので、同時に来ても超えない。`createProductionApp` は `ProductionRunnerDeps`（型）で渡し忘れを防ぐ。見本・手元は渡さず、上限なし。古い行は消していない（数が増えたら消す作業を足す）。本物の DB での動きは未確認
 - 回数の上限は、GitHub を呼ぶ前に見る。`UsageLimiter.hasRemaining`（数えずに残りだけ見る）を足し、runner の最初で残りが無ければすぐ 429 `rate_limited`
 - 公開の道（health・questions・openapi）以外の `/api/*` は、入力を読む前にログインを確かめる（`app.ts` の中間処理。付け忘れても 401）。body は `MAX_BODY_BYTES`（16KB）まで、超えたら 413。`githubLogin` は GitHub の形（英数字とハイフン・39 文字まで・先頭はハイフン以外）、`interests` の 1 語は 50 文字まで（`shared/src/api.ts`）
 - 502 の `ai_failed`・`ai_invalid` は決まった日本語の文だけ返す。中の理由は返さず捨てている（ログは別の作業で足す）
