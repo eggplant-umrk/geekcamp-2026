@@ -1,7 +1,7 @@
-import { desc, lt, sql } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { DAILY_CALL_LIMIT, type UsageLimiter } from "../ai/praise";
-import { aiUsage, events } from "../db/schema";
+import { aiUsage, ingestRuns } from "../db/schema";
 import { type IngestRunLog, jstDay } from "../ingest/connpass";
 
 // DB に置く UsageLimiter と IngestRunLog。db は呼ぶ側が作って渡す。
@@ -41,26 +41,27 @@ export function createDrizzleUsageLimiter<TSchema extends Record<string, unknown
 }
 
 /**
- * 前回の実行日を DB に置く。表は増やさない。
- * events.fetched_at の最大値を日本時間の日付にして返す（取り込みが保存した最後の日）。
- * 保存が 0 件の日は記録が残らないので、その日はもう 1 回走ることがある（同じ行の上書きなので害は無い）。
- * setLastRunDay は何もしない（保存した行の fetched_at が記録になる）。
+ * 前回の実行日を DB（ingest_runs）に置く。source（例：connpass）ごとに 1 行。
+ * 保存が 0 件の日も記録が残り、記事の取り込みなど別の source とは混ざらない。
  */
 export function createDrizzleIngestRunLog<TSchema extends Record<string, unknown>>(
   db: PostgresJsDatabase<TSchema>,
+  source: string,
 ): IngestRunLog {
   return {
     async getLastRunDay() {
       const rows = await db
-        .select({ fetchedAt: events.fetchedAt })
-        .from(events)
-        .orderBy(desc(events.fetchedAt))
+        .select({ day: ingestRuns.lastRunDay })
+        .from(ingestRuns)
+        .where(eq(ingestRuns.source, source))
         .limit(1);
-      const row = rows[0];
-      return row ? jstDay(row.fetchedAt) : null;
+      return rows[0]?.day ?? null;
     },
-    async setLastRunDay() {
-      // 何もしない。理由は上のコメント。
+    async setLastRunDay(day) {
+      await db
+        .insert(ingestRuns)
+        .values({ source, lastRunDay: day })
+        .onConflictDoUpdate({ target: ingestRuns.source, set: { lastRunDay: day } });
     },
   };
 }

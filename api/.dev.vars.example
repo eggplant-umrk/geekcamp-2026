@@ -1,0 +1,7 @@
+# 手元で wrangler を動かすときの環境変数の名前。api/.dev.vars に写して、値を入れる。
+# .dev.vars は git に上げない。値はここに書かない。
+ANTHROPIC_API_KEY=
+GITHUB_TOKEN=
+SUPABASE_URL=
+DATABASE_URL=
+CONNPASS_API_KEY=

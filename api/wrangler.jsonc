@@ -1,0 +1,16 @@
+// Cloudflare Workers の設定。デプロイとログインは梅澤に聞いてからする（CLAUDE.md の 4）。
+// 秘密は wrangler secret put で入れる。値はここに書かない（vars にも書かない）。
+// 使う名前：ANTHROPIC_API_KEY・GITHUB_TOKEN・SUPABASE_URL・DATABASE_URL・CONNPASS_API_KEY
+// 手元で動かすときは、api/.dev.vars.example を api/.dev.vars に写して値を入れる（.dev.vars は git に上げない）。
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nobishiro-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // postgres（DB の接続）が Node の互換機能を使うため。
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": {
+    // 1 日 1 回。UTC 20:00 = 日本時間の翌日 05:00（早朝）。
+    "crons": ["0 20 * * *"]
+  }
+}

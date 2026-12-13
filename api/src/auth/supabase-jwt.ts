@@ -6,6 +6,11 @@ import type { AccessTokenVerifier } from "../auth";
 
 /** 取ってきた鍵（JWKS）を覚えておく時間（ミリ秒）。 */
 export const JWKS_CACHE_TTL_MS = 10 * 60 * 1000;
+/**
+ * 取得に失敗し続けたとき、古い鍵を使い続けてよい時間（ミリ秒）。
+ * これを過ぎたら鍵は無いものとして扱い、null を返す（失効した鍵で通し続けないため）。
+ */
+export const JWKS_MAX_STALE_MS = 60 * 60 * 1000;
 /** exp・nbf の確かめで許す時刻のずれ（秒）。 */
 export const CLOCK_SKEW_SECONDS = 30;
 /** aud に求める値。 */
@@ -144,13 +149,16 @@ export function createSupabaseJwtVerifier(
   async function loadJwks(): Promise<JwksLike | null> {
     const nowMs = options.now();
     if (cache && nowMs - cache.fetchedAt < JWKS_CACHE_TTL_MS) return cache.jwks;
+    // 取得に失敗したときだけ使う古い鍵。上限を過ぎていたら使わない。
+    const stale = () =>
+      cache && nowMs - cache.fetchedAt <= JWKS_MAX_STALE_MS ? cache.jwks : null;
     try {
       const body = await fetchJwks(jwksUrl);
-      if (!isJwks(body)) return cache?.jwks ?? null;
+      if (!isJwks(body)) return stale();
       cache = { jwks: body, fetchedAt: nowMs };
       return body;
     } catch {
-      return cache?.jwks ?? null;
+      return stale();
     }
   }
 

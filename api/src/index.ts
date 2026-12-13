@@ -7,15 +7,16 @@ import { createFixturePraiseWriter } from "./diagnosis/fixture-praise";
 import { createDiagnosisRunner } from "./diagnosis/runner";
 import { createFixtureActivitySource, createFixtureEventSource } from "./diagnosis/sources";
 import {
-  createFixtureConnpassFetcher,
-  createMemoryIngestRunLog,
-  DEFAULT_KEYWORDS,
-  runConnpassIngest,
-} from "./ingest/connpass";
+  createProductionApp,
+  type ProductionApp,
+  type ProductionEnv,
+  runScheduledIngest,
+} from "./production";
 import { createMemoryStore } from "./store";
-import { createMemoryEventStore } from "./store/events";
 
-// Hono API の入り口。見本を入れたメモリの保存で動かす（DB はまだ無い）。
+// Hono API の入り口。
+// default export が本番（Workers）の入り口。buildApp・app は、見本を入れたメモリの保存で動く
+// 手元・テスト用（local.ts と web/ の型・テストが使う）。本番の default export は使わない。
 const diagnosis = DiagnosisSchema.parse(activityExample);
 const notebook = NotebookSchema.parse(notebookExample);
 
@@ -46,7 +47,8 @@ export function buildApp({ allowDebugUser }: { allowDebugUser: boolean }) {
   return createApp({ store, runner, auth });
 }
 
-// 本番の入り口。X-Debug-User-Id は受け付けない。
+// 見本の app（見本の利用者に固定。X-Debug-User-Id は受け付けない）。
+// web/ の AppType とテストのために残す。本番の default export では使わない。
 const app = buildApp({ allowDebugUser: false });
 
 /** web/ から hono/client で型つきで呼ぶための型。 */
@@ -54,31 +56,34 @@ export type AppType = typeof app;
 
 export { app };
 
+/** Workers が渡す env・ctx。ctx は今は使わない。 */
+type WorkerContext = unknown;
+
 /** Cron Triggers の呼び出し。Workers の型が入っていないので、使う分だけ最小の型を書く。 */
 interface ScheduledControllerLike {
   scheduledTime: number;
   cron: string;
 }
 
-// 毎日の取り込み。今は見本の取得とメモリの保存だけ（本物の connpass には問い合わせない）。
-const ingestEventStore = createMemoryEventStore();
-const ingestRunLog = createMemoryIngestRunLog();
-
-// setTimeout の型は入っていないので、globalThis から最小の型で取り出す。
-const timer = globalThis as unknown as {
-  setTimeout: (callback: () => void, ms: number) => unknown;
+// 本番の形。fetch は API、scheduled は Cron Triggers（1 日 1 回）から呼ばれる。
+// 部品は env から本物を組み立てる（production.ts）。見本の app・取得・保存には戻らない。
+// DB の接続は Workers で持ち越せないので、リクエストごと・実行ごとに作る。
+export default {
+  fetch(
+    request: Parameters<ProductionApp["fetch"]>[0],
+    env: ProductionEnv,
+    _ctx?: WorkerContext,
+  ) {
+    return createProductionApp(env).fetch(request);
+  },
+  async scheduled(
+    _controller: ScheduledControllerLike,
+    env: ProductionEnv,
+    _ctx?: WorkerContext,
+  ): Promise<void> {
+    await runScheduledIngest(env);
+  },
 };
 
-async function scheduled(_controller?: ScheduledControllerLike): Promise<void> {
-  await runConnpassIngest({
-    fetcher: createFixtureConnpassFetcher(),
-    store: ingestEventStore,
-    now: () => new Date(),
-    sleep: (ms) => new Promise<void>((resolve) => timer.setTimeout(resolve, ms)),
-    runLog: ingestRunLog,
-    keywords: DEFAULT_KEYWORDS,
-  });
-}
-
-// Workers の形。fetch は API、scheduled は Cron Triggers から呼ばれる。
-export default { fetch: app.fetch, scheduled };
+export type { ProductionEnv } from "./production";
+export { createProductionApp, runScheduledIngest } from "./production";
