@@ -9,6 +9,7 @@ import { QUESTIONS } from "../questions/questions";
 import type { DiagnosisRunner } from "../routes/diagnosis-runner";
 import type { DiagnosisStore } from "../store";
 import { DiagnosisError } from "./errors";
+import type { DiagnosisRequestLimiter } from "./hourly-limit";
 import type { ActivitySource, EventSource } from "./sources";
 
 export interface DiagnosisRunnerDeps {
@@ -21,11 +22,21 @@ export interface DiagnosisRunnerDeps {
    * 本番は必ず渡す。見本・手元は渡さなくてよい。
    */
   limiter?: UsageLimiter;
+  /**
+   * 1 人 1 時間あたりの診断の要求の回数の上限。渡すと、GitHub を呼ぶ前に 1 回数え、
+   * 超えていればすぐ 429 にする（422・502 になる要求も数える）。
+   * 本番は必ず渡す（ProductionRunnerDeps）。見本・手元は渡さなくてよい。
+   */
+  requestLimiter?: DiagnosisRequestLimiter;
   /** 今の日時（ISO 8601）。テストでは決まったものを渡す。 */
   now: () => string;
   /** 診断の ID を作る。 */
   newId: () => string;
 }
+
+/** 本番の組み立てで使う型。2 つの上限の渡し忘れを、型で防ぐ。 */
+export type ProductionRunnerDeps = DiagnosisRunnerDeps &
+  Required<Pick<DiagnosisRunnerDeps, "limiter" | "requestLimiter">>;
 
 /**
  * 診断の流れ。数える・比べる・絞るはコード、AI は書くだけ。
@@ -34,6 +45,10 @@ export interface DiagnosisRunnerDeps {
 export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunner {
   return {
     async run({ userId, request }) {
+      // 1 時間あたりの要求の上限。GitHub を呼ぶ前に数える（ここまででログイン・入力は確かめ済み）。
+      if (deps.requestLimiter && !(await deps.requestLimiter.tryConsume(userId))) {
+        throw new DiagnosisError("rate_limited");
+      }
       // 回数が尽きた利用者は、GitHub も DB の重い読みも使う前に 429 にする。
       if (deps.limiter && !(await deps.limiter.hasRemaining(userId))) {
         throw new DiagnosisError("rate_limited");

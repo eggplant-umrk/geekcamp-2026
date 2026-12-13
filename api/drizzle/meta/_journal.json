@@ -15,6 +15,13 @@
       "when": 1797101461550,
       "tag": "0001_ingest_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797187861550,
+      "tag": "0002_diagnosis_requests",
+      "breakpoints": true
     }
   ]
 }

@@ -94,7 +94,7 @@
 
 ## 3. DB の表を作る（マイグレーション）
 
-`api/drizzle/` に 2 つある。0000 が `ai_usage`・`diagnoses`・`events`・`saved_praises`、0001 が `ingest_runs`。
+`api/drizzle/` に 3 つある。0000 が `ai_usage`・`diagnoses`・`events`・`saved_praises`、0001 が `ingest_runs`、0002 が `diagnosis_requests`（1 人 1 時間あたりの診断の要求の回数。これが無いと本番の診断が 500 になる）。
 
 1. `api/.dev.vars` に `DATABASE_URL` を入れておく
 2. `drizzle-kit` は `.dev.vars` を自分では読まない（`drizzle.config.ts` は環境変数 `DATABASE_URL` を読む）。そこで、値を打たずに、その場だけ環境変数にする
@@ -105,9 +105,9 @@
      ```
    - PowerShell の書き方は（要確認）。値をコマンドに直接打たない
    - この読み方は `.dev.vars` をシェルの文として読む。値に `#`・空白・`&`・`$`・`;`・`` ` ``・`'`・`"` が入ると、途中で切れたり、別のコマンドとして動いたりする。DB のパスワードは、英字と数字だけで作る（Supabase の画面で作り直せる）。それができないときの読み方は（要確認）
-3. 2 つ流れる。0000 と 0001 の順に流れる
-4. 確かめ：Supabase の Table Editor（または SQL Editor で `select table_name from information_schema.tables where table_schema = 'public';`）に、次の 5 つが出る
-   - `ai_usage`、`diagnoses`、`events`、`saved_praises`、`ingest_runs`
+3. 3 つ流れる。0000・0001・0002 の順に流れる。すでに 0000・0001 を流してあるときは、0002 だけが足される（同じコマンドでよい）
+4. 確かめ：Supabase の Table Editor（または SQL Editor で `select table_name from information_schema.tables where table_schema = 'public';`）に、次の 6 つが出る
+   - `ai_usage`、`diagnoses`、`events`、`saved_praises`、`ingest_runs`、`diagnosis_requests`
    - drizzle の記録の表（`drizzle` スキーマの `__drizzle_migrations`）も増える
 5. 12/15 23:15〜0:15 は避ける
 
