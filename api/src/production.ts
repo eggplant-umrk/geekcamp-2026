@@ -155,7 +155,7 @@ export function createProductionApp(
     // ログには、足りない環境変数の名前だけを出す（値は出さない。名前は API_ENV_NAMES のものだけ）。
     const reason = `env_missing:${missing.join(",")}`;
     broken.all("*", (c) => {
-      reportFailure(c.req.raw, reason);
+      reportFailure(c, reason);
       return c.json(errorResponse("misconfigured"), 503);
     });
     return {

@@ -186,7 +186,7 @@ export function createApp({
     // 診断を作る途中の、返す形が決まったエラー（422・429・502）。
     if (error instanceof DiagnosisError) {
       // 理由の種類だけをログに出す（返す文は変えない）。
-      if (error.reason) reportFailure(c.req.raw, error.reason);
+      if (error.reason) reportFailure(c, error.reason);
       return c.json(errorResponse(error.code), error.status);
     }
     return c.json(errorResponse("internal_error"), 500);

@@ -47,6 +47,7 @@ export function safeStatus(status: unknown): number | null {
 export type FailureReporter = (reason: string) => void;
 
 // 要求ごとの出力口。request-log の中間処理が、その要求の requestId を付けて結びつける。
+// キーは Request か Hono の Context（body の上限の中間処理が Request を作り直すので、Context でも探せるようにする）。
 const reporters = new WeakMap<object, FailureReporter>();
 
 /** 要求（Request）に、失敗を出す口を結びつける。request-log の中間処理が呼ぶ。 */
