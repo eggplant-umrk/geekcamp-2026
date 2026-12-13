@@ -4,7 +4,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import example from "../../../shared/examples/some-activity.json";
-import { createAnthropicClient } from "./client";
+import { ANTHROPIC_TIMEOUT_MS, createAnthropicClient } from "./client";
 import {
   AI_MAX_TOKENS,
   AI_MODEL,
@@ -136,6 +136,18 @@ describe("writePraise", () => {
     expect(result).toMatchObject({ ok: false, attempts: 2 });
   });
 
+  it("Claude の呼び出しが失敗したとき、中の理由は結果の文に入らない", async () => {
+    replies = [
+      () => HttpResponse.json({ error: { message: "secret-internal-detail" } }, { status: 500 }),
+      () => HttpResponse.json({ error: { message: "secret-internal-detail" } }, { status: 500 }),
+    ];
+    const result = await makeWriter().writePraise(input);
+    expect(result.ok).toBe(false);
+    if (!result.ok && !result.limited) {
+      expect(result.reason).not.toContain("secret-internal-detail");
+    }
+  });
+
   it("ツールを使わない返事は、1 回作り直し、それでもだめなら失敗", async () => {
     replies = [json(textResponse), json(textResponse)];
     const result = await makeWriter().writePraise(input);
@@ -199,6 +211,18 @@ describe("createMemoryUsageLimiter", () => {
     now = new Date("2026-12-13T00:00:00Z");
     expect(limiter.tryConsume("a")).toBe(true);
   });
+
+  it("hasRemaining は残りを見るだけで、数えない", () => {
+    const limiter = createMemoryUsageLimiter({
+      now: () => new Date("2026-12-12T00:00:00Z"),
+      limitPerDay: 1,
+    });
+    expect(limiter.hasRemaining("a")).toBe(true);
+    expect(limiter.hasRemaining("a")).toBe(true);
+    expect(limiter.tryConsume("a")).toBe(true);
+    expect(limiter.hasRemaining("a")).toBe(false);
+    expect(limiter.hasRemaining("b")).toBe(true);
+  });
 });
 
 describe("validatePraiseOutput", () => {
@@ -250,6 +274,11 @@ describe("createAnthropicClient", () => {
     } catch (error) {
       expect((error as Error).message).not.toContain("sk-");
     }
+  });
+
+  it("client に時間切れ（30 秒）が付く", () => {
+    const client = createAnthropicClient({ ANTHROPIC_API_KEY: "sk-test-secret-value" });
+    expect((client as unknown as { timeout: number }).timeout).toBe(ANTHROPIC_TIMEOUT_MS);
   });
 
   it("作った client で偽の Claude に届き、書き手が動く", async () => {

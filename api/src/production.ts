@@ -150,13 +150,15 @@ export function createProductionApp(
   const now = overrides.now ?? (() => new Date());
   const db = overrides.db ?? createDb(env);
   const store = createDrizzleDiagnosisStore(db);
+  const limiter = createDrizzleUsageLimiter(db, { now });
   const runner = createDiagnosisRunner({
     activity: createProductionActivitySource(env, overrides.githubFetch),
     events: createDrizzleEventStore(db),
     praiseWriter: createPraiseWriter({
       client: createAnthropicClient(env),
-      limiter: createDrizzleUsageLimiter(db, { now }),
+      limiter,
     }),
+    limiter,
     store,
     now: () => now().toISOString(),
     newId: () => `diag_${randomUuid()}`,

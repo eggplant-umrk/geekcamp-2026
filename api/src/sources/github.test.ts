@@ -70,6 +70,22 @@ describe("fetchGithubRepositories", () => {
     expect(evidences[0]?.kind).toBe("github_repo");
   });
 
+  it("GitHub への呼び出しに、時間切れの印（signal）が付く", async () => {
+    const signals: unknown[] = [];
+    const fetchFn: FetchLike = async (_url, init) => {
+      signals.push(init.signal);
+      return {
+        ok: true,
+        status: 200,
+        json: async () =>
+          signals.length === 1 ? { data: { user: { id: FAKE_USER_ID } } } : githubReal,
+      };
+    };
+    await fetchGithubRepositories("x", { env: { GITHUB_TOKEN: FAKE_TOKEN }, fetch: fetchFn });
+    expect(signals).toHaveLength(2);
+    expect(signals.every(Boolean)).toBe(true);
+  });
+
   it("errors を含む返事はエラーになる", async () => {
     const { fetchFn } = makeFetch({ body: { errors: [{ message: "secret detail" }], data: null } });
     const promise = fetchGithubRepositories("x", {

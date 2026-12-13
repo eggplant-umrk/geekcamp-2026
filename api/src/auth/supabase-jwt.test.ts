@@ -6,6 +6,7 @@ import { createBearerAuth } from "../auth";
 import { createMemoryStore } from "../store";
 import {
   createSupabaseJwtVerifier,
+  defaultJwksFetcher,
   getSubtle,
   type JsonWebKeyLike,
   JWKS_CACHE_TTL_MS,
@@ -188,6 +189,45 @@ describe("createSupabaseJwtVerifier", () => {
     nowMs = NOW_MS + JWKS_MAX_STALE_MS + 1;
     // 上限を過ぎた：null
     expect(await flaky.verify(token)).toBeNull();
+  });
+
+  it("匿名サインイン（is_anonymous: true）は null", async () => {
+    expect(await verifier.verify(await makeToken({ payload: { is_anonymous: true } }))).toBeNull();
+    expect(await verifier.verify(await makeToken({ payload: { is_anonymous: false } }))).toEqual({
+      userId: USER_ID,
+    });
+  });
+
+  it("同時に来ても、JWKS を取りに行くのは 1 回", async () => {
+    let calls = 0;
+    const shared = createSupabaseJwtVerifier({
+      env: { SUPABASE_URL },
+      now: () => NOW_MS,
+      fetchJwks: async () => {
+        calls++;
+        await new Promise<void>((resolve) => setTimeout(resolve, 10));
+        return jwks;
+      },
+    });
+    const token = await makeToken();
+    const results = await Promise.all([1, 2, 3, 4, 5].map(() => shared.verify(token)));
+    expect(results.every((r) => r?.userId === USER_ID)).toBe(true);
+    expect(calls).toBe(1);
+  });
+
+  it("既定の取得は、時間切れの印（signal）つきで fetch する", async () => {
+    const original = globalThis.fetch;
+    let seen: { signal?: unknown } | undefined;
+    globalThis.fetch = (async (_url: unknown, init?: { signal?: unknown }) => {
+      seen = init;
+      return { ok: true, json: async () => jwks };
+    }) as unknown as typeof globalThis.fetch;
+    try {
+      await defaultJwksFetcher("https://example.supabase.co/x");
+    } finally {
+      globalThis.fetch = original;
+    }
+    expect(seen?.signal).toBeTruthy();
   });
 
   it("JWKS の取得に失敗しても例外にならず null", async () => {

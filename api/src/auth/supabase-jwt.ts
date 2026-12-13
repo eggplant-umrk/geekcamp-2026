@@ -11,6 +11,8 @@ export const JWKS_CACHE_TTL_MS = 10 * 60 * 1000;
  * これを過ぎたら鍵は無いものとして扱い、null を返す（失効した鍵で通し続けないため）。
  */
 export const JWKS_MAX_STALE_MS = 60 * 60 * 1000;
+/** JWKS の取得を待つ時間（ミリ秒）。 */
+export const JWKS_FETCH_TIMEOUT_MS = 5_000;
 /** exp・nbf の確かめで許す時刻のずれ（秒）。 */
 export const CLOCK_SKEW_SECONDS = 30;
 /** aud に求める値。 */
@@ -63,11 +65,17 @@ export type JwksFetcher = (url: string) => Promise<unknown>;
 export const defaultJwksFetcher: JwksFetcher = async (url) => {
   const fetchFn = (
     globalThis as unknown as {
-      fetch?: (u: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+      fetch?: (
+        u: string,
+        init?: { signal?: unknown },
+      ) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
     }
   ).fetch;
   if (!fetchFn) throw new Error("fetch が使えない");
-  const res = await fetchFn(url);
+  const abortSignal = (
+    globalThis as unknown as { AbortSignal?: { timeout?: (ms: number) => unknown } }
+  ).AbortSignal;
+  const res = await fetchFn(url, { signal: abortSignal?.timeout?.(JWKS_FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error("JWKS を取れなかった");
   return res.json();
 };
@@ -146,9 +154,21 @@ export function createSupabaseJwtVerifier(
     ? { jwks: options.jwks, fetchedAt: Number.POSITIVE_INFINITY }
     : null;
 
-  async function loadJwks(): Promise<JwksLike | null> {
+  // 取りに行っている最中の Promise。同時に何人来ても、取りに行くのは 1 回にまとめる。
+  let inflight: Promise<JwksLike | null> | null = null;
+
+  function loadJwks(): Promise<JwksLike | null> {
     const nowMs = options.now();
-    if (cache && nowMs - cache.fetchedAt < JWKS_CACHE_TTL_MS) return cache.jwks;
+    if (cache && nowMs - cache.fetchedAt < JWKS_CACHE_TTL_MS) return Promise.resolve(cache.jwks);
+    if (!inflight) {
+      inflight = refreshJwks(nowMs).finally(() => {
+        inflight = null;
+      });
+    }
+    return inflight;
+  }
+
+  async function refreshJwks(nowMs: number): Promise<JwksLike | null> {
     // 取得に失敗したときだけ使う古い鍵。上限を過ぎていたら使わない。
     const stale = () => (cache && nowMs - cache.fetchedAt <= JWKS_MAX_STALE_MS ? cache.jwks : null);
     try {
@@ -196,6 +216,8 @@ export function createSupabaseJwtVerifier(
 
     const nowSeconds = Math.floor(options.now() / 1000);
     const { exp, nbf, iss, aud, sub } = payload;
+    // Supabase の匿名サインインは、誰でも作れるのでログイン扱いにしない。
+    if (payload.is_anonymous === true) return null;
     if (typeof exp !== "number" || !(exp > nowSeconds - CLOCK_SKEW_SECONDS)) return null;
     if (nbf !== undefined && (typeof nbf !== "number" || nbf > nowSeconds + CLOCK_SKEW_SECONDS)) {
       return null;

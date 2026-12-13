@@ -1,7 +1,8 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { DiagnosisSchema, type ErrorResponse } from "@next-commit/shared";
+import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
-import { type AuthPort, UnauthorizedError } from "./auth";
+import { type AuthPort, type AuthUser, type RequestLike, UnauthorizedError } from "./auth";
 import type { GithubLoginResolver } from "./auth/github-login";
 import { DiagnosisError } from "./diagnosis/errors";
 import { checkAnswers } from "./questions/answers";
@@ -34,8 +35,25 @@ export interface AppDeps {
   now?: () => string;
 }
 
-const defaultSavedPraiseId = () =>
-  `sp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+/** body の大きさの上限（バイト）。診断の入力は小さいので 16KB で足りる。 */
+export const MAX_BODY_BYTES = 16 * 1024;
+
+/** ログインなしで使える道。これ以外の /api/* は、入力を読む前にログインを確かめる。 */
+const PUBLIC_PATHS: ReadonlySet<string> = new Set([
+  "/api/health",
+  "/api/questions",
+  "/api/openapi.json",
+]);
+
+/** crypto.randomUUID（型が見えないので globalThis から取り出す）。 */
+function randomUuid(): string {
+  const webCrypto = (globalThis as unknown as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (!webCrypto?.randomUUID) throw new Error("crypto.randomUUID が使えない");
+  return webCrypto.randomUUID();
+}
+
+// ID の決まり（sp_ ＋ 小文字・数字・_）に合わせて、UUID のハイフンを除く。
+const defaultSavedPraiseId = () => `sp_${randomUuid().replace(/-/g, "")}`;
 
 const FORBIDDEN_LOGIN_MESSAGE = "自分の GitHub アカウントだけ診断できます。";
 
@@ -51,27 +69,53 @@ export function createApp({
   newSavedPraiseId = defaultSavedPraiseId,
   now = () => new Date().toISOString(),
 }: AppDeps) {
-  const app = new OpenAPIHono({
+  const base = new OpenAPIHono({
     // 入力が壊れているときは、共通のエラーの形で 400 を返す。
     defaultHook: (result, c) => {
       if (!result.success) {
         return c.json(errorBody("invalid_request", result.error.message), 400);
       }
     },
-  })
+  });
+
+  // 同じリクエストで確かめを 2 回しないように、確かめた結果を覚える。
+  const users = new WeakMap<object, AuthUser>();
+  const getUser = async (request: RequestLike): Promise<AuthUser> => {
+    const known = users.get(request);
+    if (known) return known;
+    const user = await auth.getUser(request);
+    users.set(request, user);
+    return user;
+  };
+
+  // 道を付け忘れても守れるように、公開の道以外の /api/* は、入力を読む前に一律でログインを確かめる。
+  // 先に 401 を返す。ログインした人にだけ body の上限（413）をかける。
+  base.use("/api/*", async (c, next) => {
+    if (!PUBLIC_PATHS.has(c.req.path)) await getUser(c.req.raw);
+    await next();
+  });
+  base.use(
+    "/api/*",
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) => c.json(errorBody("payload_too_large", "入力が大きすぎる"), 413),
+    }),
+  );
+
+  const app = base
     .openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200))
     .openapi(latestDiagnosisRoute, async (c) => {
-      const { userId } = await auth.getUser(c.req.raw);
+      const { userId } = await getUser(c.req.raw);
       const latest = await store.getLatest(userId);
       if (!latest) return c.json(errorBody("not_found", "診断がまだ無い"), 404);
       return c.json(latest, 200);
     })
     .openapi(notebookRoute, async (c) => {
-      const { userId } = await auth.getUser(c.req.raw);
+      const { userId } = await getUser(c.req.raw);
       return c.json(await store.getNotebook(userId), 200);
     })
     .openapi(savePraiseRoute, async (c) => {
-      const { userId } = await auth.getUser(c.req.raw);
+      const { userId } = await getUser(c.req.raw);
       const { diagnosisId, praiseIndex } = c.req.valid("json");
       // 他人の診断は、無い診断と同じ 404（あることも教えない）。
       const diagnosis = await store.getById(userId, diagnosisId);
@@ -89,7 +133,7 @@ export function createApp({
       if (!runner) {
         return c.json(errorBody("not_implemented", "診断を作る処理がまだ無い"), 503);
       }
-      const { userId } = await auth.getUser(c.req.raw);
+      const { userId } = await getUser(c.req.raw);
       const request = c.req.valid("json");
       // 診断できる GitHub の login は、ログインした本人のものだけ（大文字小文字・前後の空白は区別しない）。
       // 本人の login は、トークンではなく resolver（本番は DB の auth.identities）から引く。引けなければ 403。

@@ -23,7 +23,10 @@ describe("上限の判定", () => {
 
 describe("Promise を返す limiter", () => {
   it("false を返す limiter なら、Claude を呼ばずに上限として返す", async () => {
-    const limiter: UsageLimiter = { tryConsume: async () => false };
+    const limiter: UsageLimiter = {
+      tryConsume: async () => false,
+      hasRemaining: async () => false,
+    };
     const writer = createPraiseWriter({
       // 呼ばれたら失敗させる。
       client: {

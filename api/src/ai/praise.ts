@@ -20,6 +20,8 @@ export const PRAISE_TOOL_NAME = "submit_praise";
 export interface UsageLimiter {
   /** 1 回ぶん使えるなら数えて true。上限なら数えずに false。 */
   tryConsume(userId: string): boolean | Promise<boolean>;
+  /** 残りがあるかを見るだけ（数えない）。GitHub や DB を使う前の入り口の確かめに使う。 */
+  hasRemaining(userId: string): boolean | Promise<boolean>;
 }
 
 /** メモリで持つ上限。1 人 1 日。日付は now（時計の関数）から、日本時間で決める。 */
@@ -32,6 +34,9 @@ export function createMemoryUsageLimiter(options: {
   const dayKey = () =>
     new Date(options.now().getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
   return {
+    hasRemaining(userId) {
+      return (used.get(`${dayKey()}:${userId}`) ?? 0) < limit;
+    },
     tryConsume(userId) {
       const key = `${dayKey()}:${userId}`;
       const count = used.get(key) ?? 0;
@@ -157,9 +162,9 @@ export function createPraiseWriter(options: {
         return { problems: ["ツールを使って答えていない"] };
       }
       return { raw: block.input };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "不明なエラー";
-      return { problems: [`Claude の呼び出しに失敗した: ${message}`] };
+    } catch {
+      // 中の理由（error の文）は、ここで捨てる。利用者には返さない（ログは別の作業で足す）。
+      return { problems: ["Claude の呼び出しに失敗した"] };
     }
   }
 

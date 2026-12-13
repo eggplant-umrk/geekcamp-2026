@@ -21,11 +21,22 @@ export const ErrorResponseSchema = z.strictObject({
 });
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>;
 
+/** GitHub の login の最大の長さ。 */
+export const GITHUB_LOGIN_MAX_LENGTH = 39;
+/** 興味の 1 語の最大の長さ。 */
+export const INTEREST_MAX_LENGTH = 50;
+
+/** GitHub の login の形。英数字とハイフン、最大 39 文字、先頭はハイフン以外。 */
+export const GithubLoginSchema = z
+  .string()
+  .max(GITHUB_LOGIN_MAX_LENGTH)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/);
+
 /** POST /api/diagnoses の入力（仮の形）。 */
 export const CreateDiagnosisRequestSchema = z.strictObject({
-  githubLogin: z.string().min(1),
-  /** 興味のあること。0〜5 個。 */
-  interests: z.array(z.string().min(1)).max(5),
+  githubLogin: GithubLoginSchema,
+  /** 興味のあること。0〜5 個。1 語は 50 文字まで。 */
+  interests: z.array(z.string().min(1).max(INTEREST_MAX_LENGTH)).max(5),
   /** AI の短い質問への答え。省略できる（省略しても今までどおり診断できる）。 */
   answers: z.array(AnswerSchema).max(ANSWERS_MAX_COUNT).optional(),
 });

@@ -7,10 +7,27 @@ import { z } from "zod";
 export const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
 export const GITHUB_USER_AGENT = "next-commit-api";
 
+/** GitHub への 1 回の呼び出しを待つ時間（ミリ秒）。 */
+export const GITHUB_TIMEOUT_MS = 5_000;
+
+/** AbortSignal.timeout（型が見えないので globalThis から最小の型で取り出す）。 */
+function timeoutSignal(ms: number): unknown {
+  const abortSignal = (
+    globalThis as unknown as { AbortSignal?: { timeout?: (ms: number) => unknown } }
+  ).AbortSignal;
+  return abortSignal?.timeout?.(ms);
+}
+
 /** 使う fetch の最小の形（api/ では DOM の型が見えないので、自分で書く）。 */
 export type FetchLike = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string },
+  init: {
+    method: string;
+    headers: Record<string, string>;
+    body: string;
+    /** 時間切れで止める印（AbortSignal）。 */
+    signal?: unknown;
+  },
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 export interface GithubEnv {
@@ -108,6 +125,7 @@ async function postGraphql(
         "User-Agent": GITHUB_USER_AGENT,
       },
       body: JSON.stringify({ query, variables }),
+      signal: timeoutSignal(GITHUB_TIMEOUT_MS),
     });
   } catch {
     throw new GithubFetchError("GitHub に接続できませんでした");
