@@ -46,11 +46,11 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --radius: 0.25rem;
+  --background: #f2efe6;
+  --foreground: #161616;
+  --card: #f2efe6;
+  --card-foreground: #161616;
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
@@ -58,12 +58,12 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: #6b6860;
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: #cfcabd;
+  --input: #cfcabd;
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -120,5 +120,12 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* 外のフォントは使わない（見本モードは外へ問い合わせない）。OS に入っている字体で出す。 */
+    font-family:
+      "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", Meiryo, system-ui,
+      sans-serif;
+    font-size: 16px;
+    /* 画面の幅いっぱいの大きな数字が、横にはみ出してもスクロールしないようにする。 */
+    overflow-x: clip;
   }
 }
