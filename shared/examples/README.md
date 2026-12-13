@@ -9,3 +9,5 @@
 | `some-activity.json`              | 少し活動がある人（前回との差分つき）                         | 合う                 |
 | `broken-unknown-evidence-id.json` | わざと壊した例。ほめる点が、実在しない根拠 ID を引用している | 合わない（弾かれる） |
 | `notebook.json`                   | 話せるネタ帳（保存したほめ言葉が 3 つ）                      | 合う                 |
+| `questions.json`                  | AI の短い質問の一覧（短い文と選ぶ形が 1 つずつ）             | 合う                 |
+| `diagnosis-request-with-answers.json` | 答え付きの診断の入力                                     | 合う                 |

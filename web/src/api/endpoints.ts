@@ -6,4 +6,6 @@ export const endpoints = {
   latestDiagnosis: "/api/diagnoses/latest",
   /** 話せるネタ帳（保存したほめ言葉の一覧）。返す形は shared の NotebookSchema。 */
   notebook: "/api/notebook",
+  /** AI の短い質問の一覧。返す形は shared の QuestionListSchema。 */
+  questions: "/api/questions",
 } as const;

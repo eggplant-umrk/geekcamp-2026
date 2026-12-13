@@ -56,6 +56,8 @@ export const AnswerEvidenceSchema = z.strictObject({
   answerText: z.string().min(1),
 });
 
+export type AnswerEvidence = z.infer<typeof AnswerEvidenceSchema>;
+
 export const EvidenceSchema = z.discriminatedUnion("kind", [
   GithubRepoEvidenceSchema,
   ArticleEvidenceSchema,

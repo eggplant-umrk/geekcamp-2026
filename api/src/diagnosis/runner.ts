@@ -4,6 +4,8 @@ import { qiitaToEvidences, zennToEvidences } from "../articles/articles";
 import { pickEventCandidates } from "../events/pick";
 import { githubResponseToEvidences } from "../evidence/github";
 import { computeDiff, computeLevel, countActivity } from "../level/level";
+import { answersToEvidences } from "../questions/answers";
+import { QUESTIONS } from "../questions/questions";
 import type { DiagnosisRunner } from "../routes/diagnosis-runner";
 import type { DiagnosisStore } from "../store";
 import { DiagnosisError } from "./errors";
@@ -28,19 +30,26 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
   return {
     async run({ userId, request }) {
       const responses = await deps.activity.fetchActivity(request.githubLogin);
-      const evidences = [
+      const activityEvidences = [
         ...githubResponseToEvidences(responses.github),
         ...zennToEvidences(responses.zenn),
         ...qiitaToEvidences(responses.qiita),
       ];
       // ほめる点は 1 個以上の決まりなので、根拠が無いときは作らずに 422 を返す。
-      if (evidences.length === 0) {
+      if (activityEvidences.length === 0) {
         throw new DiagnosisError(
           422,
           "no_evidence",
           "活動の根拠が見つからないので、診断を作れない",
         );
       }
+
+      // 質問の答えも根拠にする（ID は問いの ID から決まる）。レベルには数えない。
+      const createdAt = deps.now();
+      const evidences = [
+        ...activityEvidences,
+        ...answersToEvidences(request.answers ?? [], QUESTIONS, createdAt),
+      ];
 
       const level = computeLevel(countActivity(evidences));
       const latest = await deps.store.getLatest(userId);
@@ -55,7 +64,6 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
           : null,
       );
 
-      const createdAt = deps.now();
       const eventCandidates = pickEventCandidates(await deps.events.listEvents(), {
         level: level.level,
         interests: request.interests,
