@@ -19,6 +19,7 @@ import {
   type IngestRunLog,
   runConnpassIngest,
 } from "./ingest/connpass";
+import { consoleLogSink, createRequestLogMiddleware } from "./request-log";
 import { type FetchLike, fetchGithubRepositories } from "./sources/github";
 import { createDrizzleDiagnosisStore, createDrizzleEventStore } from "./store/drizzle";
 import { createDrizzleIngestRunLog, createDrizzleUsageLimiter } from "./store/drizzle-usage";
@@ -142,7 +143,9 @@ export function createProductionApp(
   }
   if (missing.length > 0) {
     // 欠けている名前は返事に出さない（決まった文だけ）。
-    const broken = new Hono().all("*", (c) => c.json(errorResponse("misconfigured"), 503));
+    const broken = new Hono();
+    broken.use("*", createRequestLogMiddleware({ sink: consoleLogSink }));
+    broken.all("*", (c) => c.json(errorResponse("misconfigured"), 503));
     return {
       fetch: (request) => broken.fetch(request),
       request: (...args) => broken.request(...args),
@@ -171,6 +174,7 @@ export function createProductionApp(
     runner,
     auth: createBearerAuth(verifier),
     allowedOrigins,
+    requestLog: consoleLogSink,
     // 本番は必ず付ける（診断できるのは本人の login だけ。引けなければ 403）。
     githubLoginResolver: overrides.githubLoginResolver ?? createDrizzleGithubLoginResolver(db),
   });

@@ -79,3 +79,10 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - 許さない Origin には許可の見出しを付けない（プリフライトでも）。許す見出しは Authorization・Content-Type、メソッドは GET・POST・OPTIONS。Bearer で Cookie を使わないので credentials は付けない
 - 中間処理はログインの確かめより前。OPTIONS はそこで 204 を返すので 401 にならない
 - 手元（`buildApp`・`local.ts`）は `LOCAL_ALLOWED_ORIGINS`（`http://localhost:5173`・`http://127.0.0.1:5173`）
+
+## ログに残すもの・残さないもの（`src/request-log.ts`）
+
+- 1 回の呼び出しごとに 1 行、JSON を `console.log` する（Workers のログに出る）。いちばん外側の中間処理なので、OPTIONS・ログイン前の 401 も 1 行出る。返事に `X-Request-Id` を付ける（`cf-ray` があればそれ、無ければ `crypto.randomUUID`）
+- 残すもの：`type`・`requestId`・`method`・`path`（パスだけ）・`durationMs`・`status`・エラーなら shared の `errorCode`。知らない道は 40 文字で切る。Cron は `type: "scheduled"`・`kind`・`durationMs`・`status`・`requests`・`saved`・`failed`
+- 残さないもの：Authorization・Cookie などの見出し、body、クエリ、userId、GitHub の login、IP、User-Agent、エラーの中身の文、キー・トークン・接続文字列
+- `createApp` の `requestLog`（出力先）を渡したときだけ出る。本番（`production.ts`）は `consoleLogSink` を渡す。テストは偽の出力先を渡す
