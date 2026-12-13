@@ -1,3 +1,5 @@
+import { reportFailure } from "./failure-log";
+
 // 利用者の決め方の口。ログインはまだ無い。
 // デバッグ用のヘッダーは手元とテストだけ。本番の入り口は見本の利用者に固定する。
 
@@ -58,7 +60,14 @@ export class UnauthorizedError extends Error {
  * 本物は Supabase の JWKS で ES256 を Web Crypto で確かめる予定。新しいパッケージは入れない。
  */
 export interface AccessTokenVerifier {
-  verify(token: string): Promise<{ userId: string } | null>;
+  /**
+   * hooks.onFailure：確かめの途中で鍵を取れなかったときなどに、理由の種類（failure-log.ts）を受け取る口。
+   * トークンの中身は渡さない。
+   */
+  verify(
+    token: string,
+    hooks?: { onFailure?: (reason: string) => void },
+  ): Promise<{ userId: string } | null>;
 }
 
 /**
@@ -88,7 +97,9 @@ export function createBearerAuth(verifier: AccessTokenVerifier): AuthPort {
       const match = header ? /^Bearer +(\S+)$/i.exec(header.trim()) : null;
       const token = match?.[1];
       if (!token) throw new UnauthorizedError();
-      const verified = await verifier.verify(token);
+      const verified = await verifier.verify(token, {
+        onFailure: (reason) => reportFailure(request, reason),
+      });
       if (!verified) throw new UnauthorizedError();
       return { userId: verified.userId };
     },

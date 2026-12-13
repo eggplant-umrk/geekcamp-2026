@@ -6,6 +6,7 @@ import { type AuthPort, type AuthUser, type RequestLike, UnauthorizedError } fro
 import type { GithubLoginResolver } from "./auth/github-login";
 import { createCorsMiddleware } from "./cors";
 import { DiagnosisError } from "./diagnosis/errors";
+import { reportFailure } from "./failure-log";
 import { checkAnswers } from "./questions/answers";
 import { QUESTIONS } from "./questions/questions";
 import { createRequestLogMiddleware, type RequestLogSink } from "./request-log";
@@ -184,6 +185,8 @@ export function createApp({
     }
     // 診断を作る途中の、返す形が決まったエラー（422・429・502）。
     if (error instanceof DiagnosisError) {
+      // 理由の種類だけをログに出す（返す文は変えない）。
+      if (error.reason) reportFailure(c.req.raw, error.reason);
       return c.json(errorResponse(error.code), error.status);
     }
     return c.json(errorResponse("internal_error"), 500);

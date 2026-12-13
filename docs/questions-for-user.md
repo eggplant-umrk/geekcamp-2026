@@ -38,6 +38,13 @@
 - 答え（2026/12/13、梅澤）：A。Console のワークスペース nobishiro の月の支出上限は $30（2026/12/12 に設定済み）
 - したこと：`docs/numbers.md` に書いた
 
+### Q21. 失敗の理由をログに残すか（2026/12/13、A10 の報告）
+
+- A（おすすめ）：キー・トークン・利用者の文を伏せたうえで、理由の種類だけをログに足す
+- B：今のまま（要求の ID・道・時間・結果だけ）
+- 答え（2026/12/13、梅澤）：A
+- したこと：失敗のときだけ、要求の行とは別に 1 行（`type: "failure"`・同じ `requestId`・`area`・`reason`）を同じ出力先に出す。`reason` は決まった短い文字列だけ（`claude_http_<状態コード>`・`claude_timeout`・`claude_invalid_output`・`github_http_<状態コード>`・`github_timeout`・`github_graphql_errors`・`jwks_fetch_failed`・`env_missing:<名前>` など。`api/src/failure-log.ts`）。形に合わないものは `unknown`。エラーの文・SDK の本文・キー・トークン・利用者の答えは出さない。利用者に返す文は変えていない。一覧は `api/README.md`
+
 ### Q13. AI の短い質問（5 問くらい）を、いつ・だれと作るか（2026/12/12、A8）
 
 plan.md の「必ず作る」にあるが、問いの中身と画面（あいらの持ち場）を一緒に決める必要があるので、A8 では作らなかった（`docs/decisions.md`）。

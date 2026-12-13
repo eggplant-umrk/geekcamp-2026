@@ -155,11 +155,15 @@ export function createSupabaseJwtVerifier(
     : null;
 
   // 取りに行っている最中の Promise。同時に何人来ても、取りに行くのは 1 回にまとめる。
-  let inflight: Promise<JwksLike | null> | null = null;
+  // failed は、取得に失敗した（古い鍵を使った場合も含む）ことの印。待っている全員に伝わる。
+  type Loaded = { jwks: JwksLike | null; failed: boolean };
+  let inflight: Promise<Loaded> | null = null;
 
-  function loadJwks(): Promise<JwksLike | null> {
+  function loadJwks(): Promise<Loaded> {
     const nowMs = options.now();
-    if (cache && nowMs - cache.fetchedAt < JWKS_CACHE_TTL_MS) return Promise.resolve(cache.jwks);
+    if (cache && nowMs - cache.fetchedAt < JWKS_CACHE_TTL_MS) {
+      return Promise.resolve({ jwks: cache.jwks, failed: false });
+    }
     if (!inflight) {
       inflight = refreshJwks(nowMs).finally(() => {
         inflight = null;
@@ -168,20 +172,27 @@ export function createSupabaseJwtVerifier(
     return inflight;
   }
 
-  async function refreshJwks(nowMs: number): Promise<JwksLike | null> {
+  async function refreshJwks(nowMs: number): Promise<Loaded> {
     // 取得に失敗したときだけ使う古い鍵。上限を過ぎていたら使わない。
-    const stale = () => (cache && nowMs - cache.fetchedAt <= JWKS_MAX_STALE_MS ? cache.jwks : null);
+    const stale = (): Loaded => ({
+      jwks: cache && nowMs - cache.fetchedAt <= JWKS_MAX_STALE_MS ? cache.jwks : null,
+      failed: true,
+    });
     try {
       const body = await fetchJwks(jwksUrl);
       if (!isJwks(body)) return stale();
       cache = { jwks: body, fetchedAt: nowMs };
-      return body;
+      return { jwks: body, failed: false };
     } catch {
+      // 例外の文は捨てる。失敗した、という印だけを返す。
       return stale();
     }
   }
 
-  async function verifyToken(token: string): Promise<{ userId: string } | null> {
+  async function verifyToken(
+    token: string,
+    onFailure?: (reason: string) => void,
+  ): Promise<{ userId: string } | null> {
     const parts = token.split(".");
     if (parts.length !== 3) return null;
     const [headerPart, payloadPart, signaturePart] = parts;
@@ -194,7 +205,8 @@ export function createSupabaseJwtVerifier(
     const signature = base64urlDecode(signaturePart);
     if (!signature || signature.length !== 64) return null;
 
-    const jwks = await loadJwks();
+    const { jwks, failed } = await loadJwks();
+    if (failed) onFailure?.("jwks_fetch_failed");
     const jwk = jwks?.keys.find((key) => key.kid === header.kid);
     if (!jwk || jwk.kty !== "EC" || jwk.crv !== "P-256") return null;
 
@@ -232,9 +244,9 @@ export function createSupabaseJwtVerifier(
   }
 
   return {
-    async verify(token) {
+    async verify(token, hooks) {
       try {
-        return await verifyToken(token);
+        return await verifyToken(token, hooks?.onFailure);
       } catch {
         return null;
       }
