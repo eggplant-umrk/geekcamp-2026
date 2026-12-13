@@ -34,6 +34,13 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - 上限は 1 人 1 日 10 回（作り直しも数える）・出力 1500 トークン（仮。値は `docs/numbers.md` と同じ）。超えたら Claude を呼ばない
 - `src/index.ts` にはまだつないでいない（入口は別の担当が後でつなぐ）
 
+## GitHub の本物の取得（`src/sources/github.ts`）
+
+- `fetchGithubRepositories(login, { env, fetch })`：GitHub GraphQL を呼び、`githubResponseToEvidences` がそのまま受け付ける返事を返す。`fetch` は引数で差し替えられる（既定は `globalThis.fetch`）
+- トークンは `env.GITHUB_TOKEN` から読む（値は書かない・ログやエラーに出さない）。無ければエラー
+- commit は本人のものだけ数える（Q14）。先に `user(login)` の node id を引き（1 回目）、`history(author: { id })` に付けて取る（2 回目）
+- `errors` を含む返事・HTTP が 200 でない返事はエラー。`ActivitySource` の github の部分に使う形で、入口（`index.ts`）にはまだつないでいない
+
 ## 本物の JWT の確かめ（`src/auth/supabase-jwt.ts`）
 
 - `createSupabaseJwtVerifier({ env: { SUPABASE_URL }, now, fetchJwks?, jwks? })`：Supabase Auth のアクセストークンを Web Crypto で確かめる `AccessTokenVerifier`。ES256 だけ通す（HS256・none は null）。alg・kid・署名・exp・iss（`${SUPABASE_URL}/auth/v1`）・aud（`authenticated`）・sub（UUID）を確かめ、だめなら例外ではなく null
