@@ -4,6 +4,7 @@ import { ERROR_STATUS } from "@next-commit/shared";
 export type DiagnosisErrorCode =
   | "no_evidence"
   | "rate_limited"
+  | "rate_limited_hourly"
   | "github_unavailable"
   | "ai_failed"
   | "ai_invalid";

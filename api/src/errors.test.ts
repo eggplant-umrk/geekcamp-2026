@@ -113,6 +113,7 @@ describe("エラーの返事は、形と決まった文で返る", () => {
     const cases: [DiagnosisErrorCode, 422 | 429 | 502][] = [
       ["no_evidence", 422],
       ["rate_limited", 429],
+      ["rate_limited_hourly", 429],
       ["github_unavailable", 502],
       ["ai_failed", 502],
       ["ai_invalid", 502],
@@ -149,6 +150,7 @@ describe("code の一覧", () => {
     const codes: DiagnosisErrorCode[] = [
       "no_evidence",
       "rate_limited",
+      "rate_limited_hourly",
       "github_unavailable",
       "ai_failed",
       "ai_invalid",

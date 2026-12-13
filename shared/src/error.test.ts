@@ -25,6 +25,10 @@ describe("エラーの形", () => {
     expect(ERROR_MESSAGES.forbidden_login).toBe("自分の GitHub アカウントだけ診断できます。");
     expect(ERROR_MESSAGES.not_found).toBe("見つかりませんでした。");
     expect(ERROR_MESSAGES.rate_limited).toBe("今日の診断はここまでです。明日また試してください。");
+    expect(ERROR_MESSAGES.rate_limited_hourly).toBe(
+      "短い時間に何度も診断しました。少し時間をおいてから試してください。",
+    );
+    expect(ERROR_STATUS.rate_limited_hourly).toBe(429);
   });
 
   it("errorResponse は { error: { code, message } } を作り、ErrorResponseSchema に通る", () => {

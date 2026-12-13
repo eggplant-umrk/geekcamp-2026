@@ -215,6 +215,7 @@ pnpm exec wrangler dev
 | 502 `ai_invalid` | 書き手の確かめを抜けた答えが、最後の確かめ（`DiagnosisSchema`）で落ちた。ふつうは起きない。message は「AI の答えを診断にできませんでした。少し待ってから試してください。」 | コードの不具合の見込み。起きた時刻と login を控えて、作業のセッションに渡す（返事には理由は出ない） |
 | 422 `no_evidence` | 活動の根拠が 0 件。message は「活動の根拠が見つからないので、診断を作れません。」 | 公開のリポジトリが無い login ではないか |
 | 429 `rate_limited` | 1 日 10 回に達した（Claude は呼ばれない）。message は「今日の診断はここまでです。明日また試してください。」 | 翌日（日本時間）に戻る |
+| 429 `rate_limited_hourly` | 1 時間あたりの要求の上限（`docs/numbers.md`）に達した（GitHub も Claude も呼ばれない）。message は「短い時間に何度も診断しました。少し時間をおいてから試してください。」 | 次の時間の枠（日本時間の 1 時間ごと）に戻る |
 | 403 `forbidden_login` | message は「自分の GitHub アカウントだけ診断できます。」。入れた GitHub の login が、ログインした本人の login と違う。または、本人の GitHub の login を DB（`auth.identities`）から引けなかった（GitHub でログインしていない、など） | 自分の GitHub アカウントの login を入れる。GitHub でログインしているか（Supabase の GitHub ログイン） |
 | 400 `invalid_request` | 入力が壊れている。message は決まった文（Zod の文は返さない） | 送った JSON の形（`shared/` の `CreateDiagnosisRequestSchema`） |
 | 404 `not_found`・413 `payload_too_large`・500 `internal_error` | 診断や道が無い・入力が大きすぎる（16KB）・想定外の例外。message は `shared/src/error.ts` の決まった文 | 内部の理由は返事に出ない。500 はログを見る |
