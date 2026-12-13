@@ -70,7 +70,8 @@ describe.skipIf(!enabled)("AI の評価（本物の Claude）", () => {
             run,
             ok: checked.ok,
             failed: checked.failed.join(",") || "-",
-            note: result.attempts > 1 ? `作り直し ${result.attempts} 回` : checked.details.join(" / "),
+            note:
+              result.attempts > 1 ? `作り直し ${result.attempts} 回` : checked.details.join(" / "),
           });
         }
       }
