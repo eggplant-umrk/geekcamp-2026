@@ -103,7 +103,7 @@
      pnpm exec drizzle-kit migrate
      ```
    - PowerShell の書き方は（要確認）。値をコマンドに直接打たない
-   - `.dev.vars` に `#` や空白を含む値があると、この読み方は壊れる。そのときは（要確認）
+   - この読み方は `.dev.vars` をシェルの文として読む。値に `#`・空白・`&`・`$`・`;`・`` ` ``・`'`・`"` が入ると、途中で切れたり、別のコマンドとして動いたりする。DB のパスワードは、英字と数字だけで作る（Supabase の画面で作り直せる）。それができないときの読み方は（要確認）
 3. 2 つ流れる。0000 と 0001 の順に流れる
 4. 確かめ：Supabase の Table Editor（または SQL Editor で `select table_name from information_schema.tables where table_schema = 'public';`）に、次の 5 つが出る
    - `ai_usage`、`diagnoses`、`events`、`saved_praises`、`ingest_runs`
@@ -160,9 +160,9 @@ pnpm exec wrangler dev
 
 ## 6. 本物で 1 回だけ確かめる
 
-【お金】Claude を使う。上限の回数（1 日 10 回）に数わる。やり直しは 1 回分に数える。
+【お金】Claude を使う。上限の回数（1 日 10 回）に数えられる。やり直しは 1 回分に数える。
 
-以下の `$API` は、手元なら `http://localhost:8787`。`$TOKEN` は手順 2 で取るトークン。トークンはシェルの変数に入れ、ファイルや履歴に残さない。
+以下の `$API` は、手元なら `http://localhost:8787`。`$TOKEN` は手順 2 で取るトークン。トークンはシェルの変数に入れ、ファイルや履歴に残さない。`TOKEN=…` と打つと履歴に残るので、`read -rs TOKEN` と打ってから貼り付ける（画面にも出ない）。
 
 1. 生きているか
    ```bash
@@ -181,7 +181,7 @@ pnpm exec wrangler dev
      -d '{"githubLogin":"<自分の login>","interests":["Web"]}'
    ```
    - Claude を 1 回使う
-   - 確かめ：返事の `ai.praises` のそれぞれに `evidenceIds` が付いている。その ID が、同じ返事の `evidences` の中に実在する（コードが確かめて、無ければ 502 `ai_invalid` になる）
+   - 確かめ：返事の `ai.praises` のそれぞれに `evidenceIds` が付いている。その ID が、同じ返事の `evidences` の中に実在する（コードが確かめる。作り直しの 1 回でも直らなければ 502 `ai_failed` になる）
    - 本人の login かどうかを API が確かめるか（他人の login を入れられるか）は（要確認）
 4. 2 回目で差分
    - 手順 3 をもう 1 回する（また Claude を 1 回使う）
@@ -209,7 +209,8 @@ pnpm exec wrangler dev
 | 503 `misconfigured` | 環境変数の名前が欠けている。返事の message に、欠けている名前が出る（値は出ない） | `api/.dev.vars` の 4 つ（`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`）が空でないか。空白だけも「無い」になる。本番なら `wrangler secret list` |
 | 401 `unauthorized` | トークンが無い・形が違う・確かめに落ちた | `Authorization: Bearer <トークン>` の形か。期限が切れていないか。`SUPABASE_URL` が、トークンを出した Supabase のものと同じか。X-Debug-User-Id は本番では効かない |
 | 502 `github_unavailable` | GitHub から活動を取れなかった（理由の文は返さない） | `GITHUB_TOKEN` の期限と権限。login の綴り。GitHub の障害 |
-| 502 `ai_invalid` | Claude の答えが決まりに合わなかった（形や、無い根拠 ID）。作り直しの 1 回も失敗した | もう 1 回やってみる（1 日 10 回に数わる）。続くなら、返事ではなくログを見る（見方は（要確認）） |
+| 502 `ai_failed` | Claude の答えが決まりに合わなかった（形や、無い根拠 ID）。作り直しの 1 回も失敗した | もう 1 回やってみる（1 日 10 回に数えられる）。続くなら、返事の理由の一覧とログを見る（ログの見方は（要確認）） |
+| 502 `ai_invalid` | 書き手の確かめを抜けた答えが、最後の確かめ（`DiagnosisSchema`）で落ちた。ふつうは起きない | コードの不具合の見込み。返事の理由の文を控えて、作業のセッションに渡す |
 | 422 `no_evidence` | 活動の根拠が 0 件 | 公開のリポジトリが無い login ではないか |
 | 回数の上限 | 1 日 10 回に達した（Claude は呼ばれない） | 翌日（日本時間）に戻る。出方（HTTP の状態）は（要確認） |
 | 手順 3 の途中で DB のエラー | `DATABASE_URL` が直接の接続になっている、または表が無い | プーラーの文字列か。3 の表の確かめ |
