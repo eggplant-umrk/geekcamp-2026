@@ -6,6 +6,7 @@ import { createApp } from "./app";
 import { type AccessTokenVerifier, createBearerAuth } from "./auth";
 import { createDrizzleGithubLoginResolver, type GithubLoginResolver } from "./auth/github-login";
 import { createSupabaseJwtVerifier } from "./auth/supabase-jwt";
+import { parseAllowedOrigins } from "./cors";
 import { createDb, type Db } from "./db/client";
 import { DiagnosisError } from "./diagnosis/errors";
 import { createDiagnosisRunner } from "./diagnosis/runner";
@@ -39,6 +40,8 @@ export interface ProductionEnv {
   DATABASE_URL?: string;
   /** connpass API のキー（毎日の取り込みだけが使う）。 */
   CONNPASS_API_KEY?: string;
+  /** 画面の置き場所の Origin（Cloudflare Pages の URL）。カンマで複数も可。値は秘密ではないが、他と同じく secret で入れる。 */
+  ALLOWED_ORIGIN?: string;
 }
 
 /** 診断の API（fetch）に要る環境変数の名前。 */
@@ -47,6 +50,7 @@ export const API_ENV_NAMES = [
   "GITHUB_TOKEN",
   "SUPABASE_URL",
   "DATABASE_URL",
+  "ALLOWED_ORIGIN",
 ] as const;
 
 /** 空・空白だけの値も「無い」とみなして、欠けている名前の一覧を返す。値は返さない。 */
@@ -139,6 +143,11 @@ export function createProductionApp(
   overrides: ProductionOverrides = {},
 ): ProductionApp {
   const missing = missingEnvNames(env, API_ENV_NAMES);
+  // 空ではなくても、整えたあとに 1 つも残らない（`*` だけなど）ときは、欠けているのと同じ。
+  const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGIN);
+  if (allowedOrigins.length === 0 && !missing.includes("ALLOWED_ORIGIN")) {
+    missing.push("ALLOWED_ORIGIN");
+  }
   if (missing.length > 0) {
     const broken = new Hono().all("*", (c) => c.json(misconfiguredBody(missing), 503));
     return {
@@ -168,6 +177,7 @@ export function createProductionApp(
     store,
     runner,
     auth: createBearerAuth(verifier),
+    allowedOrigins,
     // 本番は必ず付ける（診断できるのは本人の login だけ。引けなければ 403）。
     githubLoginResolver: overrides.githubLoginResolver ?? createDrizzleGithubLoginResolver(db),
   });

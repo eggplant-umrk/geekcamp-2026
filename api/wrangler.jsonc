@@ -1,6 +1,6 @@
 // Cloudflare Workers の設定。デプロイとログインは梅澤に聞いてからする（CLAUDE.md の 4）。
 // 秘密は wrangler secret put で入れる。値はここに書かない（vars にも書かない）。
-// 使う名前：ANTHROPIC_API_KEY・GITHUB_TOKEN・SUPABASE_URL・DATABASE_URL・CONNPASS_API_KEY
+// 使う名前：ANTHROPIC_API_KEY・GITHUB_TOKEN・SUPABASE_URL・DATABASE_URL・CONNPASS_API_KEY・ALLOWED_ORIGIN（画面の置き場所の Origin。秘密ではないが secret で入れる）
 // 手元で動かすときは、api/.dev.vars.example を api/.dev.vars に写して値を入れる（.dev.vars は git に上げない）。
 {
   "$schema": "node_modules/wrangler/config-schema.json",

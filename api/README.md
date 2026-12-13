@@ -9,7 +9,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 ## 本番の入り口（`src/index.ts`・`src/production.ts`）
 
 - default export は `{ fetch(request, env, ctx), scheduled(controller, env, ctx) }`。`createProductionApp(env)` が env から本物の部品（Drizzle の保存・DB の回数の上限・本物の Claude・本物の GitHub・本物の Supabase の確かめ）を組み立てる。DB の接続はリクエストごとに作る
-- 環境変数（名前だけ）：`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`CONNPASS_API_KEY`（取り込みだけ）。欠けていたら見本に戻らず、全部の道で 503（`code: misconfigured`、足りない名前だけ。値は出さない）。scheduled は欠けていれば投げる
+- 環境変数（名前だけ）：`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN`・`CONNPASS_API_KEY`（取り込みだけ）。欠けていたら見本に戻らず、全部の道で 503（`code: misconfigured`、足りない名前だけ。値は出さない）。scheduled は欠けていれば投げる
 - `buildApp`・`app`・`AppType` は見本のメモリで動く手元・テスト用（web/ の型とテストが使う）。本番の default export では使わない
 - 手元で動かすときは `api/.dev.vars.example` を `api/.dev.vars` に写して値を入れる（git に上げない）。Cron は 1 日 1 回（UTC 20:00 = 日本時間 05:00、`wrangler.jsonc`）
 - マイグレーションは `drizzle/0000`・`0001_ingest_runs`。まだ本物の DB に流していない
@@ -66,3 +66,10 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - 時間切れ：GitHub と JWKS の取得は 5 秒、Claude は 30 秒。JWKS の取得中は Promise を共有し、同時の取りに行きを 1 つにまとめる
 - Supabase の匿名サインイン（`is_anonymous: true`）はログイン扱いにしない（null）
 - 保存したほめ言葉の ID は `crypto.randomUUID` から作る（`sp_` ＋ ハイフンを除いた UUID）
+
+## CORS（`src/cors.ts`）
+
+- 本番は環境変数 `ALLOWED_ORIGIN`（Cloudflare Pages の URL。カンマで複数可。前後の空白と末尾の `/` は取る）の Origin だけ許す。`*` にしない。欠けている（`*` だけも同じ）と、全部の道で 503 `misconfigured`
+- 許さない Origin には許可の見出しを付けない（プリフライトでも）。許す見出しは Authorization・Content-Type、メソッドは GET・POST・OPTIONS。Bearer で Cookie を使わないので credentials は付けない
+- 中間処理はログインの確かめより前。OPTIONS はそこで 204 を返すので 401 にならない
+- 手元（`buildApp`・`local.ts`）は `LOCAL_ALLOWED_ORIGINS`（`http://localhost:5173`・`http://127.0.0.1:5173`）

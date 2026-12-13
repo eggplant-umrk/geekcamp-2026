@@ -5,3 +5,5 @@ GITHUB_TOKEN=
 SUPABASE_URL=
 DATABASE_URL=
 CONNPASS_API_KEY=
+# 画面の置き場所の Origin。手元は http://localhost:5173（カンマで複数可）。値の例はここに書かない。
+ALLOWED_ORIGIN=
