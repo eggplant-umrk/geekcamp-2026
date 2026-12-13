@@ -23,7 +23,7 @@
 | `SUPABASE_URL` | Supabase の URL（ログインの確かめ） |
 | `DATABASE_URL` | DB の接続文字列（Supabase の接続プーラー） |
 | `CONNPASS_API_KEY` | connpass のキー（毎日の取り込み） |
-| `ALLOWED_ORIGIN` | 画面の置き場所の Origin（CORS）。本番は Cloudflare Pages の URL（`https://` から、パスなし）、手元は `http://localhost:5173`。カンマで複数可。秘密ではないが、他と同じく secret で入れる |
+| `ALLOWED_ORIGIN` | 画面の置き場所の Origin（CORS）。本番は Cloudflare Pages の URL の `https://nobishiro-m79.pages.dev`（`https://` から、パスなし）、手元は `http://localhost:5173`。カンマで複数可。秘密ではないが、他と同じく secret で入れる |
 
 日程の注意：12/15（火）23:15〜0:15 は Supabase の保守。その時間は 2-3 の Supabase、3、6 の作業をしない（`docs/plan.md`）。
 
@@ -81,9 +81,9 @@
    2. その画面に出る Callback URL をコピーする（自分で組み立てない）
    3. GitHub：Settings → Developer settings → OAuth Apps → New OAuth App
       - Authorization callback URL に、さっきの Callback URL を貼る
-      - Homepage URL は、本番の URL が決まるまで仮でよい（要確認）
+      - Homepage URL は、本番の URL（`https://nobishiro-m79.pages.dev`。`docs/project-facts.md`）を入れる
    4. GitHub に出る Client ID と、作った Client secret を、Supabase の GitHub の欄に入れる
-   5. Supabase の URL Configuration の Site URL と Redirect URLs に、画面の URL（手元は `http://localhost:5173`、本番は決まってから）を入れる（要確認）
+   5. Supabase の URL Configuration の Site URL と Redirect URLs に、画面の URL（手元は `http://localhost:5173`、本番は `https://nobishiro-m79.pages.dev`）を入れる（要確認）
 5. 12/15 23:15〜0:15 は保守なので、この作業を避ける
 
 ### 2-4. connpass【アカウント】
@@ -127,7 +127,7 @@
 3. 確かめ：`pnpm exec wrangler secret list` に 6 つの名前が出る（値は出ない）
 4. Pages（画面）の環境変数
    - どこで：Cloudflare の Pages のプロジェクト → Settings → Variables and Secrets（画面の名前は（要確認））
-   - `VITE_API_MODE` = `api`
+   - `VITE_API_MODE` = `api`（今は `demo`（発表用の見本）。API をつなぐ段階で `api` に変える）
    - `VITE_API_BASE_URL` = 本番の API の URL（Worker の URL。デプロイしたあとに分かる。秘密の値ではない）
    - `NODE_VERSION` = `24`、build のコマンドなどは `docs/project-facts.md` の表のとおり
    - `VITE_` で始まる値は画面に埋め込まれて公開される。秘密の値は入れない

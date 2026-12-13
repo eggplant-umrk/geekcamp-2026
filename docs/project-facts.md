@@ -9,24 +9,27 @@
 |---|---|
 | 作業フォルダ（梅澤の PC） | `C:\Users\v25025vv\work\geekcamp-2026` |
 | リポジトリ | https://github.com/eggplant-umrk/geekcamp-2026 （非公開。2026/12/4 に確認） |
-| 本番の URL（画面） | 未定 |
+| 本番の URL（画面） | https://nobishiro-m79.pages.dev （Cloudflare Pages。2026/12/13 に決まった） |
 | 本番の URL（API） | 未定 |
 | 技術構成の図 | `docs/architecture/stack.png`（もとは `docs/architecture/stack.html`） |
 
 ## Cloudflare Pages の設定に使う値
 
-まだ Cloudflare のプロジェクトは作っていない（作るのは梅澤）。作るときに、次の値を入れる。
+2026/12/13 に梅澤が Cloudflare Pages のプロジェクトを作った（学校のメールのアカウント）。入っている値は次のとおり（梅澤から聞いた。Cloudflare の画面は見ていない）。
 
 | 設定 | 値 |
 |---|---|
+| 本番の URL | https://nobishiro-m79.pages.dev |
+| 本番の枝（Production branch） | `main` |
 | ルートのフォルダ（Root directory） | リポジトリの一番上（空のまま。`web` にしない。`shared/` を一緒に読むため） |
 | build のコマンド（Build command） | `pnpm --filter web build` |
 | 出力フォルダ（Build output directory） | `web/dist` |
 | Node.js の版 | 24（`package.json` の engines に合わせる。Pages の環境変数 `NODE_VERSION` で指定する） |
+| 環境変数 | `NODE_VERSION=24`、`VITE_API_MODE=demo` |
 
 - 出力フォルダは、2026/12/6 に手元で `pnpm --filter web build` を流して `web/dist` に出ることを確かめた
-- build したものには、見本のデータ（MSW）は入らない。本物の API ができるまで、公開した画面では「診断の結果」と「話せるネタ帳」は取得エラーになる
-- API の置き場所は、環境変数 `VITE_API_BASE_URL` で渡す（秘密の値ではない。今は未定）
+- 今は `VITE_API_MODE=demo`（発表用の見本モード。外へ一切問い合わせず、見本の 2 人で 3 画面を見せる。`web/README.md`）。MSW の見本は build に入らない
+- 本物の API につなぐときは `VITE_API_MODE=api` にし、API の置き場所を環境変数 `VITE_API_BASE_URL` で渡す（秘密の値ではない。本番の API の URL は今は未定）
 
 ## 正式な表記
 
@@ -80,7 +83,7 @@
 | `SUPABASE_URL`（ログインの確かめ） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
 | `DATABASE_URL`（Postgres の接続文字列） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
 | `CONNPASS_API_KEY`（connpass のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
-| `ALLOWED_ORIGIN`（画面の置き場所。CORS） | 手元は `api/.dev.vars`（localhost）、本番は Cloudflare の secret（Cloudflare Pages の URL） | 名前を決めた。値は未作成（Pages の URL が決まってから） |
+| `ALLOWED_ORIGIN`（画面の置き場所。CORS） | 手元は `api/.dev.vars`（localhost）、本番は Cloudflare の secret（Cloudflare Pages の URL） | 名前を決めた。Pages の URL は決まった（このファイルの「本番の URL（画面）」）が、secret の値はまだ入れていない |
 
 - `.env` は `.gitignore` に入っていて、GitHub に上がらない
 - 環境変数の名前は、作るときに決めてここに足す。api/（Workers）の名前は上の 6 つ。`api/.dev.vars` も `.gitignore` に入っている（例は `api/.dev.vars.example`、名前だけ）
