@@ -75,6 +75,11 @@
 | Langfuse のキー | `.env` と、デプロイ先の環境変数 | 未作成 |
 | Sentry の送り先 | `.env` と、デプロイ先の環境変数 | 未作成 |
 | connpass API のキー | `.env` と、デプロイ先の環境変数 | 未作成 |
+| `ANTHROPIC_API_KEY`（Claude のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret（`wrangler secret put`） | 名前を決めた。値は未作成 |
+| `GITHUB_TOKEN`（GitHub のトークン） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
+| `SUPABASE_URL`（ログインの確かめ） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
+| `DATABASE_URL`（Postgres の接続文字列） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
+| `CONNPASS_API_KEY`（connpass のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
 
 - `.env` は `.gitignore` に入っていて、GitHub に上がらない
-- 環境変数の名前は、作るときに決めてここに足す（今は未定）
+- 環境変数の名前は、作るときに決めてここに足す。api/（Workers）の名前は上の 5 つ。`api/.dev.vars` も `.gitignore` に入っている（例は `api/.dev.vars.example`、名前だけ）

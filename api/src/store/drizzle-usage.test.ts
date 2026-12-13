@@ -3,7 +3,7 @@ import { createPraiseWriter, type UsageLimiter } from "../ai/praise";
 import { jstDay } from "../ingest/connpass";
 import { canConsumeAtAll } from "./drizzle-usage";
 
-// 未確認：本物の DB（ai_usage の on conflict do update、events の最大 fetched_at）での動き。
+// 未確認：本物の DB（ai_usage の on conflict do update、ingest_runs）での動き。
 // ここでは DB につながないで書ける所だけ確かめる。
 
 describe("日本時間の日付", () => {

@@ -2,6 +2,10 @@
 .env
 .env.*
 !.env.example
+# wrangler の手元用の秘密の値（api/.dev.vars）。例の .dev.vars.example だけ上げる
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 
 # 依存パッケージ・ビルド結果
 node_modules/

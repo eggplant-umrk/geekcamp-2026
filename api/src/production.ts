@@ -1,0 +1,220 @@
+import type { ErrorResponse } from "@next-commit/shared";
+import { Hono } from "hono";
+import { createAnthropicClient } from "./ai/client";
+import { createPraiseWriter } from "./ai/praise";
+import { createApp } from "./app";
+import { type AccessTokenVerifier, createBearerAuth } from "./auth";
+import { createSupabaseJwtVerifier } from "./auth/supabase-jwt";
+import { createDb, type Db } from "./db/client";
+import { DiagnosisError } from "./diagnosis/errors";
+import { createDiagnosisRunner } from "./diagnosis/runner";
+import type { ActivitySource } from "./diagnosis/sources";
+import {
+  type ConnpassFetcher,
+  createConnpassApiFetcher,
+  DEFAULT_KEYWORDS,
+  type IngestResult,
+  type IngestRunLog,
+  runConnpassIngest,
+} from "./ingest/connpass";
+import { type FetchLike, fetchGithubRepositories } from "./sources/github";
+import { createDrizzleDiagnosisStore, createDrizzleEventStore } from "./store/drizzle";
+import { createDrizzleIngestRunLog, createDrizzleUsageLimiter } from "./store/drizzle-usage";
+import type { EventStore } from "./store/events";
+
+// 本番（Cloudflare Workers）の部品の組み立て。env から本物の部品を作る。
+// ここには見本・偽物・固定の利用者に戻る道を作らない。必要な環境変数が欠けたら、503 を返すか投げる。
+// 環境変数の値は、表示・ログ・エラーの文に入れない（名前だけ）。
+
+/** Workers の env（Cloudflare の secret）。値は秘密なので、名前だけをここに書く。 */
+export interface ProductionEnv {
+  /** Claude のキー（ほめ文を書く）。 */
+  ANTHROPIC_API_KEY?: string;
+  /** GitHub のトークン（公開リポジトリの取得）。 */
+  GITHUB_TOKEN?: string;
+  /** Supabase の URL（ログインの JWT の issuer と JWKS の置き場所。秘密ではないが secret にまとめる）。 */
+  SUPABASE_URL?: string;
+  /** Postgres の接続文字列（Supabase の接続プーラー）。 */
+  DATABASE_URL?: string;
+  /** connpass API のキー（毎日の取り込みだけが使う）。 */
+  CONNPASS_API_KEY?: string;
+}
+
+/** 診断の API（fetch）に要る環境変数の名前。 */
+export const API_ENV_NAMES = [
+  "ANTHROPIC_API_KEY",
+  "GITHUB_TOKEN",
+  "SUPABASE_URL",
+  "DATABASE_URL",
+] as const;
+
+/** 空・空白だけの値も「無い」とみなして、欠けている名前の一覧を返す。値は返さない。 */
+export function missingEnvNames(
+  env: ProductionEnv,
+  names: readonly (keyof ProductionEnv)[],
+): string[] {
+  return names.filter((name) => {
+    const value = env[name];
+    return typeof value !== "string" || value.trim() === "";
+  });
+}
+
+/** テストで差し替える口。本番では何も渡さない。 */
+export interface ProductionOverrides {
+  db?: Db;
+  verifier?: AccessTokenVerifier;
+  /** GitHub への fetch。 */
+  githubFetch?: FetchLike;
+  now?: () => Date;
+}
+
+type AppFetch = ReturnType<typeof createApp>["fetch"];
+
+type AppRequest = ReturnType<typeof createApp>["request"];
+
+/** 本番の入り口の app。fetch が本番で使う口、request はテストで道の名前から呼ぶ口。 */
+export interface ProductionApp {
+  fetch: (request: Parameters<AppFetch>[0]) => ReturnType<AppFetch>;
+  request: (...args: Parameters<AppRequest>) => ReturnType<AppRequest>;
+}
+
+const misconfiguredBody = (names: string[]): ErrorResponse => ({
+  error: {
+    code: "misconfigured",
+    // 値は出さない。足りない環境変数の名前だけ。
+    message: `サーバーの設定が足りない（環境変数: ${names.join(", ")}）`,
+  },
+});
+
+// Supabase の JWKS は、同じ isolate の中で使い回す（毎回取りに行かない）。
+// 鍵は接続を持たない普通のデータなので、リクエストをまたいで持ってよい。DB の接続は持たない。
+const verifiers = new Map<string, AccessTokenVerifier>();
+
+function getVerifier(supabaseUrl: string): AccessTokenVerifier {
+  let verifier = verifiers.get(supabaseUrl);
+  if (!verifier) {
+    verifier = createSupabaseJwtVerifier({ env: { SUPABASE_URL: supabaseUrl }, now: Date.now });
+    verifiers.set(supabaseUrl, verifier);
+  }
+  return verifier;
+}
+
+/** crypto.randomUUID（型が見えないので globalThis から取り出す）。 */
+function randomUuid(): string {
+  const webCrypto = (globalThis as unknown as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (!webCrypto?.randomUUID) throw new Error("crypto.randomUUID が使えない");
+  return webCrypto.randomUUID();
+}
+
+/**
+ * GitHub は本物。Zenn・Qiita は今は取らず、空として扱う。
+ * 理由：記事の本物の取得は plan.md で「余裕があれば」で、診断のときの取得の口がまだ無い。
+ * 見本の記事を本物の利用者に混ぜないため、見本ではなく空にする（記事の根拠が 0 件になるだけ）。
+ */
+function createProductionActivitySource(env: ProductionEnv, fetchFn?: FetchLike): ActivitySource {
+  return {
+    async fetchActivity(githubLogin) {
+      let github: unknown;
+      try {
+        github = await fetchGithubRepositories(githubLogin, { env, fetch: fetchFn });
+      } catch {
+        // 理由の文（トークンを含まない）は返さず、決まった文にする。
+        throw new DiagnosisError(502, "github_unavailable", "GitHub から活動を取れなかった");
+      }
+      return { github, zenn: { articles: [] }, qiita: [] };
+    },
+  };
+}
+
+/**
+ * 本番の app を作る。ログインは Bearer ＋ 本物の Supabase の確かめだけ（X-Debug-User-Id は見ない）。
+ * 必要な環境変数が欠けていたら、見本に戻らずに、全部の道で 503 `misconfigured` を返す。
+ * DB の接続はリクエストごとに作る（Workers は接続を持ち越せないため）ので、この関数もリクエストごとに呼ぶ。
+ */
+export function createProductionApp(
+  env: ProductionEnv,
+  overrides: ProductionOverrides = {},
+): ProductionApp {
+  const missing = missingEnvNames(env, API_ENV_NAMES);
+  if (missing.length > 0) {
+    const broken = new Hono().all("*", (c) => c.json(misconfiguredBody(missing), 503));
+    return {
+      fetch: (request) => broken.fetch(request),
+      request: (...args) => broken.request(...args),
+    };
+  }
+
+  const now = overrides.now ?? (() => new Date());
+  const db = overrides.db ?? createDb(env);
+  const store = createDrizzleDiagnosisStore(db);
+  const runner = createDiagnosisRunner({
+    activity: createProductionActivitySource(env, overrides.githubFetch),
+    events: createDrizzleEventStore(db),
+    praiseWriter: createPraiseWriter({
+      client: createAnthropicClient(env),
+      limiter: createDrizzleUsageLimiter(db, { now }),
+    }),
+    store,
+    now: () => now().toISOString(),
+    newId: () => `diag_${randomUuid()}`,
+  });
+  const verifier = overrides.verifier ?? getVerifier(env.SUPABASE_URL as string);
+  const app = createApp({ store, runner, auth: createBearerAuth(verifier) });
+  return {
+    fetch: (request) => app.fetch(request),
+    request: (...args) => app.request(...args),
+  };
+}
+
+/** scheduled の差し替え口（テスト用）。 */
+export interface ScheduledOverrides {
+  fetcher?: ConnpassFetcher;
+  store?: EventStore;
+  runLog?: IngestRunLog;
+  now?: () => Date;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** setTimeout の型は入っていないので、globalThis から最小の型で取り出す。 */
+const timer = globalThis as unknown as {
+  setTimeout: (callback: () => void, ms: number) => unknown;
+};
+
+/** 取り込みの記録で使う source の名前。 */
+export const CONNPASS_SOURCE = "connpass";
+
+/**
+ * 毎日の connpass の取り込み。本物の取得（CONNPASS_API_KEY）と DB の保存で動かす。
+ * 環境変数が欠けていたら、値を含まない文で投げる（Cron の失敗として見える）。
+ * 12 秒の待ちは、Workers では setTimeout で待つ。
+ */
+export async function runScheduledIngest(
+  env: ProductionEnv,
+  overrides: ScheduledOverrides = {},
+): Promise<IngestResult> {
+  // 差し替えが全部そろっているテストでは、環境変数は要らない。
+  const needsDb = !(overrides.store && overrides.runLog);
+  const needsKey = !overrides.fetcher;
+  const names: (keyof ProductionEnv)[] = [];
+  if (needsKey) names.push("CONNPASS_API_KEY");
+  if (needsDb) names.push("DATABASE_URL");
+  const missing = missingEnvNames(env, names);
+  if (missing.length > 0) {
+    throw new Error(`取り込みに要る環境変数が足りない: ${missing.join(", ")}`);
+  }
+
+  const db = needsDb ? createDb(env) : null;
+  const store = overrides.store ?? (db ? createDrizzleEventStore(db) : null);
+  const runLog = overrides.runLog ?? (db ? createDrizzleIngestRunLog(db, CONNPASS_SOURCE) : null);
+  if (!store || !runLog) throw new Error("取り込みの保存先を作れない");
+  return runConnpassIngest({
+    fetcher:
+      overrides.fetcher ?? createConnpassApiFetcher({ apiKey: env.CONNPASS_API_KEY as string }),
+    store,
+    runLog,
+    now: overrides.now ?? (() => new Date()),
+    sleep:
+      overrides.sleep ?? ((ms) => new Promise<void>((resolve) => timer.setTimeout(resolve, ms))),
+    keywords: DEFAULT_KEYWORDS,
+  });
+}
