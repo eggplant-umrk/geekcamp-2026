@@ -26,3 +26,10 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - `AccessTokenVerifier`：アクセストークン（Supabase Auth の JWT）を確かめる口。通れば `{ userId }`、だめなら `null`。本物（JWKS・署名の確かめ）はまだ無く、偽物の `createFakeAccessTokenVerifier` だけ（テストと手元用）
 - `createBearerAuth`：`Authorization: Bearer <token>` だけを見る。無い・形が違う・確かめに落ちたら 401（`code: unauthorized`）。`X-Debug-User-Id` は見ない
 - 本物の確かめができるまで、本番の入り口（`src/index.ts`）にはつながない
+
+## GitHub の本物の取得（`src/sources/github.ts`）
+
+- `fetchGithubRepositories(login, { env, fetch })`：GitHub GraphQL を呼び、`githubResponseToEvidences` がそのまま受け付ける返事を返す。`fetch` は引数で差し替えられる（既定は `globalThis.fetch`）
+- トークンは `env.GITHUB_TOKEN` から読む（値は書かない・ログやエラーに出さない）。無ければエラー
+- commit は本人のものだけ数える（Q14）。先に `user(login)` の node id を引き（1 回目）、`history(author: { id })` に付けて取る（2 回目）
+- `errors` を含む返事・HTTP が 200 でない返事はエラー。`ActivitySource` の github の部分に使う形で、入口（`index.ts`）にはまだつないでいない
