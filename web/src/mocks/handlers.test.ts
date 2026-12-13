@@ -15,7 +15,7 @@ import questions from "./questions.json" with { type: "json" };
 // VITE_API_MODE=mock のとき web が使う取得の関数を、MSW の見本に向けて動かす（ネットは使わない）。
 
 const server = setupServer(...handlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
