@@ -6,8 +6,8 @@ import {
   HealthResponseSchema,
   NotebookSchema,
   QuestionListSchema,
-  SavePraiseRequestSchema,
   SavedPraiseSchema,
+  SavePraiseRequestSchema,
 } from "@next-commit/shared";
 
 // 道の定義。入出力の形は shared/ の Zod だけを使う。
