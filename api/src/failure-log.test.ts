@@ -10,8 +10,8 @@ import { createBearerAuth, createDebugAuth } from "./auth";
 import { createDiagnosisRunner } from "./diagnosis/runner";
 import { createFixtureEventSource, FIXTURE_LOGINS } from "./diagnosis/sources";
 import { FAILURE_REASON_PATTERN, failureLine } from "./failure-log";
-import { createProductionActivitySource, createProductionApp } from "./production";
 import sophomoreFixture from "./fixtures/github-sophomore.json";
+import { createProductionActivitySource, createProductionApp } from "./production";
 import type { FetchLike } from "./sources/github";
 import { createMemoryStore } from "./store";
 

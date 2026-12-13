@@ -112,7 +112,10 @@ function randomUuid(): string {
  * 理由：記事の本物の取得は plan.md で「余裕があれば」で、診断のときの取得の口がまだ無い。
  * 見本の記事を本物の利用者に混ぜないため、見本ではなく空にする（記事の根拠が 0 件になるだけ）。
  */
-export function createProductionActivitySource(env: ProductionEnv, fetchFn?: FetchLike): ActivitySource {
+export function createProductionActivitySource(
+  env: ProductionEnv,
+  fetchFn?: FetchLike,
+): ActivitySource {
   return {
     async fetchActivity(githubLogin) {
       let github: unknown;
