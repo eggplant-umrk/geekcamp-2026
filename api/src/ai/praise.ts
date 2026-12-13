@@ -162,7 +162,7 @@ export function createPraiseWriter(options: {
         return { problems: ["ツールを使って答えていない"] };
       }
       return { raw: block.input };
-    } catch (error) {
+    } catch {
       // 中の理由（error の文）は、ここで捨てる。利用者には返さない（ログは別の作業で足す）。
       return { problems: ["Claude の呼び出しに失敗した"] };
     }

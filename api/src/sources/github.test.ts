@@ -77,7 +77,8 @@ describe("fetchGithubRepositories", () => {
       return {
         ok: true,
         status: 200,
-        json: async () => (signals.length === 1 ? { data: { user: { id: FAKE_USER_ID } } } : githubReal),
+        json: async () =>
+          signals.length === 1 ? { data: { user: { id: FAKE_USER_ID } } } : githubReal,
       };
     };
     await fetchGithubRepositories("x", { env: { GITHUB_TOKEN: FAKE_TOKEN }, fetch: fetchFn });

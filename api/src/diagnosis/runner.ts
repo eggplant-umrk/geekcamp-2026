@@ -17,7 +17,8 @@ export const RATE_LIMITED_MESSAGE = "今日の診断はここまでです。明�
 /** AI の呼び出しに失敗したときの文。中の理由は入れない。 */
 export const AI_FAILED_MESSAGE = "AI の呼び出しに失敗しました。少し待ってから試してください。";
 /** AI の出力が決まりに合わなかったときの文。内部の形は入れない。 */
-export const AI_INVALID_MESSAGE = "AI の答えを診断にできませんでした。少し待ってから試してください。";
+export const AI_INVALID_MESSAGE =
+  "AI の答えを診断にできませんでした。少し待ってから試してください。";
 
 export interface DiagnosisRunnerDeps {
   activity: ActivitySource;
