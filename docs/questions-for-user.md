@@ -200,3 +200,10 @@ shadcn/ui の今の CLI（4.24.1）で button と card を入れると、一覧�
   - 今の CLI が作る `src/lib/utils.ts` は `export { cn } from "cn"` の 1 行で、部品も `import { cn } from "cn"` と書く。前のように `utils.ts` に関数を書く形ではなくなっている
 - 答えの続き（2026/12/6、梅澤）：`cn` は shadcn 公式のパッケージと分かったので、入れる。`shadcn` も devDependencies に入れる
 - 続きでしたこと：`cn` と `shadcn` を入れ、`"cn"` の別名を外した。`index.css` の `@import "shadcn/tailwind.css";` を戻した。`pnpm dlx shadcn@latest migrate cn` を流し、使わなくなった `clsx` と `tailwind-merge` を外した。今は、CLI が作るものをそのまま使う形になっている
+
+### Q23. 画面から呼ぶ関数を、だれが足すか（2026/12/13、A10 の「決めてほしいこと」3）
+
+- A（おすすめ）：web 側の `client.ts` に、質問を取る・診断を作る・ネタ帳に保存するの 3 つを足す（画面にはつながない）
+- B：api 側で足す
+- 答え（2026/12/13、梅澤）：A
+- したこと：`web/src/api/client.ts` に `fetchQuestions`・`createDiagnosis`・`savePraise` を足した。mock（MSW の 3 本）・api（`setAccessTokenProvider` でトークンを渡す）・demo（`backend.ts` の口）で動く。テストを足した。使い方は `docs/api.md`

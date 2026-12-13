@@ -1,4 +1,9 @@
-import { DiagnosisSchema, NotebookSchema, QuestionListSchema } from "@next-commit/shared";
+import {
+  DiagnosisSchema,
+  NotebookSchema,
+  QuestionListSchema,
+  SavedPraiseSchema,
+} from "@next-commit/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseApiMode } from "../api/mode";
 import {
@@ -109,6 +114,26 @@ describe("URL の読み方", () => {
     expect(parseApiMode("demo")).toBe("demo");
     expect(parseApiMode("api")).toBe("api");
     expect(parseApiMode(undefined)).toBe("mock");
+  });
+});
+
+describe("demo のとき fetch を呼ばない（client.ts の 3 つの関数）", () => {
+  it("fetchQuestions・createDiagnosis・savePraise が見本を返し、fetch は呼ばれない", async () => {
+    const fetchSpy = vi.fn(() => {
+      throw new Error("demo で fetch が呼ばれた");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    vi.stubEnv("VITE_API_MODE", "demo");
+    vi.resetModules();
+    const client = await import("../api/client");
+
+    expect(QuestionListSchema.safeParse(await client.fetchQuestions()).success).toBe(true);
+    const diagnosis = await client.createDiagnosis({ githubLogin: "x", interests: [] });
+    expect(DiagnosisSchema.safeParse(diagnosis).success).toBe(true);
+    const saved = await client.savePraise({ diagnosisId: diagnosis.id, praiseIndex: 0 });
+    expect(SavedPraiseSchema.safeParse(saved).success).toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 });
 

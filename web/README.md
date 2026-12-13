@@ -80,13 +80,17 @@ pnpm dlx shadcn@latest add <部品>
   Windows の PowerShell では `$env:VITE_API_MODE="demo"; pnpm --filter web build`。`web/.env.local` に `VITE_API_MODE=demo` と書いてもよい（`.env.local` は commit しない）
 - 2 人の切り替えは URL で行う。`?demo=freshman`（1 年生。何も付けないときもこちら）、`?demo=sophomore`（2 年生）。例：`http://localhost:5173/?demo=sophomore#/diagnosis`。画面の切り替えは今までどおり `#/` の後ろ
 - `&step=1` を付けると「1 回目の診断だけ済んだ、ネタ帳が空の状態」から、付けない（`step=2`）と「2 回目まで済んで、ほめ言葉を 2 つ保存した状態」から始まる。1 回目は `diff` が `null`、2 回目は前回との差分（レベル 1 → 2、増えた根拠）が出る
-- 見本の流れ：1 回目の診断 → 2 回目の診断（差分が出る）→ ネタ帳に保存 → 一覧。この流れを動かす関数（`createDemoBackend` の `runDiagnosis`・`savePraise`）は `src/demo/backend.ts` にある。今の画面にはまだボタンが無いので、画面からは URL の `step` で見る。ボタンをつなぐときは、`src/api/` に取得の関数を足す
+- 見本の流れ：1 回目の診断 → 2 回目の診断（差分が出る）→ ネタ帳に保存 → 一覧。この流れを動かす関数（`createDemoBackend` の `runDiagnosis`・`savePraise`）は `src/demo/backend.ts` にある。今の画面にはまだボタンが無いので、画面からは URL の `step` で見る。ボタンをつなぐときは、`src/api/client.ts` の `createDiagnosis`・`savePraise` を使う
 - 見本は `src/demo/*.json`。読み込むときに shared の Zod で確かめる（`pnpm test` でも確かめる）。2 人の `githubLogin` は `api/src/fixtures/` の見本と同じ
-- 質問の一覧（`GET /api/questions` と同じ形）も返せる（`fetchQuestions`）。`POST /api/notebook` は api/ にまだ無いので、保存は `savePraise` だけ
+- 質問の一覧（`GET /api/questions` と同じ形）も返せる（`fetchQuestions`）。保存は `savePraise`
 
 ### なぜ MSW でなく、取得の関数の中で返すのか
 
 MSW は service worker を登録して初めて動く。build したものでは動かさない決まり（`public/mockServiceWorker.js` は開発用）で、登録に失敗したり、古い worker が残っていたりすると、発表の場で見本が出ない恐れがある。取得の関数（`src/api/client.ts`）の中で直接見本を返せば、worker も fetch も要らず、通信が無い場所でも同じに動く。デメリットは、見本の JSON が build に入ること（小さいので気にしない）。
+
+## 画面から呼ぶ関数（`src/api/client.ts`）
+
+`fetchLatestDiagnosis`・`fetchNotebook`・`fetchQuestions`・`createDiagnosis(request)`・`savePraise(request)` の 5 つ。mock・api・demo のどれでも同じ名前・同じ戻り値で動く。エラーは `ApiError`（`message` が画面に出せる日本語）。api のログインのトークンは、`setAccessTokenProvider` で関数を渡す。くわしくは `docs/api.md`。
 
 ## 確かめるコマンド（リポジトリの一番上で）
 
