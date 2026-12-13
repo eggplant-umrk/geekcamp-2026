@@ -13,7 +13,13 @@ export type DiagnosisErrorCode =
  * app.ts の onError が、code の状態と shared/ の決まった文で返す（ここに理由の文は持たない）。
  */
 export class DiagnosisError extends Error {
-  constructor(readonly code: DiagnosisErrorCode) {
+  /**
+   * @param reason ログに残す「理由の種類」（failure-log.ts の決まった文字列だけ。エラーの文は入れない）
+   */
+  constructor(
+    readonly code: DiagnosisErrorCode,
+    readonly reason?: string,
+  ) {
     super(code);
     this.name = "DiagnosisError";
   }

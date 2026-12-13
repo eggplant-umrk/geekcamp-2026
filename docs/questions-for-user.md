@@ -38,6 +38,13 @@
 - 答え（2026/12/13、梅澤）：A。Console のワークスペース nobishiro の月の支出上限は $30（2026/12/12 に設定済み）
 - したこと：`docs/numbers.md` に書いた
 
+### Q21. 失敗の理由をログに残すか（2026/12/13、A10 の報告）
+
+- A（おすすめ）：キー・トークン・利用者の文を伏せたうえで、理由の種類だけをログに足す
+- B：今のまま（要求の ID・道・時間・結果だけ）
+- 答え（2026/12/13、梅澤）：A
+- したこと：失敗のときだけ、要求の行とは別に 1 行（`type: "failure"`・同じ `requestId`・`area`・`reason`）を同じ出力先に出す。`reason` は決まった短い文字列だけ（`claude_http_<状態コード>`・`claude_timeout`・`claude_invalid_output`・`github_http_<状態コード>`・`github_timeout`・`github_graphql_errors`・`jwks_fetch_failed`・`env_missing:<名前>` など。`api/src/failure-log.ts`）。形に合わないものは `unknown`。エラーの文・SDK の本文・キー・トークン・利用者の答えは出さない。利用者に返す文は変えていない。一覧は `api/README.md`
+
 ### Q22. Claude を呼ぶ前に終わる診断の回数の上限（2026/12/13、A10 の報告）
 
 - A（おすすめ）：1 人 1 時間あたりの診断の要求の回数に上限を付ける（表を 1 つ足す）。共有の GITHUB_TOKEN を守るため
@@ -207,3 +214,10 @@ shadcn/ui の今の CLI（4.24.1）で button と card を入れると、一覧�
   - 今の CLI が作る `src/lib/utils.ts` は `export { cn } from "cn"` の 1 行で、部品も `import { cn } from "cn"` と書く。前のように `utils.ts` に関数を書く形ではなくなっている
 - 答えの続き（2026/12/6、梅澤）：`cn` は shadcn 公式のパッケージと分かったので、入れる。`shadcn` も devDependencies に入れる
 - 続きでしたこと：`cn` と `shadcn` を入れ、`"cn"` の別名を外した。`index.css` の `@import "shadcn/tailwind.css";` を戻した。`pnpm dlx shadcn@latest migrate cn` を流し、使わなくなった `clsx` と `tailwind-merge` を外した。今は、CLI が作るものをそのまま使う形になっている
+
+### Q23. 画面から呼ぶ関数を、だれが足すか（2026/12/13、A10 の「決めてほしいこと」3）
+
+- A（おすすめ）：web 側の `client.ts` に、質問を取る・診断を作る・ネタ帳に保存するの 3 つを足す（画面にはつながない）
+- B：api 側で足す
+- 答え（2026/12/13、梅澤）：A
+- したこと：`web/src/api/client.ts` に `fetchQuestions`・`createDiagnosis`・`savePraise` を足した。mock（MSW の 3 本）・api（`setAccessTokenProvider` でトークンを渡す）・demo（`backend.ts` の口）で動く。テストを足した。使い方は `docs/api.md`
