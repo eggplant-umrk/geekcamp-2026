@@ -205,6 +205,7 @@ export function createSupabaseJwtVerifier(
       aud === EXPECTED_AUDIENCE || (Array.isArray(aud) && aud.includes(EXPECTED_AUDIENCE));
     if (!audOk) return null;
     if (typeof sub !== "string" || !UUID_PATTERN.test(sub)) return null;
+    // login は claims から取らない（user_metadata は本人が書き換えられる）。userId（sub）だけ返す。
     return { userId: sub };
   }
 

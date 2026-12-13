@@ -6,9 +6,14 @@ export interface RequestLike {
   headers: { get(name: string): string | null };
 }
 
-/** リクエストから、いまの利用者の ID を返す口。 */
+/** ログインした利用者。GitHub の login はトークンから取らない（auth/github-login.ts で引く）。 */
+export interface AuthUser {
+  userId: string;
+}
+
+/** リクエストから、いまの利用者を返す口。 */
 export interface AuthPort {
-  getUserId(request: RequestLike): string | Promise<string>;
+  getUser(request: RequestLike): AuthUser | Promise<AuthUser>;
 }
 
 /** デバッグ用のヘッダーの名前。 */
@@ -20,9 +25,9 @@ export const DEBUG_USER_HEADER = "X-Debug-User-Id";
  */
 export function createDebugAuth(defaultUserId: string): AuthPort {
   return {
-    getUserId(request) {
+    getUser(request) {
       const header = request.headers.get(DEBUG_USER_HEADER)?.trim();
-      return header ? header : defaultUserId;
+      return { userId: header ? header : defaultUserId };
     },
   };
 }
@@ -33,8 +38,8 @@ export function createDebugAuth(defaultUserId: string): AuthPort {
  */
 export function createFixedUserAuth(defaultUserId: string): AuthPort {
   return {
-    getUserId() {
-      return defaultUserId;
+    getUser() {
+      return { userId: defaultUserId };
     },
   };
 }
@@ -72,20 +77,20 @@ export function createFakeAccessTokenVerifier(tokens: Record<string, string>): A
 }
 
 /**
- * `Authorization: Bearer <token>` を読み、確かめに通れば userId を返す。
+ * `Authorization: Bearer <token>` を読み、確かめに通れば userIdを返す。
  * ヘッダーが無い・形が違う・確かめに落ちたら UnauthorizedError を投げる。
  * X-Debug-User-Id は見ない。
  */
 export function createBearerAuth(verifier: AccessTokenVerifier): AuthPort {
   return {
-    async getUserId(request) {
+    async getUser(request) {
       const header = request.headers.get("Authorization");
       const match = header ? /^Bearer +(\S+)$/i.exec(header.trim()) : null;
       const token = match?.[1];
       if (!token) throw new UnauthorizedError();
       const verified = await verifier.verify(token);
       if (!verified) throw new UnauthorizedError();
-      return verified.userId;
+      return { userId: verified.userId };
     },
   };
 }

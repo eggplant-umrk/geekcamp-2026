@@ -81,6 +81,16 @@ describe("createSupabaseJwtVerifier", () => {
     expect(await verifier.verify(await makeToken())).toEqual({ userId: USER_ID });
   });
 
+  it("user_metadata・app_metadata に login があっても、userId だけを返す（本人が書き換えられる欄は使わない）", async () => {
+    const token = await makeToken({
+      payload: {
+        user_metadata: { user_name: "octocat", preferred_username: "other" },
+        app_metadata: { user_name: "octocat" },
+      },
+    });
+    expect(await verifier.verify(token)).toEqual({ userId: USER_ID });
+  });
+
   it("署名を 1 文字変えると null", async () => {
     const token = await makeToken();
     const [h, p, s] = token.split(".") as [string, string, string];

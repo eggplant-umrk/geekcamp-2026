@@ -98,7 +98,9 @@ export type PraiseInput = {
 
 export type PraiseResult =
   | { ok: true; output: AiOutput; attempts: number }
-  | { ok: false; reason: string; attempts: number };
+  | { ok: false; limited?: false; reason: string; attempts: number }
+  // 1 日の回数の上限に当たった。理由の文ではなく、はっきり分かる結果にする（診断は 429 にする）。
+  | { ok: false; limited: true; attempts: number };
 
 export type PraiseWriter = {
   writePraise(input: PraiseInput): Promise<PraiseResult>;
@@ -167,7 +169,7 @@ export function createPraiseWriter(options: {
       // 1 回目と、作り直しの 1 回だけ。
       for (let attempt = 1; attempt <= 2; attempt++) {
         if (!(await options.limiter.tryConsume(input.userId))) {
-          return { ok: false, reason: "1 日の回数の上限に達した", attempts: attempt - 1 };
+          return { ok: false, limited: true, attempts: attempt - 1 };
         }
         const result = await callOnce(input, problems);
         if ("raw" in result) {

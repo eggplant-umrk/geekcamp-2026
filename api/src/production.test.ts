@@ -1,6 +1,8 @@
 import { DiagnosisSchema } from "@next-commit/shared";
 import { describe, expect, it } from "vitest";
 import activityExample from "../../shared/examples/some-activity.json";
+import { createFakeAccessTokenVerifier } from "./auth";
+import { createFakeGithubLoginResolver } from "./auth/github-login";
 import type { Db } from "./db/client";
 import connpassFixture from "./fixtures/connpass-events.json";
 import worker from "./index";
@@ -94,6 +96,39 @@ describe("本番の入り口のログイン", () => {
   it("ログインが要らない道（問いの一覧）は DB に触れずに返る", async () => {
     const res = await app.request("/api/questions");
     expect(res.status).toBe(200);
+  });
+});
+
+describe("本番の入り口で診断できるのは本人の login だけ", () => {
+  const verifier = createFakeAccessTokenVerifier({
+    "token-a": sample.userId,
+    "token-b": "44444444-4444-4444-8444-444444444444",
+  });
+  const app = createProductionApp(fullEnv, {
+    db: untouchableDb,
+    verifier,
+    githubLoginResolver: createFakeGithubLoginResolver({
+      [sample.userId]: "octocat",
+      "44444444-4444-4444-8444-444444444444": null,
+    }),
+  });
+  const post = (token: string, githubLogin: string) =>
+    app.request("/api/diagnoses", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ githubLogin, interests: [] }),
+    });
+
+  it("他人の login は 403 forbidden_login（DB には触れない）", async () => {
+    const res = await post("token-a", "someone-else");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: { code: "forbidden_login" } });
+  });
+
+  it("本人の login を引けない利用者（null）は 403 forbidden_login", async () => {
+    const res = await post("token-b", "octocat");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ error: { code: "forbidden_login" } });
   });
 });
 

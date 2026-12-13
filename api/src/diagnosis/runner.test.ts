@@ -11,6 +11,7 @@ import {
 } from "../ai/praise";
 import { createApp } from "../app";
 import { createDebugAuth } from "../auth";
+import { createFakeGithubLoginResolver } from "../auth/github-login";
 import { githubResponseToEvidences } from "../evidence/github";
 import sophomoreFixture from "../fixtures/github-sophomore.json";
 import { createMemoryStore } from "../store";
@@ -145,6 +146,45 @@ describe("POST /api/diagnoses", () => {
     expect(await res.json()).toMatchObject({ error: { code: "ai_failed" } });
   });
 
+  it("書き手が上限（limited: true）を返すと 429 rate_limited で、画面に出せる日本語の文", async () => {
+    const limited: PraiseWriter = {
+      async writePraise() {
+        return { ok: false, limited: true, attempts: 0 };
+      },
+    };
+    const app = makeApp(limited);
+    const res = await post(app, FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({
+      error: {
+        code: "rate_limited",
+        message: "今日の診断はここまでです。明日また試してください。",
+      },
+    });
+    expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
+  });
+
+  it("上限 0 の本物の書き手でも 429 rate_limited（Claude には届かない）", async () => {
+    const writer = createPraiseWriter({
+      client: new Anthropic({ apiKey: "test-key", maxRetries: 0 }),
+      limiter: createMemoryUsageLimiter({ now: () => new Date(NOW), limitPerDay: 0 }),
+    });
+    const res = await post(makeApp(writer), FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: { code: "rate_limited" } });
+  });
+
+  it("上限まで使った limiter なら、次の診断は 429", async () => {
+    const writer = createPraiseWriter({
+      client: new Anthropic({ apiKey: "test-key", maxRetries: 0 }),
+      limiter: createMemoryUsageLimiter({ now: () => new Date(NOW), limitPerDay: 1 }),
+    });
+    claudeReplies = [];
+    // 1 回目は返事が無く（500）、回数だけ 1 つ使う。作り直しは上限で 429。
+    const res = await post(makeApp(writer), FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(429);
+  });
+
   it("書き手がない根拠 ID を返すと 502 ai_invalid で、保存されない", async () => {
     const lying: PraiseWriter = {
       async writePraise() {
@@ -211,5 +251,50 @@ describe("POST /api/diagnoses", () => {
     const res = await app.request("/api/diagnoses/latest");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(created);
+  });
+});
+
+describe("POST /api/diagnoses の本人の login", () => {
+  function makeLoginApp(logins?: Record<string, string | null>) {
+    const store = createMemoryStore();
+    const runner = createDiagnosisRunner({
+      activity: createFixtureActivitySource(),
+      events: createFixtureEventSource({ fetchedAt: NOW }),
+      praiseWriter: createFixturePraiseWriter(),
+      store,
+      now: () => NOW,
+      newId: () => "diag_login_1",
+    });
+    return createApp({
+      store,
+      runner,
+      auth: createDebugAuth(USER_ID),
+      githubLoginResolver: logins ? createFakeGithubLoginResolver(logins) : undefined,
+    });
+  }
+
+  it("本人の login なら 201（大文字小文字・前後の空白は区別しない）", async () => {
+    const app = makeLoginApp({ [USER_ID]: ` ${FIXTURE_LOGINS.sophomore.toUpperCase()} ` });
+    expect((await post(app, FIXTURE_LOGINS.sophomore)).status).toBe(201);
+  });
+
+  it("他人の login なら 403 forbidden_login で、保存しない", async () => {
+    const app = makeLoginApp({ [USER_ID]: FIXTURE_LOGINS.freshman });
+    const res = await post(app, FIXTURE_LOGINS.sophomore);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: { code: "forbidden_login", message: "自分の GitHub アカウントだけ診断できます。" },
+    });
+    expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
+  });
+
+  it("本人の login を引けない（null・知らない利用者）なら 403、resolver が無い口は今までどおり 201", async () => {
+    const login = FIXTURE_LOGINS.sophomore;
+    const unresolved = await post(makeLoginApp({ [USER_ID]: null }), login);
+    expect(unresolved.status).toBe(403);
+    const unknownUser = await post(makeLoginApp({}), login);
+    expect(unknownUser.status).toBe(403);
+    const noResolver = await post(makeLoginApp(), login);
+    expect(noResolver.status).toBe(201);
   });
 });

@@ -11,6 +11,9 @@ import type { DiagnosisStore } from "../store";
 import { DiagnosisError } from "./errors";
 import type { ActivitySource, EventSource } from "./sources";
 
+/** 回数の上限に当たったときの文。画面にそのまま出せる。 */
+export const RATE_LIMITED_MESSAGE = "今日の診断はここまでです。明日また試してください。";
+
 export interface DiagnosisRunnerDeps {
   activity: ActivitySource;
   events: EventSource;
@@ -78,6 +81,9 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         eventCandidates,
       });
       if (!praise.ok) {
+        if (praise.limited) {
+          throw new DiagnosisError(429, "rate_limited", RATE_LIMITED_MESSAGE);
+        }
         throw new DiagnosisError(502, "ai_failed", `ほめ文を作れなかった: ${praise.reason}`);
       }
 

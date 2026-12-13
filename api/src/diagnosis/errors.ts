@@ -5,7 +5,7 @@
 export class DiagnosisError extends Error {
   constructor(
     /** 返す HTTP の状態。 */
-    readonly status: 422 | 502,
+    readonly status: 422 | 429 | 502,
     /** 機械が読む短い名前。 */
     readonly code: string,
     message: string,

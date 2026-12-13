@@ -75,3 +75,13 @@ describe("本番の入り口", () => {
     expect(DiagnosisSchema.parse(await res.json()).userId).toBe(sample.userId);
   });
 });
+
+describe("createBearerAuth の getUser", () => {
+  it("userId だけを返す（login はトークンから取らない）", async () => {
+    const auth = createBearerAuth(createFakeAccessTokenVerifier({ a: sample.userId }));
+    const req = {
+      headers: { get: (n: string) => (n === "Authorization" ? "Bearer a" : null) },
+    };
+    expect(await auth.getUser(req)).toEqual({ userId: sample.userId });
+  });
+});

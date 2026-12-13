@@ -172,7 +172,7 @@ describe("writePraise", () => {
     });
     replies = [json(toolUseResponse(goodBody))];
     const result = await makeWriter(limiter).writePraise(input);
-    expect(result).toMatchObject({ ok: false, attempts: 0 });
+    expect(result).toMatchObject({ ok: false, limited: true, attempts: 0 });
     expect(requests).toHaveLength(0);
   });
 
@@ -183,7 +183,7 @@ describe("writePraise", () => {
     });
     replies = [json(toolUseResponse(badEvidenceBody)), json(toolUseResponse(goodBody))];
     const result = await makeWriter(limiter).writePraise(input);
-    expect(result).toMatchObject({ ok: false, attempts: 1 });
+    expect(result).toMatchObject({ ok: false, limited: true, attempts: 1 });
     expect(requests).toHaveLength(1);
   });
 });

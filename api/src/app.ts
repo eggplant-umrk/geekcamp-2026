@@ -2,6 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { DiagnosisSchema, type ErrorResponse } from "@next-commit/shared";
 import { HTTPException } from "hono/http-exception";
 import { type AuthPort, UnauthorizedError } from "./auth";
+import type { GithubLoginResolver } from "./auth/github-login";
 import { DiagnosisError } from "./diagnosis/errors";
 import { checkAnswers } from "./questions/answers";
 import { QUESTIONS } from "./questions/questions";
@@ -22,6 +23,11 @@ export interface AppDeps {
   /** 診断を作る処理。渡さないと POST /api/diagnoses は 503 を返す。 */
   runner?: DiagnosisRunner;
   auth: AuthPort;
+  /**
+   * 本人の GitHub の login を引く口。渡すと、診断できるのは本人の login だけになり、
+   * 引けない（null）ときも 403。本番は必ず渡す。見本・手元は渡さない（確かめない）。
+   */
+  githubLoginResolver?: GithubLoginResolver;
   /** 保存したほめ言葉の ID を作る（sp_ で始まる）。省略すると、時刻と乱数から作る。 */
   newSavedPraiseId?: () => string;
   /** 今の日時（ISO 8601、時差つき）。省略すると今の時刻。 */
@@ -31,6 +37,8 @@ export interface AppDeps {
 const defaultSavedPraiseId = () =>
   `sp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 
+const FORBIDDEN_LOGIN_MESSAGE = "自分の GitHub アカウントだけ診断できます。";
+
 const errorBody = (code: string, message: string): ErrorResponse => ({
   error: { code, message },
 });
@@ -39,6 +47,7 @@ export function createApp({
   store,
   runner,
   auth,
+  githubLoginResolver,
   newSavedPraiseId = defaultSavedPraiseId,
   now = () => new Date().toISOString(),
 }: AppDeps) {
@@ -52,17 +61,17 @@ export function createApp({
   })
     .openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200))
     .openapi(latestDiagnosisRoute, async (c) => {
-      const userId = await auth.getUserId(c.req.raw);
+      const { userId } = await auth.getUser(c.req.raw);
       const latest = await store.getLatest(userId);
       if (!latest) return c.json(errorBody("not_found", "診断がまだ無い"), 404);
       return c.json(latest, 200);
     })
     .openapi(notebookRoute, async (c) => {
-      const userId = await auth.getUserId(c.req.raw);
+      const { userId } = await auth.getUser(c.req.raw);
       return c.json(await store.getNotebook(userId), 200);
     })
     .openapi(savePraiseRoute, async (c) => {
-      const userId = await auth.getUserId(c.req.raw);
+      const { userId } = await auth.getUser(c.req.raw);
       const { diagnosisId, praiseIndex } = c.req.valid("json");
       // 他人の診断は、無い診断と同じ 404（あることも教えない）。
       const diagnosis = await store.getById(userId, diagnosisId);
@@ -80,8 +89,19 @@ export function createApp({
       if (!runner) {
         return c.json(errorBody("not_implemented", "診断を作る処理がまだ無い"), 503);
       }
-      const userId = await auth.getUserId(c.req.raw);
+      const { userId } = await auth.getUser(c.req.raw);
       const request = c.req.valid("json");
+      // 診断できる GitHub の login は、ログインした本人のものだけ（大文字小文字・前後の空白は区別しない）。
+      // 本人の login は、トークンではなく resolver（本番は DB の auth.identities）から引く。引けなければ 403。
+      if (githubLoginResolver) {
+        const ownLogin = await githubLoginResolver.resolve(userId);
+        const same =
+          ownLogin !== null &&
+          ownLogin.trim().toLowerCase() === request.githubLogin.trim().toLowerCase();
+        if (!same) {
+          return c.json(errorBody("forbidden_login", FORBIDDEN_LOGIN_MESSAGE), 403);
+        }
+      }
       // 知らない問い・重なった答え・選択肢に無い答えは 400。
       const problems = checkAnswers(request.answers ?? [], QUESTIONS);
       if (problems.length > 0) {

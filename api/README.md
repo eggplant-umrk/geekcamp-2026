@@ -35,6 +35,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - `AccessTokenVerifier`：アクセストークン（Supabase Auth の JWT）を確かめる口。通れば `{ userId }`、だめなら `null`。本物（JWKS・署名の確かめ）はまだ無く、偽物の `createFakeAccessTokenVerifier` だけ（テストと手元用）
 - `createBearerAuth`：`Authorization: Bearer <token>` だけを見る。無い・形が違う・確かめに落ちたら 401（`code: unauthorized`）。`X-Debug-User-Id` は見ない
 - 本番の入り口は `createBearerAuth` ＋ 本物の Supabase の確かめだけ。`X-Debug-User-Id` は見ない
+- 診断できる GitHub の login は、ログインした本人のものだけ。本人の login は `src/auth/github-login.ts` の `GithubLoginResolver` で引く。トークンの claims（`user_metadata` は本人が `updateUser` で書き換えられる）からは取らない。本番は DB の `auth.identities`（`provider = 'github'` の `identity_data->>'user_name'`）から引き、入力と違うか引けなければ 403 `forbidden_login`。**要確認（本物の Supabase で）**：`updateUser` で `user_metadata.user_name` を変えても、この値が変わらないこと。見本・手元は resolver なしで、確かめない
 
 ## Claude の書き手（`src/ai/`）
 
