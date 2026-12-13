@@ -213,7 +213,7 @@ pnpm exec wrangler dev
 | 502 `ai_invalid` | 書き手の確かめを抜けた答えが、最後の確かめ（`DiagnosisSchema`）で落ちた。ふつうは起きない | コードの不具合の見込み。返事の理由の文を控えて、作業のセッションに渡す |
 | 422 `no_evidence` | 活動の根拠が 0 件 | 公開のリポジトリが無い login ではないか |
 | 429 `rate_limited` | 1 日 10 回に達した（Claude は呼ばれない）。message は「今日の診断はここまでです。明日また試してください。」 | 翌日（日本時間）に戻る |
-| 403 `forbidden_login` | 入れた GitHub の login が、ログインした本人の login と違う。または、トークンに GitHub の login（`user_metadata.user_name`）が入っていない | 自分の GitHub アカウントの login を入れる。GitHub でログインしているか（Supabase の GitHub ログイン） |
+| 403 `forbidden_login` | 入れた GitHub の login が、ログインした本人の login と違う。または、本人の GitHub の login を DB（`auth.identities`）から引けなかった（GitHub でログインしていない、など） | 自分の GitHub アカウントの login を入れる。GitHub でログインしているか（Supabase の GitHub ログイン） |
 | 手順 3 の途中で DB のエラー | `DATABASE_URL` が直接の接続になっている、または表が無い | プーラーの文字列か。3 の表の確かめ |
 
 ## 秘密の値が写ってしまったら
