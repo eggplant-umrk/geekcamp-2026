@@ -9,6 +9,7 @@ import {
   getSubtle,
   type JsonWebKeyLike,
   JWKS_CACHE_TTL_MS,
+  JWKS_MAX_STALE_MS,
 } from "./supabase-jwt";
 
 const SUPABASE_URL = "https://example.supabase.co";
@@ -155,6 +156,28 @@ describe("createSupabaseJwtVerifier", () => {
     nowMs += JWKS_CACHE_TTL_MS + 1;
     expect(await fetching.verify(token)).toEqual({ userId: USER_ID });
     expect(calls).toBe(2);
+  });
+
+  it("取得に失敗し続けると、古い鍵は上限の時間まで使い、過ぎたら null", async () => {
+    let nowMs = NOW_MS;
+    let failing = false;
+    const flaky = createSupabaseJwtVerifier({
+      env: { SUPABASE_URL },
+      now: () => nowMs,
+      fetchJwks: async () => {
+        if (failing) throw new Error("network");
+        return jwks;
+      },
+    });
+    const token = await makeToken({ payload: { exp: NOW_S + 3 * 3600 } });
+    expect(await flaky.verify(token)).toEqual({ userId: USER_ID });
+    failing = true;
+    nowMs += JWKS_CACHE_TTL_MS + 1;
+    // 上限の内側：古い鍵でまだ通る
+    expect(await flaky.verify(token)).toEqual({ userId: USER_ID });
+    nowMs = NOW_MS + JWKS_MAX_STALE_MS + 1;
+    // 上限を過ぎた：null
+    expect(await flaky.verify(token)).toBeNull();
   });
 
   it("JWKS の取得に失敗しても例外にならず null", async () => {

@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import connpassFixture from "../fixtures/connpass-events.json";
 import { createMemoryEventStore } from "../store/events";
 import {
+  CONNPASS_API_KEY_HEADER,
+  CONNPASS_EVENTS_URL,
   type ConnpassFetcher,
+  type ConnpassFetchLike,
+  createConnpassApiFetcher,
   createFixtureConnpassFetcher,
   createMemoryIngestRunLog,
   jstDay,
@@ -107,5 +111,44 @@ describe("runConnpassIngest", () => {
     // 2 ページとも同じ見本なので、重なりは上書きされて 1 ページ分だけ残る。
     expect(stored).toHaveLength(connpassFixture.events.length);
     expect(result.saved).toBe(connpassFixture.events.length * 2);
+  });
+});
+
+describe("createConnpassApiFetcher（偽の fetch。外には出ない）", () => {
+  function fakeFetch(ok = true, status = 200) {
+    const seen: { url: string; method: string; headers: Record<string, string> }[] = [];
+    const fetchFn: ConnpassFetchLike = async (url, init) => {
+      seen.push({ url, method: init.method, headers: init.headers });
+      return { ok, status, json: async () => connpassFixture };
+    };
+    return { seen, fetchFn };
+  }
+
+  it("本番の URL に keyword・start・count を付け、X-API-Key でキーを送る", async () => {
+    const { seen, fetchFn } = fakeFetch();
+    const fetcher = createConnpassApiFetcher({ apiKey: "test-key", fetch: fetchFn });
+    const body = await fetcher.fetchPage({ keyword: "Python 入門", start: 1, count: 100 });
+    expect(body).toBe(connpassFixture);
+    expect(CONNPASS_EVENTS_URL).toBe("https://connpass.com/api/v2/events/");
+    expect(seen).toHaveLength(1);
+    const call = seen[0];
+    expect(call?.method).toBe("GET");
+    expect(call?.headers[CONNPASS_API_KEY_HEADER]).toBe("test-key");
+    const url = new URL(call?.url ?? "");
+    expect(`${url.origin}${url.pathname}`).toBe(CONNPASS_EVENTS_URL);
+    expect(url.searchParams.get("keyword")).toBe("Python 入門");
+    expect(url.searchParams.get("start")).toBe("1");
+    expect(url.searchParams.get("count")).toBe("100");
+  });
+
+  it("HTTP がエラーなら、キーを含まない文で投げる", async () => {
+    const { fetchFn } = fakeFetch(false, 429);
+    const fetcher = createConnpassApiFetcher({ apiKey: "secret-value", fetch: fetchFn });
+    const error = await fetcher
+      .fetchPage({ keyword: "React", start: 1, count: 100 })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(String((error as Error).message)).toContain("429");
+    expect(String((error as Error).message)).not.toContain("secret-value");
   });
 });

@@ -87,3 +87,13 @@ export const aiUsage = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.day] })],
 );
+
+/**
+ * 取り込みの「前回の実行日」。source ごとに 1 行（例：connpass・zenn・qiita）。
+ * 保存が 0 件の日も記録が残り、取り込み同士で混ざらない。
+ */
+export const ingestRuns = pgTable("ingest_runs", {
+  source: text("source").primaryKey(),
+  /** 日本時間の日付（例：2026-12-13）。 */
+  lastRunDay: date("last_run_day", { mode: "string" }).notNull(),
+});

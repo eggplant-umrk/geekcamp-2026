@@ -4,7 +4,8 @@ import connpassFixture from "../fixtures/connpass-events.json";
 import type { EventStore } from "../store/events";
 
 // connpass の毎日の取り込み。Cloudflare の Cron Triggers から呼ぶ。
-// 今は見本の JSON を返す偽の取得だけで、本物の connpass には問い合わせない。
+// 取得は 2 種類：見本の JSON を返す偽の取得（createFixtureConnpassFetcher）と、
+// connpass API v2 を fetch で呼ぶ本物の取得（createConnpassApiFetcher）。
 
 /** connpass へのリクエストの間をあける時間（ミリ秒）。12 秒以上。 */
 export const REQUEST_INTERVAL_MS = 12_000;
@@ -71,6 +72,68 @@ export function createFixtureConnpassFetcher(): ConnpassFetcher {
   return {
     async fetchPage() {
       return connpassFixture;
+    },
+  };
+}
+
+/** connpass API v2 のイベント検索の URL（本番）。 */
+export const CONNPASS_EVENTS_URL = "https://connpass.com/api/v2/events/";
+
+/** キーを送る見出しの名前。 */
+export const CONNPASS_API_KEY_HEADER = "X-API-Key";
+
+/** 使う fetch の最小の形（api/ では DOM の型が見えないので、自分で書く）。 */
+export type ConnpassFetchLike = (
+  url: string,
+  init: { method: string; headers: Record<string, string> },
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+/** 値を含まない、分かる理由のエラー。 */
+export class ConnpassFetchError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConnpassFetchError";
+  }
+}
+
+/**
+ * connpass API v2 を呼ぶ本物の取得。キーは X-API-Key の見出しで送る（値はエラーの文に入れない）。
+ * fetch は引数で差し替えられる（既定は globalThis.fetch）。baseUrl の既定は本番の URL。
+ * 返事は形を確かめずそのまま返す（確かめは connpassToEvents がする）。
+ */
+export function createConnpassApiFetcher(options: {
+  apiKey: string;
+  fetch?: ConnpassFetchLike;
+  baseUrl?: string;
+}): ConnpassFetcher {
+  const baseUrl = options.baseUrl ?? CONNPASS_EVENTS_URL;
+  return {
+    async fetchPage({ keyword, start, count }) {
+      const fetchFn =
+        options.fetch ?? (globalThis as unknown as { fetch?: ConnpassFetchLike }).fetch;
+      if (!fetchFn) throw new ConnpassFetchError("fetch が使えません");
+      const params = new URLSearchParams({
+        keyword,
+        start: String(start),
+        count: String(count),
+      });
+      let response: Awaited<ReturnType<ConnpassFetchLike>>;
+      try {
+        response = await fetchFn(`${baseUrl}?${params.toString()}`, {
+          method: "GET",
+          headers: { [CONNPASS_API_KEY_HEADER]: options.apiKey, Accept: "application/json" },
+        });
+      } catch {
+        throw new ConnpassFetchError("connpass に接続できませんでした");
+      }
+      if (!response.ok) {
+        throw new ConnpassFetchError(`connpass が HTTP ${response.status} を返しました`);
+      }
+      try {
+        return await response.json();
+      } catch {
+        throw new ConnpassFetchError("connpass の返事が JSON ではありません");
+      }
     },
   };
 }
