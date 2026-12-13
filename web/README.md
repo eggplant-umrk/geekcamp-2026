@@ -26,15 +26,15 @@ http://localhost:5173/ を開くと、画面が見られる。バックエンド
 
 ## フォルダ
 
-| 場所                          | 中身                                                                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `src/pages/`                  | 画面（3 つ）。画面の切り替えは `src/App.tsx`（URL の `#` の後ろで切り替える）                                              |
-| `src/components/ui/`          | shadcn/ui の部品。今は button と card だけ                                                                                 |
-| `src/components/`             | 自分たちの部品                                                                                                             |
-| `src/api/`                    | データを取りに行く処理。画面は `useLatestDiagnosis()` と `useNotebook()` を使う。本物の API につなぐときは、ここだけを直す |
-| `src/demo/`                   | 発表用の「デモの見本モード」の見本（`freshman.json`・`sophomore.json`・`questions.json`）と、それを返す処理（`backend.ts`）                      |
-| `src/mocks/`                  | 見本のデータ（`diagnosis.json`・`notebook.json`）と、それを返す MSW の設定                                                 |
-| `public/mockServiceWorker.js` | MSW が作ったファイル。手で書き換えない                                                                                     |
+| 場所                          | 中身                                                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `src/pages/`                  | 画面（3 つ）。画面の切り替えは `src/App.tsx`（URL の `#` の後ろで切り替える）                                               |
+| `src/components/ui/`          | shadcn/ui の部品。今は button と card だけ                                                                                  |
+| `src/components/`             | 自分たちの部品                                                                                                              |
+| `src/api/`                    | データを取りに行く処理。画面は `useLatestDiagnosis()` と `useNotebook()` を使う。本物の API につなぐときは、ここだけを直す  |
+| `src/demo/`                   | 発表用の「デモの見本モード」の見本（`freshman.json`・`sophomore.json`・`questions.json`）と、それを返す処理（`backend.ts`） |
+| `src/mocks/`                  | 見本のデータ（`diagnosis.json`・`notebook.json`）と、それを返す MSW の設定                                                  |
+| `public/mockServiceWorker.js` | MSW が作ったファイル。手で書き換えない                                                                                      |
 
 ## 決まり
 
