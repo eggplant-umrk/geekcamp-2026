@@ -2,6 +2,7 @@ import { DiagnosisSchema } from "@next-commit/shared";
 import { describe, expect, it } from "vitest";
 import activityExample from "../../shared/examples/some-activity.json";
 import { createFakeAccessTokenVerifier } from "./auth";
+import { createFakeGithubLoginResolver } from "./auth/github-login";
 import type { Db } from "./db/client";
 import connpassFixture from "./fixtures/connpass-events.json";
 import worker from "./index";
@@ -100,10 +101,17 @@ describe("本番の入り口のログイン", () => {
 
 describe("本番の入り口で診断できるのは本人の login だけ", () => {
   const verifier = createFakeAccessTokenVerifier({
-    "token-no-login": sample.userId,
-    "token-octocat": { userId: sample.userId, githubLogin: "octocat" },
+    "token-a": sample.userId,
+    "token-b": "44444444-4444-4444-8444-444444444444",
   });
-  const app = createProductionApp(fullEnv, { db: untouchableDb, verifier });
+  const app = createProductionApp(fullEnv, {
+    db: untouchableDb,
+    verifier,
+    githubLoginResolver: createFakeGithubLoginResolver({
+      [sample.userId]: "octocat",
+      "44444444-4444-4444-8444-444444444444": null,
+    }),
+  });
   const post = (token: string, githubLogin: string) =>
     app.request("/api/diagnoses", {
       method: "POST",
@@ -111,14 +119,14 @@ describe("本番の入り口で診断できるのは本人の login だけ", () 
       body: JSON.stringify({ githubLogin, interests: [] }),
     });
 
-  it("login の claim が無いトークンは 403 forbidden_login（DB には触れない）", async () => {
-    const res = await post("token-no-login", "octocat");
+  it("他人の login は 403 forbidden_login（DB には触れない）", async () => {
+    const res = await post("token-a", "someone-else");
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ error: { code: "forbidden_login" } });
   });
 
-  it("他人の login は 403 forbidden_login", async () => {
-    const res = await post("token-octocat", "someone-else");
+  it("本人の login を引けない利用者（null）は 403 forbidden_login", async () => {
+    const res = await post("token-b", "octocat");
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ error: { code: "forbidden_login" } });
   });

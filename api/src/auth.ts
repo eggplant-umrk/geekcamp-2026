@@ -6,13 +6,12 @@ export interface RequestLike {
   headers: { get(name: string): string | null };
 }
 
-/** ログインした利用者。githubLogin は、本物のログインが GitHub のログイン名を持っているときだけ入る。 */
+/** ログインした利用者。GitHub の login はトークンから取らない（auth/github-login.ts で引く）。 */
 export interface AuthUser {
   userId: string;
-  githubLogin?: string;
 }
 
-/** リクエストから、いまの利用者（ID と、分かれば GitHub のログイン名）を返す口。 */
+/** リクエストから、いまの利用者を返す口。 */
 export interface AuthPort {
   getUser(request: RequestLike): AuthUser | Promise<AuthUser>;
 }
@@ -55,34 +54,30 @@ export class UnauthorizedError extends Error {
 
 /**
  * アクセストークン（Supabase Auth の JWT）を確かめる口。
- * 通れば利用者の ID（と、分かれば GitHub のログイン名）、だめなら null を返す。
+ * 通れば利用者の ID、だめなら null を返す。
  * 本物は Supabase の JWKS で ES256 を Web Crypto で確かめる予定。新しいパッケージは入れない。
  */
 export interface AccessTokenVerifier {
-  verify(token: string): Promise<{ userId: string; githubLogin?: string } | null>;
+  verify(token: string): Promise<{ userId: string } | null>;
 }
 
 /**
  * 偽物の確かめ。決めた文字列のトークンだけ、決めた userId を返す。
  * テストと手元だけで使う。本番の道では使わない。
- * tokens は「トークン → userId（UUID）」。GitHub のログイン名も持たせるときは { userId, githubLogin }。
+ * tokens は「トークン → userId（UUID）」。
  */
-export function createFakeAccessTokenVerifier(
-  tokens: Record<string, string | { userId: string; githubLogin?: string }>,
-): AccessTokenVerifier {
+export function createFakeAccessTokenVerifier(tokens: Record<string, string>): AccessTokenVerifier {
   return {
     async verify(token) {
       if (!Object.prototype.hasOwnProperty.call(tokens, token)) return null;
-      const entry = tokens[token];
-      if (!entry) return null;
-      if (typeof entry === "string") return { userId: entry };
-      return entry.userId ? entry : null;
+      const userId = tokens[token];
+      return userId ? { userId } : null;
     },
   };
 }
 
 /**
- * `Authorization: Bearer <token>` を読み、確かめに通れば userId（と githubLogin）を返す。
+ * `Authorization: Bearer <token>` を読み、確かめに通れば userIdを返す。
  * ヘッダーが無い・形が違う・確かめに落ちたら UnauthorizedError を投げる。
  * X-Debug-User-Id は見ない。
  */
@@ -95,9 +90,7 @@ export function createBearerAuth(verifier: AccessTokenVerifier): AuthPort {
       if (!token) throw new UnauthorizedError();
       const verified = await verifier.verify(token);
       if (!verified) throw new UnauthorizedError();
-      return verified.githubLogin
-        ? { userId: verified.userId, githubLogin: verified.githubLogin }
-        : { userId: verified.userId };
+      return { userId: verified.userId };
     },
   };
 }

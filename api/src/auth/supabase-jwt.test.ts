@@ -81,17 +81,14 @@ describe("createSupabaseJwtVerifier", () => {
     expect(await verifier.verify(await makeToken())).toEqual({ userId: USER_ID });
   });
 
-  it("user_metadata.user_name があれば githubLogin に入る（無ければ preferred_username、どちらも無ければ無し）", async () => {
-    const both = await makeToken({
-      payload: { user_metadata: { user_name: "octocat", preferred_username: "other" } },
+  it("user_metadata・app_metadata に login があっても、userId だけを返す（本人が書き換えられる欄は使わない）", async () => {
+    const token = await makeToken({
+      payload: {
+        user_metadata: { user_name: "octocat", preferred_username: "other" },
+        app_metadata: { user_name: "octocat" },
+      },
     });
-    expect(await verifier.verify(both)).toEqual({ userId: USER_ID, githubLogin: "octocat" });
-    const preferred = await makeToken({
-      payload: { user_metadata: { preferred_username: "octocat2" } },
-    });
-    expect(await verifier.verify(preferred)).toEqual({ userId: USER_ID, githubLogin: "octocat2" });
-    const none = await makeToken({ payload: { user_metadata: { name: "x" } } });
-    expect(await verifier.verify(none)).toEqual({ userId: USER_ID });
+    expect(await verifier.verify(token)).toEqual({ userId: USER_ID });
   });
 
   it("署名を 1 文字変えると null", async () => {

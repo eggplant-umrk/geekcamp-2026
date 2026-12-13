@@ -4,6 +4,7 @@ import { createAnthropicClient } from "./ai/client";
 import { createPraiseWriter } from "./ai/praise";
 import { createApp } from "./app";
 import { type AccessTokenVerifier, createBearerAuth } from "./auth";
+import { createDrizzleGithubLoginResolver, type GithubLoginResolver } from "./auth/github-login";
 import { createSupabaseJwtVerifier } from "./auth/supabase-jwt";
 import { createDb, type Db } from "./db/client";
 import { DiagnosisError } from "./diagnosis/errors";
@@ -63,6 +64,8 @@ export function missingEnvNames(
 export interface ProductionOverrides {
   db?: Db;
   verifier?: AccessTokenVerifier;
+  /** 本人の GitHub の login を引く口。本番は DB の auth.identities。 */
+  githubLoginResolver?: GithubLoginResolver;
   /** GitHub への fetch。 */
   githubFetch?: FetchLike;
   now?: () => Date;
@@ -159,7 +162,13 @@ export function createProductionApp(
     newId: () => `diag_${randomUuid()}`,
   });
   const verifier = overrides.verifier ?? getVerifier(env.SUPABASE_URL as string);
-  const app = createApp({ store, runner, auth: createBearerAuth(verifier), requireGithubLogin: true });
+  const app = createApp({
+    store,
+    runner,
+    auth: createBearerAuth(verifier),
+    // 本番は必ず付ける（診断できるのは本人の login だけ。引けなければ 403）。
+    githubLoginResolver: overrides.githubLoginResolver ?? createDrizzleGithubLoginResolver(db),
+  });
   return {
     fetch: (request) => app.fetch(request),
     request: (...args) => app.request(...args),

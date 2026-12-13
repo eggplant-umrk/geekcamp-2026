@@ -11,6 +11,7 @@ import {
 } from "../ai/praise";
 import { createApp } from "../app";
 import { createDebugAuth } from "../auth";
+import { createFakeGithubLoginResolver } from "../auth/github-login";
 import { githubResponseToEvidences } from "../evidence/github";
 import sophomoreFixture from "../fixtures/github-sophomore.json";
 import { createMemoryStore } from "../store";
@@ -254,7 +255,7 @@ describe("POST /api/diagnoses", () => {
 });
 
 describe("POST /api/diagnoses の本人の login", () => {
-  function makeLoginApp(githubLogin?: string, requireGithubLogin = false) {
+  function makeLoginApp(logins?: Record<string, string | null>) {
     const store = createMemoryStore();
     const runner = createDiagnosisRunner({
       activity: createFixtureActivitySource(),
@@ -267,20 +268,18 @@ describe("POST /api/diagnoses の本人の login", () => {
     return createApp({
       store,
       runner,
-      requireGithubLogin,
-      auth: {
-        getUser: () => (githubLogin ? { userId: USER_ID, githubLogin } : { userId: USER_ID }),
-      },
+      auth: createDebugAuth(USER_ID),
+      githubLoginResolver: logins ? createFakeGithubLoginResolver(logins) : undefined,
     });
   }
 
-  it("本人の login なら 201（大文字小文字は区別しない）", async () => {
-    const app = makeLoginApp(FIXTURE_LOGINS.sophomore.toUpperCase(), true);
+  it("本人の login なら 201（大文字小文字・前後の空白は区別しない）", async () => {
+    const app = makeLoginApp({ [USER_ID]: ` ${FIXTURE_LOGINS.sophomore.toUpperCase()} ` });
     expect((await post(app, FIXTURE_LOGINS.sophomore)).status).toBe(201);
   });
 
   it("他人の login なら 403 forbidden_login で、保存しない", async () => {
-    const app = makeLoginApp(FIXTURE_LOGINS.freshman);
+    const app = makeLoginApp({ [USER_ID]: FIXTURE_LOGINS.freshman });
     const res = await post(app, FIXTURE_LOGINS.sophomore);
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({
@@ -289,8 +288,13 @@ describe("POST /api/diagnoses の本人の login", () => {
     expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
   });
 
-  it("login が取れない口でも、requireGithubLogin なら 403、そうでなければ今までどおり 201", async () => {
-    expect((await post(makeLoginApp(undefined, true), FIXTURE_LOGINS.sophomore)).status).toBe(403);
-    expect((await post(makeLoginApp(undefined), FIXTURE_LOGINS.sophomore)).status).toBe(201);
+  it("本人の login を引けない（null・知らない利用者）なら 403、resolver が無い口は今までどおり 201", async () => {
+    const login = FIXTURE_LOGINS.sophomore;
+    const unresolved = await post(makeLoginApp({ [USER_ID]: null }), login);
+    expect(unresolved.status).toBe(403);
+    const unknownUser = await post(makeLoginApp({}), login);
+    expect(unknownUser.status).toBe(403);
+    const noResolver = await post(makeLoginApp(), login);
+    expect(noResolver.status).toBe(201);
   });
 });

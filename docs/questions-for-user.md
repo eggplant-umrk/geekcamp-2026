@@ -29,7 +29,7 @@
 - A（おすすめ）：ログインした GitHub の login だけに絞る
 - B：今のまま（友だちの分も見られる）
 - 答え（2026/12/13、梅澤）：A
-- したこと：ログインの口が本人の login（Supabase の `user_metadata.user_name`、無ければ `preferred_username`）を返し、違えば 403 `forbidden_login`（大文字小文字は区別しない）。本番では login が取れなくても 403。見本・手元の口は login を返さないので、見本の動きは変わらない
+- したこと：本人の login は、トークンの claims（`user_metadata` は本人が書き換えられるので使わない）ではなく、DB の `auth.identities`（provider が github の `identity_data->>'user_name'`）から引く。入力と違えば 403 `forbidden_login`（大文字小文字・前後の空白は区別しない）。本番では引けなくても 403。見本・手元は引く口が無く、見本の動きは変わらない。**本物の Supabase では要確認**：`updateUser` で `user_metadata.user_name` を変えても、この値が変わらないこと
 
 ### Q20. 上限の値（2026/12/13、A9 の報告）
 

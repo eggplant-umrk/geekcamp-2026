@@ -76,18 +76,12 @@ describe("本番の入り口", () => {
   });
 });
 
-describe("createBearerAuth の githubLogin", () => {
-  it("確かめが返した githubLogin を、getUser がそのまま返す", async () => {
-    const auth = createBearerAuth(
-      createFakeAccessTokenVerifier({
-        a: { userId: sample.userId, githubLogin: "octocat" },
-        b: sample.userId,
-      }),
-    );
-    const req = (token: string) => ({
-      headers: { get: (n: string) => (n === "Authorization" ? `Bearer ${token}` : null) },
-    });
-    expect(await auth.getUser(req("a"))).toEqual({ userId: sample.userId, githubLogin: "octocat" });
-    expect(await auth.getUser(req("b"))).toEqual({ userId: sample.userId });
+describe("createBearerAuth の getUser", () => {
+  it("userId だけを返す（login はトークンから取らない）", async () => {
+    const auth = createBearerAuth(createFakeAccessTokenVerifier({ a: sample.userId }));
+    const req = {
+      headers: { get: (n: string) => (n === "Authorization" ? "Bearer a" : null) },
+    };
+    expect(await auth.getUser(req)).toEqual({ userId: sample.userId });
   });
 });
