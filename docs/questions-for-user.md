@@ -45,6 +45,13 @@
 - 答え（2026/12/13、梅澤）：A
 - したこと：失敗のときだけ、要求の行とは別に 1 行（`type: "failure"`・同じ `requestId`・`area`・`reason`）を同じ出力先に出す。`reason` は決まった短い文字列だけ（`claude_http_<状態コード>`・`claude_timeout`・`claude_invalid_output`・`github_http_<状態コード>`・`github_timeout`・`github_graphql_errors`・`jwks_fetch_failed`・`env_missing:<名前>` など。`api/src/failure-log.ts`）。形に合わないものは `unknown`。エラーの文・SDK の本文・キー・トークン・利用者の答えは出さない。利用者に返す文は変えていない。一覧は `api/README.md`
 
+### Q22. Claude を呼ぶ前に終わる診断の回数の上限（2026/12/13、A10 の報告）
+
+- A（おすすめ）：1 人 1 時間あたりの診断の要求の回数に上限を付ける（表を 1 つ足す）。共有の GITHUB_TOKEN を守るため
+- B：今のまま
+- 答え（2026/12/13、梅澤）：A
+- したこと：1 人 1 時間あたりの回数に上限（値は `docs/numbers.md`。仮）。ログインと入力の確かめのあと、GitHub を呼ぶ前に数え、超えたら 429 `rate_limited`。根拠 0 件の 422・GitHub の 502 も数える。枠は日本時間の 1 時間。DB の表 `diagnosis_requests` を足し（マイグレーション 0002、手順は `docs/setup-keys.md`）、1 本の upsert で数える。本番は型で渡し忘れを防ぐ。見本・手元は上限なし。**本物の DB では未確認**
+
 ### Q13. AI の短い質問（5 問くらい）を、いつ・だれと作るか（2026/12/12、A8）
 
 plan.md の「必ず作る」にあるが、問いの中身と画面（あいらの持ち場）を一緒に決める必要があるので、A8 では作らなかった（`docs/decisions.md`）。

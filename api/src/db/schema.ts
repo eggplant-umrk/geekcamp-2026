@@ -89,6 +89,21 @@ export const aiUsage = pgTable(
 );
 
 /**
+ * 1 人 1 時間あたりの診断の要求の回数（Claude を呼ぶ前に終わる要求も数える）。
+ * 上限の値は docs/numbers.md と同じ（api/src/diagnosis/hourly-limit.ts）。古い行は消していない。
+ */
+export const diagnosisRequests = pgTable(
+  "diagnosis_requests",
+  {
+    userId: uuid("user_id").notNull(),
+    /** 日本時間の 1 時間の枠（例：2026-12-13T09）。 */
+    hourJst: text("hour_jst").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.hourJst] })],
+);
+
+/**
  * 取り込みの「前回の実行日」。source ごとに 1 行（例：connpass・zenn・qiita）。
  * 保存が 0 件の日も記録が残り、取り込み同士で混ざらない。
  */
