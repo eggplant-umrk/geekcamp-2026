@@ -23,7 +23,7 @@
 | `SUPABASE_URL` | Supabase の URL（ログインの確かめ） |
 | `DATABASE_URL` | DB の接続文字列（Supabase の接続プーラー） |
 | `CONNPASS_API_KEY` | connpass のキー（毎日の取り込み） |
-| `ALLOWED_ORIGIN` | 画面の置き場所の Origin（CORS）。本番は Cloudflare Pages の URL（`https://` から、パスなし）、手元は `http://localhost:5173`。カンマで複数可。秘密ではないが、他と同じく secret で入れる |
+| `ALLOWED_ORIGIN` | 画面の置き場所の Origin（CORS）。本番は Cloudflare Pages の URL の `https://nobishiro-m79.pages.dev`（`https://` から、パスなし）、手元は `http://localhost:5173`。カンマで複数可。秘密ではないが、他と同じく secret で入れる |
 
 日程の注意：12/15（火）23:15〜0:15 は Supabase の保守。その時間は 2-3 の Supabase、3、6 の作業をしない（`docs/plan.md`）。
 
