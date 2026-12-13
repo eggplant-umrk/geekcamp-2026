@@ -19,7 +19,7 @@ export const PRAISE_TOOL_NAME = "submit_praise";
 
 export interface UsageLimiter {
   /** 1 回ぶん使えるなら数えて true。上限なら数えずに false。 */
-  tryConsume(userId: string): boolean;
+  tryConsume(userId: string): boolean | Promise<boolean>;
 }
 
 /** メモリで持つ上限。1 人 1 日。日付は now（時計の関数）から、日本時間で決める。 */
@@ -166,7 +166,7 @@ export function createPraiseWriter(options: {
       let problems: string[] | undefined;
       // 1 回目と、作り直しの 1 回だけ。
       for (let attempt = 1; attempt <= 2; attempt++) {
-        if (!options.limiter.tryConsume(input.userId)) {
+        if (!(await options.limiter.tryConsume(input.userId))) {
           return { ok: false, reason: "1 日の回数の上限に達した", attempts: attempt - 1 };
         }
         const result = await callOnce(input, problems);
