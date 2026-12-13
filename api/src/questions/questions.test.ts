@@ -42,6 +42,14 @@ describe("GET /api/questions", () => {
     expect(res.status).toBe(200);
     const list = QuestionListSchema.parse(await res.json());
     expect(list.questions).toHaveLength(5);
+    expect(list.questions.map((q) => q.id)).toEqual([
+      "q_interest_area",
+      "q_learn_style",
+      "q_best_work",
+      "q_event_style",
+      "q_next_month",
+    ]);
+    expect(new Set(list.questions.map((q) => q.id)).size).toBe(5);
   });
 });
 
@@ -71,6 +79,23 @@ describe("答えを根拠にする", () => {
     expect(diagnosis.evidences.some((e) => e.kind === "answer")).toBe(false);
   });
 
+  it("選択肢に無い文を送ると 400 invalid_answers", async () => {
+    const res = await post(makeApp(), {
+      answers: [{ questionId: "q_interest_area", answerText: "宇宙" }],
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("invalid_answers");
+  });
+
+  it("新しい ID の答えが ev_answer_<名前> の根拠になる（選ぶ形）", async () => {
+    const res = await post(makeApp(), {
+      answers: [{ questionId: "q_event_style", answerText: "人と作るハッカソン" }],
+    });
+    expect(res.status).toBe(201);
+    const d = DiagnosisSchema.parse(await res.json());
+    expect(d.evidences.find((e) => e.kind === "answer")?.id).toBe("ev_answer_event_style");
+  });
+
   it("知らない questionId は 400", async () => {
     const res = await post(makeApp(), { answers: [{ questionId: "q_nothing", answerText: "あ" }] });
     expect(res.status).toBe(400);
@@ -78,17 +103,17 @@ describe("答えを根拠にする", () => {
 
   it("空の答え・長すぎる答えは 400", async () => {
     const empty = await post(makeApp(), {
-      answers: [{ questionId: "q_interest", answerText: " " }],
+      answers: [{ questionId: "q_best_work", answerText: " " }],
     });
     expect(empty.status).toBe(400);
     const long = await post(makeApp(), {
-      answers: [{ questionId: "q_interest", answerText: "あ".repeat(201) }],
+      answers: [{ questionId: "q_best_work", answerText: "あ".repeat(201) }],
     });
     expect(long.status).toBe(400);
   });
 
   it("同じ問いに 2 回答えると 400", async () => {
-    const a = { questionId: "q_interest", answerText: "web" };
+    const a = { questionId: "q_interest_area", answerText: "Web" };
     expect((await post(makeApp(), { answers: [a, a] })).status).toBe(400);
   });
 });

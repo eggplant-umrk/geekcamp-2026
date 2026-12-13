@@ -2,7 +2,7 @@
   "githubLogin": "example",
   "interests": ["web"],
   "answers": [
-    { "questionId": "q_example_text", "answerText": "友だちと作った時間割アプリ" },
-    { "questionId": "q_example_choice", "answerText": "1〜5 時間" }
+    { "questionId": "q_interest_area", "answerText": "Web" },
+    { "questionId": "q_best_work", "answerText": "友だちと作った時間割アプリ" }
   ]
 }

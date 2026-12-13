@@ -16,22 +16,22 @@
       "hasReadme": false
     },
     {
-      "id": "ev_answer_1",
+      "id": "ev_answer_best_work",
       "kind": "answer",
-      "title": "授業の課題について",
+      "title": "いちばん力を入れて作ったものは何ですか（GitHub に無くてもよい。一言で）",
       "occurredAt": "2026-12-07T19:55:00+09:00",
-      "questionId": "q_class_work",
-      "questionText": "授業の課題で、最後まで作りきったものはありますか？",
+      "questionId": "q_best_work",
+      "questionText": "いちばん力を入れて作ったものは何ですか（GitHub に無くてもよい。一言で）",
       "answerText": "C言語の授業で、じゃんけんゲームを最後まで作りました。"
     },
     {
-      "id": "ev_answer_2",
+      "id": "ev_answer_event_style",
       "kind": "answer",
-      "title": "イベントへの参加について",
+      "title": "どんな場なら出てみたいですか",
       "occurredAt": "2026-12-07T19:56:00+09:00",
-      "questionId": "q_event_history",
-      "questionText": "勉強会やハッカソンに参加したことはありますか？",
-      "answerText": "connpass は見たことがありますが、参加したことはありません。"
+      "questionId": "q_event_style",
+      "questionText": "どんな場なら出てみたいですか",
+      "answerText": "まだ分からない"
     }
   ],
   "level": {
@@ -80,7 +80,7 @@
     "praises": [
       {
         "text": "授業のじゃんけんゲームを最後まで作りきっています。作りきる経験は、次の作品の土台になります。",
-        "evidenceIds": ["ev_answer_1"]
+        "evidenceIds": ["ev_answer_best_work"]
       },
       {
         "text": "課題を GitHub に上げています。最初の1つを上げるのがいちばん大変なので、もう一歩目は踏み出せています。",

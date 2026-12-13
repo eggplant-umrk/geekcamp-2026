@@ -45,12 +45,38 @@
   ```json
   {
     "questions": [
-      { "id": "q_example_text", "text": "いちばん力を入れて作ったものは何ですか", "answerType": "text" },
       {
-        "id": "q_example_choice",
-        "text": "1 週間に、開発に使える時間はどのくらいですか",
+        "id": "q_interest_area",
+        "text": "今、いちばん気になる分野は何ですか",
         "answerType": "choice",
-        "choices": ["1 時間より短い", "1〜5 時間", "5 時間より長い"]
+        "choices": ["Web", "AI", "ゲーム", "アプリ・スマホ", "セキュリティ", "まだ決めていない"]
+      },
+      {
+        "id": "q_learn_style",
+        "text": "新しいことは、どうやって学ぶことが多いですか",
+        "answerType": "choice",
+        "choices": ["授業", "本・ネットの記事", "動画", "人に教わる", "まず作ってみる"]
+      },
+      {
+        "id": "q_best_work",
+        "text": "いちばん力を入れて作ったものは何ですか（GitHub に無くてもよい。一言で）",
+        "answerType": "text"
+      },
+      {
+        "id": "q_event_style",
+        "text": "どんな場なら出てみたいですか",
+        "answerType": "choice",
+        "choices": [
+          "聞くだけの勉強会",
+          "手を動かすハンズオン",
+          "人と作るハッカソン",
+          "まだ分からない"
+        ]
+      },
+      {
+        "id": "q_next_month",
+        "text": "これから 1 か月で、やってみたいことは何ですか（一言で）",
+        "answerType": "text"
       }
     ]
   }
@@ -84,8 +110,8 @@ GitHub の活動などから診断を作る。ログインが要る。時間が�
     "githubLogin": "example",
     "interests": ["web"],
     "answers": [
-      { "questionId": "q_example_text", "answerText": "友だちと作った時間割アプリ" },
-      { "questionId": "q_example_choice", "answerText": "1〜5 時間" }
+      { "questionId": "q_interest_area", "answerText": "Web" },
+      { "questionId": "q_best_work", "answerText": "友だちと作った時間割アプリ" }
     ]
   }
   ```

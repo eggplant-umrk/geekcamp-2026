@@ -1,18 +1,36 @@
 {
   "questions": [
     {
-      "id": "q_interest",
-      "text": "今、気になっている分野は何ですか",
-      "answerType": "text"
+      "id": "q_interest_area",
+      "text": "今、いちばん気になる分野は何ですか",
+      "answerType": "choice",
+      "choices": ["Web", "AI", "ゲーム", "アプリ・スマホ", "セキュリティ", "まだ決めていない"]
+    },
+    {
+      "id": "q_learn_style",
+      "text": "新しいことは、どうやって学ぶことが多いですか",
+      "answerType": "choice",
+      "choices": ["授業", "本・ネットの記事", "動画", "人に教わる", "まず作ってみる"]
     },
     {
       "id": "q_best_work",
-      "text": "いちばん力を入れて作ったものは何ですか（GitHub に無いものでもよい）",
+      "text": "いちばん力を入れて作ったものは何ですか（GitHub に無くてもよい。一言で）",
       "answerType": "text"
     },
     {
+      "id": "q_event_style",
+      "text": "どんな場なら出てみたいですか",
+      "answerType": "choice",
+      "choices": [
+        "聞くだけの勉強会",
+        "手を動かすハンズオン",
+        "人と作るハッカソン",
+        "まだ分からない"
+      ]
+    },
+    {
       "id": "q_next_month",
-      "text": "これから 1 か月で、やってみたいことは何ですか",
+      "text": "これから 1 か月で、やってみたいことは何ですか（一言で）",
       "answerType": "text"
     }
   ]
