@@ -52,6 +52,7 @@ const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   "/api/health",
   "/api/questions",
   "/api/openapi.json",
+  "/api/doc",
 ]);
 
 /** crypto.randomUUID（型が見えないので globalThis から取り出す）。 */
@@ -188,10 +189,13 @@ export function createApp({
     return c.json(errorResponse("internal_error"), 500);
   });
 
-  app.doc("/api/openapi.json", {
+  // OpenAPI の文書。/api/doc は画面を作る人向けの入り口（docs/api.md）。中身は同じ。
+  const openApiConfig = {
     openapi: "3.0.0",
     info: { title: "next-commit API", version: "0.0.0" },
-  });
+  } as const;
+  app.doc("/api/openapi.json", openApiConfig);
+  app.doc("/api/doc", openApiConfig);
 
   return app;
 }

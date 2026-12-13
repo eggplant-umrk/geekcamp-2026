@@ -7,7 +7,7 @@ import {
 import { describe, expect, it } from "vitest";
 import activityExample from "../../shared/examples/some-activity.json";
 import { createApp } from "./app";
-import { createDebugAuth } from "./auth";
+import { createBearerAuth, createDebugAuth, createFakeAccessTokenVerifier } from "./auth";
 import { DiagnosisError } from "./diagnosis/errors";
 import { app } from "./index";
 import localApp from "./local";
@@ -116,5 +116,37 @@ describe("api の 4 つの道", () => {
     expect(res.status).toBe(200);
     const doc = (await res.json()) as { paths: Record<string, unknown> };
     expect(Object.keys(doc.paths)).toContain("/api/diagnoses/latest");
+  });
+
+  it("GET /api/doc は、ログイン無しで openapi.json と同じ文書を返し、全部の道がある", async () => {
+    const bearerApp = createApp({
+      store: createMemoryStore(),
+      auth: createBearerAuth(createFakeAccessTokenVerifier({})),
+    });
+    const res = await bearerApp.request("/api/doc");
+    expect(res.status).toBe(200);
+    const doc = (await res.json()) as { paths: Record<string, Record<string, unknown>> };
+    const same = await (await bearerApp.request("/api/openapi.json")).json();
+    expect(doc).toEqual(same);
+    expect(Object.keys(doc.paths).sort()).toEqual([
+      "/api/diagnoses",
+      "/api/diagnoses/latest",
+      "/api/health",
+      "/api/notebook",
+      "/api/questions",
+    ]);
+    expect(Object.keys(doc.paths["/api/notebook"] ?? {}).sort()).toEqual(["get", "post"]);
+  });
+
+  it("ほかの道は、今までどおりログインが先（/api/doc だけが公開）", async () => {
+    const bearerApp = createApp({
+      store: createMemoryStore(),
+      auth: createBearerAuth(createFakeAccessTokenVerifier({})),
+    });
+    for (const path of ["/api/doc/", "/api/docs", "/api/notebook", "/api/diagnoses/latest"]) {
+      const res = await bearerApp.request(path);
+      expect(res.status).toBe(401);
+      expect(ErrorResponseSchema.parse(await res.json()).error.code).toBe("unauthorized");
+    }
   });
 });

@@ -4,6 +4,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 
 - 入り口は `src/index.ts`。default export が Workers の `{ fetch, scheduled }`（本番）
 - データの形は `shared/` の Zod を使う。ここに同じ形を書き直さない
+- 道ごとの説明（送るもの・返るもの・エラー）は `docs/api.md`。機械が読む版は `GET /api/doc`
 - デプロイの設定は `wrangler.jsonc`（デプロイとログインは、先に梅澤に聞く）。秘密は `wrangler secret put` で入れ、値は書かない
 
 ## 本番の入り口（`src/index.ts`・`src/production.ts`）
