@@ -1,7 +1,12 @@
 import { and, eq, lt, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { DAILY_CALL_LIMIT, type UsageLimiter } from "../ai/praise";
-import { aiUsage, ingestRuns } from "../db/schema";
+import { aiUsage, diagnosisRequests, ingestRuns } from "../db/schema";
+import {
+  type DiagnosisRequestLimiter,
+  HOURLY_DIAGNOSIS_LIMIT,
+  jstHour,
+} from "../diagnosis/hourly-limit";
 import { type IngestRunLog, jstDay } from "../ingest/connpass";
 
 // DB に置く UsageLimiter と IngestRunLog。db は呼ぶ側が作って渡す。
@@ -44,6 +49,34 @@ export function createDrizzleUsageLimiter<TSchema extends Record<string, unknown
           setWhere: lt(aiUsage.count, limit),
         })
         .returning({ count: aiUsage.count });
+      return rows.length > 0;
+    },
+  };
+}
+
+/**
+ * 1 人 1 時間あたりの診断の要求の回数を diagnosis_requests で数える。枠は日本時間の 1 時間。
+ * ai_usage と同じく、1 本の insert ... on conflict do update で 1 足す（count < 上限のときだけ）。
+ * 行が返らなければ上限なので false。1 本の文なので、同時に来ても上限を超えない。
+ */
+export function createDrizzleDiagnosisRequestLimiter<TSchema extends Record<string, unknown>>(
+  db: PostgresJsDatabase<TSchema>,
+  options: { now?: () => Date; limitPerHour?: number } = {},
+): DiagnosisRequestLimiter {
+  const now = options.now ?? (() => new Date());
+  const limit = options.limitPerHour ?? HOURLY_DIAGNOSIS_LIMIT;
+  return {
+    async tryConsume(userId) {
+      if (!canConsumeAtAll(limit)) return false;
+      const rows = await db
+        .insert(diagnosisRequests)
+        .values({ userId, hourJst: jstHour(now()), count: 1 })
+        .onConflictDoUpdate({
+          target: [diagnosisRequests.userId, diagnosisRequests.hourJst],
+          set: { count: sql`${diagnosisRequests.count} + 1` },
+          setWhere: lt(diagnosisRequests.count, limit),
+        })
+        .returning({ count: diagnosisRequests.count });
       return rows.length > 0;
     },
   };

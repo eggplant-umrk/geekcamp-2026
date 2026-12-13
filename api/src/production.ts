@@ -9,7 +9,7 @@ import { createSupabaseJwtVerifier } from "./auth/supabase-jwt";
 import { parseAllowedOrigins } from "./cors";
 import { createDb, type Db } from "./db/client";
 import { DiagnosisError } from "./diagnosis/errors";
-import { createDiagnosisRunner } from "./diagnosis/runner";
+import { createDiagnosisRunner, type ProductionRunnerDeps } from "./diagnosis/runner";
 import type { ActivitySource } from "./diagnosis/sources";
 import {
   type ConnpassFetcher,
@@ -22,7 +22,11 @@ import {
 import { consoleLogSink, createRequestLogMiddleware } from "./request-log";
 import { type FetchLike, fetchGithubRepositories } from "./sources/github";
 import { createDrizzleDiagnosisStore, createDrizzleEventStore } from "./store/drizzle";
-import { createDrizzleIngestRunLog, createDrizzleUsageLimiter } from "./store/drizzle-usage";
+import {
+  createDrizzleDiagnosisRequestLimiter,
+  createDrizzleIngestRunLog,
+  createDrizzleUsageLimiter,
+} from "./store/drizzle-usage";
 import type { EventStore } from "./store/events";
 
 // 本番（Cloudflare Workers）の部品の組み立て。env から本物の部品を作る。
@@ -156,7 +160,8 @@ export function createProductionApp(
   const db = overrides.db ?? createDb(env);
   const store = createDrizzleDiagnosisStore(db);
   const limiter = createDrizzleUsageLimiter(db, { now });
-  const runner = createDiagnosisRunner({
+  // 2 つの上限（Claude の 1 日の回数・診断の要求の 1 時間の回数）は、型で渡し忘れを防ぐ。
+  const runnerDeps: ProductionRunnerDeps = {
     activity: createProductionActivitySource(env, overrides.githubFetch),
     events: createDrizzleEventStore(db),
     praiseWriter: createPraiseWriter({
@@ -164,10 +169,12 @@ export function createProductionApp(
       limiter,
     }),
     limiter,
+    requestLimiter: createDrizzleDiagnosisRequestLimiter(db, { now }),
     store,
     now: () => now().toISOString(),
     newId: () => `diag_${randomUuid()}`,
-  });
+  };
+  const runner = createDiagnosisRunner(runnerDeps);
   const verifier = overrides.verifier ?? getVerifier(env.SUPABASE_URL as string);
   const app = createApp({
     store,
