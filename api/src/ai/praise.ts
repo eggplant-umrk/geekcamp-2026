@@ -8,9 +8,9 @@ import { buildSystemPrompt, buildUserPrompt } from "./prompt";
 
 /** 使うモデル（ここ 1 か所だけに書く）。 */
 export const AI_MODEL = "claude-sonnet-5-5";
-/** 出力の上限（トークン）。 */
+/** 出力の上限（トークン）。値は docs/numbers.md と同じにする。 */
 export const AI_MAX_TOKENS = 1500;
-/** 1 人 1 日の呼び出し回数の上限（仮の値）。作り直しの 1 回も数える。 */
+/** 1 人 1 日の呼び出し回数の上限（仮の値）。作り直しの 1 回も数える。値は docs/numbers.md と同じにする。 */
 export const DAILY_CALL_LIMIT = 10;
 /** 構造化出力に使うツールの名前。 */
 export const PRAISE_TOOL_NAME = "submit_praise";
@@ -129,13 +129,21 @@ export function createPraiseWriter(options: {
       const response = await options.client.messages.create({
         model,
         max_tokens: maxTokens,
-        system: buildSystemPrompt(),
+        // 固定の system prompt にキャッシュの印を付ける（プロンプトキャッシュ）。
+        system: [
+          {
+            type: "text",
+            text: buildSystemPrompt(),
+            cache_control: { type: "ephemeral" },
+          },
+        ],
         messages: [{ role: "user", content: buildUserPrompt(input, previousProblems) }],
         tools: [
           {
             name: PRAISE_TOOL_NAME,
             description: "ほめる点・足りないところ・次にやること・おすすめイベントを返す。",
             input_schema: inputSchema,
+            cache_control: { type: "ephemeral" },
           },
         ],
         tool_choice: { type: "tool", name: PRAISE_TOOL_NAME },

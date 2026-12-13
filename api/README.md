@@ -26,3 +26,10 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - `AccessTokenVerifier`：アクセストークン（Supabase Auth の JWT）を確かめる口。通れば `{ userId }`、だめなら `null`。本物（JWKS・署名の確かめ）はまだ無く、偽物の `createFakeAccessTokenVerifier` だけ（テストと手元用）
 - `createBearerAuth`：`Authorization: Bearer <token>` だけを見る。無い・形が違う・確かめに落ちたら 401（`code: unauthorized`）。`X-Debug-User-Id` は見ない
 - 本物の確かめができるまで、本番の入り口（`src/index.ts`）にはつながない
+
+## Claude の書き手（`src/ai/`）
+
+- `client.ts`：`createAnthropicClient(env)`。キーは引数の `env.ANTHROPIC_API_KEY` から読む（`process.env` は読まない）。無ければ、キーの値を含まない文でエラー
+- `praise.ts` の `createPraiseWriter` に、この client と `UsageLimiter` を渡す。モデルは `claude-sonnet-5-5`、構造化出力はツール `submit_praise`。system とツールにプロンプトキャッシュの印（`cache_control: ephemeral`）を付けている
+- 上限は 1 人 1 日 10 回（作り直しも数える）・出力 1500 トークン（仮。値は `docs/numbers.md` と同じ）。超えたら Claude を呼ばない
+- `src/index.ts` にはまだつないでいない（入口は別の担当が後でつなぐ）
