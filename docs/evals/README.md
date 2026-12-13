@@ -55,10 +55,10 @@ pnpm evals
 `pnpm evals` の中身（`RUN_EVALS=1 vitest …`）は bash の書き方なので、Windows ではそのままでは動かない（pnpm は Windows では、スクリプトを cmd で動かすため）。PowerShell では、環境変数を先に入れてから、評価のファイルを直接流す。リポジトリの一番上のフォルダーで、次を上から順に打つ。
 
 ```powershell
-# 1. api/.dev.vars の中身を、この PowerShell の窓の中だけの環境変数にする（値は画面に出さない）
+# 1. api/.dev.vars から、評価に要る ANTHROPIC_API_KEY だけを、この窓の中だけの環境変数にする（値は画面に出さない）
 Get-Content api/.dev.vars | ForEach-Object {
-  if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$') {
-    Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2]
+  if ($_ -match '^\s*ANTHROPIC_API_KEY\s*=\s*(.*?)\s*$') {
+    Set-Item -Path Env:ANTHROPIC_API_KEY -Value $Matches[1]
   }
 }
 
@@ -72,10 +72,10 @@ pnpm exec vitest run api/src/evals/run.eval.test.ts
 Remove-Item Env:RUN_EVALS, Env:ANTHROPIC_API_KEY -ErrorAction SilentlyContinue
 ```
 
-- 1 の読み方は、`#` で始まる行と空の行を飛ばす。値の前後に `"` を付けている行は、`"` ごと入ってしまうので、`api/.dev.vars` には `"` を付けずに書く
+- 1 は、ほかのキー（GITHUB_TOKEN・DATABASE_URL など）を読み込まない。評価に要らないものを窓に残さないため。値の前後の空白は取り除く。値の前後に `"` を付けている行は、`"` ごと入ってしまうので、`api/.dev.vars` には `"` を付けずに書く
 - 値を `$env:ANTHROPIC_API_KEY` などで画面に出さない。`Get-ChildItem Env:` も、キーが表示されるので打たない
 - 入れたかを確かめたいときは、値ではなく、あるかどうかだけを見る：`[bool]$env:ANTHROPIC_API_KEY`（`True` なら入っている）
-- 環境変数は、その PowerShell の窓の中だけで効く。ほかの窓や、次に開いた窓には残らない
+- 4 で、入れたものを全部消す。環境変数は、その PowerShell の窓の中だけで効く。ほかの窓や、次に開いた窓には残らない
 - ほかの bash の書き方（`set -a; . api/.dev.vars; set +a`）は、Git Bash や WSL ならそのまま使える
 
 ## 結果の見方
