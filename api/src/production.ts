@@ -11,6 +11,7 @@ import { createDb, type Db } from "./db/client";
 import { DiagnosisError } from "./diagnosis/errors";
 import { createDiagnosisRunner, type ProductionRunnerDeps } from "./diagnosis/runner";
 import type { ActivitySource } from "./diagnosis/sources";
+import { reportFailure } from "./failure-log";
 import {
   type ConnpassFetcher,
   createConnpassApiFetcher,
@@ -20,7 +21,7 @@ import {
   runConnpassIngest,
 } from "./ingest/connpass";
 import { consoleLogSink, createRequestLogMiddleware } from "./request-log";
-import { type FetchLike, fetchGithubRepositories } from "./sources/github";
+import { type FetchLike, fetchGithubRepositories, GithubFetchError } from "./sources/github";
 import { createDrizzleDiagnosisStore, createDrizzleEventStore } from "./store/drizzle";
 import {
   createDrizzleDiagnosisRequestLimiter,
@@ -115,15 +116,21 @@ function randomUuid(): string {
  * 理由：記事の本物の取得は plan.md で「余裕があれば」で、診断のときの取得の口がまだ無い。
  * 見本の記事を本物の利用者に混ぜないため、見本ではなく空にする（記事の根拠が 0 件になるだけ）。
  */
-function createProductionActivitySource(env: ProductionEnv, fetchFn?: FetchLike): ActivitySource {
+export function createProductionActivitySource(
+  env: ProductionEnv,
+  fetchFn?: FetchLike,
+): ActivitySource {
   return {
     async fetchActivity(githubLogin) {
       let github: unknown;
       try {
         github = await fetchGithubRepositories(githubLogin, { env, fetch: fetchFn });
-      } catch {
-        // 理由の文（トークンを含まない）は返さず、決まった文にする。
-        throw new DiagnosisError("github_unavailable");
+      } catch (error) {
+        // 理由の文は返さず、決まった文にする。ログには理由の種類だけを渡す。
+        throw new DiagnosisError(
+          "github_unavailable",
+          error instanceof GithubFetchError ? error.reason : "github_unknown",
+        );
       }
       return { github, zenn: { articles: [] }, qiita: [] };
     },
@@ -149,7 +156,12 @@ export function createProductionApp(
     // 欠けている名前は返事に出さない（決まった文だけ）。
     const broken = new Hono();
     broken.use("*", createRequestLogMiddleware({ sink: consoleLogSink }));
-    broken.all("*", (c) => c.json(errorResponse("misconfigured"), 503));
+    // ログには、足りない環境変数の名前だけを出す（値は出さない。名前は API_ENV_NAMES のものだけ）。
+    const reason = `env_missing:${missing.join(",")}`;
+    broken.all("*", (c) => {
+      reportFailure(c, reason);
+      return c.json(errorResponse("misconfigured"), 503);
+    });
     return {
       fetch: (request) => broken.fetch(request),
       request: (...args) => broken.request(...args),

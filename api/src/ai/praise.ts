@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { DiagnosisDiff, LevelResult } from "@next-commit/shared";
 import { type AiOutput, AiOutputSchema, type Event, type Evidence } from "@next-commit/shared";
 import { z } from "zod";
+import { type FailureReason, safeStatus } from "../failure-log";
 import { buildSystemPrompt, buildUserPrompt } from "./prompt";
 
 // AI のほめ文を作る。Claude の答えは、形・根拠 ID・イベント ID をコードで確かめてから返す。
@@ -103,13 +104,28 @@ export type PraiseInput = {
 
 export type PraiseResult =
   | { ok: true; output: AiOutput; attempts: number }
-  | { ok: false; limited?: false; reason: string; attempts: number }
+  // reason は中の文（ログに出さない）。failureReason はログに出してよい、決まった理由の種類。
+  | { ok: false; limited?: false; reason: string; failureReason?: string; attempts: number }
   // 1 日の回数の上限に当たった。理由の文ではなく、はっきり分かる結果にする（診断は 429 にする）。
   | { ok: false; limited: true; attempts: number };
 
 export type PraiseWriter = {
   writePraise(input: PraiseInput): Promise<PraiseResult>;
 };
+
+/**
+ * Claude の呼び出しで投げられたものから、ログに出してよい理由の種類だけを決める。
+ * 状態コード（数字）と、時間切れかどうかだけを見る。エラーの文（message）は見ない・残さない。
+ */
+export function classifyClaudeError(error: unknown): FailureReason {
+  const status = safeStatus((error as { status?: unknown } | null)?.status);
+  if (status !== null) return `claude_http_${status}`;
+  const value = error as { name?: unknown; constructor?: { name?: unknown } } | null;
+  // SDK の時間切れ（APIConnectionTimeoutError）は name が "Error" のことがあるので、クラス名も見る。
+  const names = `${String(value?.name ?? "")} ${String(value?.constructor?.name ?? "")}`;
+  if (/timeout|abort/i.test(names)) return "claude_timeout";
+  return "claude_request_failed";
+}
 
 /** ツールの入力の JSON Schema。shared の Zod から作る。 */
 function buildToolInputSchema(): Anthropic.Messages.Tool.InputSchema {
@@ -131,7 +147,7 @@ export function createPraiseWriter(options: {
   async function callOnce(
     input: PraiseInput,
     previousProblems?: string[],
-  ): Promise<{ raw: unknown } | { problems: string[] }> {
+  ): Promise<{ raw: unknown } | { problems: string[]; failureReason: FailureReason }> {
     try {
       const response = await options.client.messages.create({
         model,
@@ -159,18 +175,25 @@ export function createPraiseWriter(options: {
         (item) => item.type === "tool_use" && item.name === PRAISE_TOOL_NAME,
       );
       if (block?.type !== "tool_use") {
-        return { problems: ["ツールを使って答えていない"] };
+        return {
+          problems: ["ツールを使って答えていない"],
+          failureReason: "claude_invalid_output",
+        };
       }
       return { raw: block.input };
-    } catch {
-      // 中の理由（error の文）は、ここで捨てる。利用者には返さない（ログは別の作業で足す）。
-      return { problems: ["Claude の呼び出しに失敗した"] };
+    } catch (error) {
+      // 中の文（error の message）は捨てる。理由の種類（状態コード・時間切れ）だけを残す。
+      return {
+        problems: ["Claude の呼び出しに失敗した"],
+        failureReason: classifyClaudeError(error),
+      };
     }
   }
 
   return {
     async writePraise(input) {
       let problems: string[] | undefined;
+      let failureReason: FailureReason = "claude_invalid_output";
       // 1 回目と、作り直しの 1 回だけ。
       for (let attempt = 1; attempt <= 2; attempt++) {
         if (!(await options.limiter.tryConsume(input.userId))) {
@@ -181,11 +204,13 @@ export function createPraiseWriter(options: {
           const checked = validatePraiseOutput(result.raw, input, model);
           if (checked.ok) return { ok: true, output: checked.output, attempts: attempt };
           problems = checked.problems;
+          failureReason = "claude_invalid_output";
         } else {
           problems = result.problems;
+          failureReason = result.failureReason;
         }
       }
-      return { ok: false, reason: (problems ?? []).join(" / "), attempts: 2 };
+      return { ok: false, reason: (problems ?? []).join(" / "), failureReason, attempts: 2 };
     },
   };
 }
