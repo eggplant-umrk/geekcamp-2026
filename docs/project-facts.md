@@ -19,7 +19,7 @@
 
 | 設定 | 値 |
 |---|---|
-| 本番の URL | https://nobishiro-m79.pages.dev |
+| 本番の URL | 上の「場所」の表の「本番の URL（画面）」 |
 | 本番の枝（Production branch） | `main` |
 | ルートのフォルダ（Root directory） | リポジトリの一番上（空のまま。`web` にしない。`shared/` を一緒に読むため） |
 | build のコマンド（Build command） | `pnpm --filter web build` |

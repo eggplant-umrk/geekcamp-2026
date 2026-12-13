@@ -131,7 +131,7 @@
    - `VITE_API_BASE_URL` = 本番の API の URL（Worker の URL。デプロイしたあとに分かる。秘密の値ではない）
    - `NODE_VERSION` = `24`、build のコマンドなどは `docs/project-facts.md` の表のとおり
    - `VITE_` で始まる値は画面に埋め込まれて公開される。秘密の値は入れない
-5. デプロイは梅澤がする（12/18 の予定。`docs/plan.md`）。デプロイのコマンドは（要確認。まだ試していない）
+5. API（Worker）のデプロイは梅澤がする（12/18 の予定。画面（Pages）は main に入ると自動で作られる。`docs/plan.md`）。デプロイのコマンドは（要確認。まだ試していない）
 6. Cron は `api/wrangler.jsonc` に書いてある。毎日 UTC 20:00（日本時間の翌朝 5:00）に 1 回
 
 ## 5. 入れたあとに流すコマンド
