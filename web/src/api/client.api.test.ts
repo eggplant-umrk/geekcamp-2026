@@ -126,7 +126,7 @@ describe("診断を作る・ネタ帳に保存する", () => {
   });
 
   it("エラーの返事（401・429）の message が shared の文になる", async () => {
-    for (const code of ["unauthorized", "rate_limited"] as const) {
+    for (const code of ["unauthorized", "rate_limited", "rate_limited_hourly"] as const) {
       const status = code === "unauthorized" ? 401 : 429;
       const api = createApiClient(
         "http://localhost",

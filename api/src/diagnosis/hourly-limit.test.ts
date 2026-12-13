@@ -76,14 +76,19 @@ describe("1 時間あたりの診断の要求の上限", () => {
     expect(HOURLY_DIAGNOSIS_LIMIT).toBe(20);
   });
 
-  it("上限まで通り、超えると 429 rate_limited で GitHub を呼ばない", async () => {
+  it("上限まで通り、超えると 429 rate_limited_hourly（1 時間用の文）で GitHub を呼ばない", async () => {
     const { app, calls } = makeApp({ limit: 2 });
     expect((await post(app)).status).toBe(201);
     expect((await post(app)).status).toBe(201);
     expect(calls.activity).toBe(2);
     const res = await post(app);
     expect(res.status).toBe(429);
-    expect(await res.json()).toMatchObject({ error: { code: "rate_limited" } });
+    expect(await res.json()).toEqual({
+      error: {
+        code: "rate_limited_hourly",
+        message: "短い時間に何度も診断しました。少し時間をおいてから試してください。",
+      },
+    });
     expect(calls.activity).toBe(2);
   });
 

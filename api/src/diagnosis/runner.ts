@@ -47,7 +47,7 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
     async run({ userId, request }) {
       // 1 時間あたりの要求の上限。GitHub を呼ぶ前に数える（ここまででログイン・入力は確かめ済み）。
       if (deps.requestLimiter && !(await deps.requestLimiter.tryConsume(userId))) {
-        throw new DiagnosisError("rate_limited");
+        throw new DiagnosisError("rate_limited_hourly");
       }
       // 回数が尽きた利用者は、GitHub も DB の重い読みも使う前に 429 にする。
       if (deps.limiter && !(await deps.limiter.hasRemaining(userId))) {

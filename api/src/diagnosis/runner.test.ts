@@ -179,7 +179,13 @@ describe("POST /api/diagnoses", () => {
     const app = createApp({ store, runner, auth: createDebugAuth(USER_ID) });
     const res = await post(app, FIXTURE_LOGINS.sophomore);
     expect(res.status).toBe(429);
-    expect(await res.json()).toMatchObject({ error: { code: "rate_limited" } });
+    // 1 日の上限は、1 時間の上限（rate_limited_hourly）ではなく rate_limited のまま。
+    expect(await res.json()).toEqual({
+      error: {
+        code: "rate_limited",
+        message: "今日の診断はここまでです。明日また試してください。",
+      },
+    });
     expect(activityCalls).toBe(0);
     expect(eventCalls).toBe(0);
   });
