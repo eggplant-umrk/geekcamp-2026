@@ -3,12 +3,15 @@ import { DiagnosisSchema, type ErrorResponse } from "@next-commit/shared";
 import { HTTPException } from "hono/http-exception";
 import { type AuthPort, UnauthorizedError } from "./auth";
 import { DiagnosisError } from "./diagnosis/errors";
+import { checkAnswers } from "./questions/answers";
+import { QUESTIONS } from "./questions/questions";
 import type { DiagnosisRunner } from "./routes/diagnosis-runner";
 import {
   createDiagnosisRoute,
   healthRoute,
   latestDiagnosisRoute,
   notebookRoute,
+  questionsRoute,
 } from "./routes/routes";
 import type { DiagnosisStore } from "./store";
 
@@ -43,12 +46,18 @@ export function createApp({ store, runner, auth }: AppDeps) {
       const userId = await auth.getUserId(c.req.raw);
       return c.json(await store.getNotebook(userId), 200);
     })
+    .openapi(questionsRoute, (c) => c.json({ questions: [...QUESTIONS] }, 200))
     .openapi(createDiagnosisRoute, async (c) => {
       if (!runner) {
         return c.json(errorBody("not_implemented", "診断を作る処理がまだ無い"), 503);
       }
       const userId = await auth.getUserId(c.req.raw);
       const request = c.req.valid("json");
+      // 知らない問い・重なった答え・選択肢に無い答えは 400。
+      const problems = checkAnswers(request.answers ?? [], QUESTIONS);
+      if (problems.length > 0) {
+        return c.json(errorBody("invalid_answers", problems.join(" / ")), 400);
+      }
       // runner の返事も、shared の Zod（根拠 ID・イベント ID の実在を含む）で確かめてから返す。
       const diagnosis = DiagnosisSchema.parse(await runner.run({ userId, request }));
       await store.save(diagnosis);

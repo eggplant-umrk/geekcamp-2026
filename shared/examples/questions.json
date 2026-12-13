@@ -1,0 +1,15 @@
+{
+  "questions": [
+    {
+      "id": "q_example_text",
+      "text": "いちばん力を入れて作ったものは何ですか",
+      "answerType": "text"
+    },
+    {
+      "id": "q_example_choice",
+      "text": "1 週間に、開発に使える時間はどのくらいですか",
+      "answerType": "choice",
+      "choices": ["1 時間より短い", "1〜5 時間", "5 時間より長い"]
+    }
+  ]
+}

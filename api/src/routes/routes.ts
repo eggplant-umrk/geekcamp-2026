@@ -5,6 +5,7 @@ import {
   ErrorResponseSchema,
   HealthResponseSchema,
   NotebookSchema,
+  QuestionListSchema,
 } from "@next-commit/shared";
 
 // 道の定義。入出力の形は shared/ の Zod だけを使う。
@@ -46,4 +47,10 @@ export const createDiagnosisRoute = createRoute({
     400: json(ErrorResponseSchema, "入力が正しくない"),
     503: json(ErrorResponseSchema, "診断を作る処理がまだ無い"),
   },
+});
+
+export const questionsRoute = createRoute({
+  method: "get",
+  path: "/api/questions",
+  responses: { 200: json(QuestionListSchema, "AI の短い質問の一覧") },
 });
