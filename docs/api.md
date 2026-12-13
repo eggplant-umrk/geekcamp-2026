@@ -1,0 +1,198 @@
+# API の説明（画面を作る人向け）
+
+**正とする形は `shared/` の Zod（`shared/src/`）。この文書と食い違ったら、`shared/` が正しい。**
+道の宣言は `api/src/routes/routes.ts`、組み立ては `api/src/app.ts`。機械が読む版は `GET /api/doc`（OpenAPI）。
+
+## はじめに
+
+- 返事はすべて JSON。エラーも同じ形（下の「エラー」）。
+- 道は、下の表の 7 行（`/api/doc` と `/api/openapi.json` は同じ行）。ログインが要らないのは `/api/health`・`/api/questions`・`/api/doc`・`/api/openapi.json` の 4 つだけ。ほかの `/api/*` はログインが先に確かめられる（知らない道も、ログインが無ければ 401）。
+- ログインが要る道には、次の見出しを付ける。
+
+  ```
+  Authorization: Bearer <Supabase のアクセストークン>
+  ```
+
+  トークンが無い・形が違う・確かめに落ちたときは 401。（要確認：画面側でのトークンの取り方・更新の仕方は、まだ決まっていない）
+- 送る body は JSON（`Content-Type: application/json`）。大きさの上限は 16KB（超えると 413）。
+- ルートの `pnpm dev` は画面（web）だけを立てる（MSW の見本）。api の見本の app は `api/src/local.ts`（`buildApp`。テストと手元用）で、ログインの代わりに見本の利用者に固定される。本物の Bearer を試せるのは本番の入り口だけ。（要確認：手元で本物のトークンを使う手順）
+
+## 道の一覧
+
+| 道 | ログイン | 何をするか |
+|---|---|---|
+| GET `/api/health` | 要らない | 動いているかを返す |
+| GET `/api/questions` | 要らない | AI の短い質問の一覧 |
+| GET `/api/doc`・`/api/openapi.json` | 要らない | OpenAPI の文書（2 つは同じ中身） |
+| POST `/api/diagnoses` | 要る | 診断を作る |
+| GET `/api/diagnoses/latest` | 要る | いちばん新しい診断 |
+| GET `/api/notebook` | 要る | 話せるネタ帳 |
+| POST `/api/notebook` | 要る | ほめた点をネタ帳に保存する |
+
+### GET /api/health
+
+- 送るもの：なし
+- 返るもの：200 `{ "status": "ok" }`（`HealthResponseSchema`）
+- エラー：なし
+
+### GET /api/questions
+
+診断の前に出す、AI の短い質問。問いはコードで固定してあり、AI は作らない。
+
+- 送るもの：なし
+- 返るもの：200 `QuestionListSchema`（例は `shared/examples/questions.json`）
+
+  ```json
+  {
+    "questions": [
+      { "id": "q_example_text", "text": "いちばん力を入れて作ったものは何ですか", "answerType": "text" },
+      {
+        "id": "q_example_choice",
+        "text": "1 週間に、開発に使える時間はどのくらいですか",
+        "answerType": "choice",
+        "choices": ["1 時間より短い", "1〜5 時間", "5 時間より長い"]
+      }
+    ]
+  }
+  ```
+
+  `answerType` が `text` なら自由に書く問い、`choice` なら `choices` の中から 1 つ選ぶ問い。
+  （要確認：上は shared の例。本物の問いの文は `api/src/questions/questions.ts` を見る）
+- エラー：なし
+
+### GET /api/doc（と /api/openapi.json）
+
+- OpenAPI 3.0 の文書を返す（200）。`/api/doc` と `/api/openapi.json` は同じ中身。
+- 文書の `paths` には、上の道のうち `/api/doc`・`/api/openapi.json` 以外の 5 つの道が入る。
+
+### POST /api/diagnoses
+
+GitHub の活動などから診断を作る。ログインが要る。時間がかかることがある（AI を呼ぶため）。（要確認：かかる時間の目安）
+
+- 送るもの：`CreateDiagnosisRequestSchema`
+
+  | 欄 | 形 | 決まり |
+  |---|---|---|
+  | `githubLogin` | 文字列 | 英数字とハイフン、最大 39 文字、先頭はハイフン以外。**ログインした本人の GitHub の login だけ**（大文字小文字は区別しない） |
+  | `interests` | 文字列の配列 | 0〜5 個。1 語は 1〜50 文字 |
+  | `answers` | 配列（省略できる） | 最大 10 個。1 つは `{ questionId, answerText }`。`answerText` は前後の空白を除いて 1〜200 文字。知らない問い・同じ問いに 2 回・`choice` の問いで選択肢に無い答えは 400 |
+
+  余計な欄を付けると 400（`strictObject`）。例（`shared/examples/diagnosis-request-with-answers.json`）：
+
+  ```json
+  {
+    "githubLogin": "example",
+    "interests": ["web"],
+    "answers": [
+      { "questionId": "q_example_text", "answerText": "友だちと作った時間割アプリ" },
+      { "questionId": "q_example_choice", "answerText": "1〜5 時間" }
+    ]
+  }
+  ```
+
+- 返るもの：201 `DiagnosisSchema`。例は `shared/examples/some-activity.json`（少し活動がある人）と `shared/examples/freshman-empty.json`（初めての 1 年生）。主な欄：
+
+  | 欄 | 中身 |
+  |---|---|
+  | `id` / `userId` / `createdAt` | 診断の ID・利用者の ID・作った日時 |
+  | `evidences` | コードが作った根拠の一覧 |
+  | `level` | コードが決めたレベルと、数えた数（`counts`） |
+  | `diff` | 前回との差分。初めての診断は `null` |
+  | `eventCandidates` | コードが絞ったイベントの候補 |
+  | `ai` | AI の出力：`praises`（ほめる点。必ず根拠 ID つき）・`gaps`・`nextActions`（1〜3 個）・`recommendedEvents`・`model` |
+
+  `ai` が引用する根拠 ID・イベント ID は、必ず `evidences`・`eventCandidates` の中にある。
+- エラー：400・401・403・413・422・429・502・503・500（下の「エラー」）。
+
+### GET /api/diagnoses/latest
+
+- 送るもの：なし（ログインだけ）
+- 返るもの：200 `DiagnosisSchema`（上と同じ）
+- エラー：401。診断がまだ無い人は 404 `not_found`（「見つかりませんでした。」）。画面は「まだ診断していない」として扱える。
+
+### GET /api/notebook
+
+- 送るもの：なし（ログインだけ）
+- 返るもの：200 `NotebookSchema`（例は `shared/examples/notebook.json`）。`savedPraises` は保存したほめ言葉の配列で、保存が無ければ空。1 つは次の形（短く書いた）：
+
+  ```json
+  {
+    "id": "sp_1",
+    "diagnosisId": "dg_example_active_1",
+    "savedAt": "2026-12-01T21:10:00+09:00",
+    "praise": { "text": "todo-app を作り始めてから、…", "evidenceIds": ["ev_github_repo_1"] },
+    "evidences": [{ "id": "ev_github_repo_1", "kind": "github_repo", "title": "todo-app", "…": "…" }]
+  }
+  ```
+
+  `evidences` は、ほめ言葉が引用した根拠の写し（面接で根拠を見せられる）。
+- エラー：401
+
+### POST /api/notebook
+
+診断のほめた点を 1 つ、ネタ帳に保存する。
+
+- 送るもの：`SavePraiseRequestSchema`
+
+  | 欄 | 形 | 決まり |
+  |---|---|---|
+  | `diagnosisId` | 文字列 | 保存したいほめた点がある診断の ID（自分の診断だけ） |
+  | `praiseIndex` | 整数 | 診断の `ai.praises` の何番目か（0 から） |
+
+  例（`shared/examples/save-praise-request.json`）：`{ "diagnosisId": "dg_example_active_2", "praiseIndex": 0 }`
+- 返るもの：201 `SavedPraiseSchema`（保存した）。同じ点がすでに保存してあったときは 200 で、今あるものを返す。
+- エラー：400・401・404（診断が無い、他人の診断、または番号のほめた点が無い。どれも同じ 404）・413
+
+## エラー
+
+どの道のどのエラーも、同じ形で返る（`ErrorResponseSchema`）。形・code の一覧・文は `shared/src/error.ts`。
+
+```json
+{ "error": { "code": "unauthorized", "message": "ログインしてください。" } }
+```
+
+- `message` は**画面にそのまま出せる日本語の文**。内部の理由（例外の文・環境変数の名前など）は入らない。
+- 画面は `code` で分岐してもよいが、出す文は `message` をそのまま使う。
+
+| status | code | message（画面に出る文） | 起きるとき |
+|---|---|---|---|
+| 400 | `invalid_request` | 入力が正しくありません。内容を見直してください。 | body が壊れている・形に合わない |
+| 400 | `invalid_answers` | 質問への答えが正しくありません。選び直してください。 | 知らない問い・重なった答え・選択肢に無い答え |
+| 401 | `unauthorized` | ログインしてください。 | Bearer が無い・正しくない |
+| 403 | `forbidden_login` | 自分の GitHub アカウントだけ診断できます。 | 他人の login。本人の login を引けないときも |
+| 404 | `not_found` | 見つかりませんでした。 | 診断が無い・知らない道 |
+| 413 | `payload_too_large` | 入力が大きすぎます。 | body が 16KB を超えた |
+| 422 | `no_evidence` | 活動の根拠が見つからないので、診断を作れません。 | 公開の活動が 1 件も無い |
+| 429 | `rate_limited` | 今日の診断はここまでです。明日また試してください。 | 1 日の回数の上限（回数は `docs/numbers.md` の上限。日付は日本時間） |
+| 500 | `internal_error` | サーバーでエラーが起きました。少し待ってから試してください。 | 想定外のエラー |
+| 502 | `github_unavailable` | GitHub から活動を取れませんでした。少し待ってから試してください。 | GitHub が使えない |
+| 502 | `ai_failed` | AI の呼び出しに失敗しました。少し待ってから試してください。 | AI の呼び出しの失敗 |
+| 502 | `ai_invalid` | AI の答えを診断にできませんでした。少し待ってから試してください。 | AI の答えが診断の決まりに合わない |
+| 503 | `not_implemented` | この機能はまだ使えません。 | 診断を作る処理が付いていない口 |
+| 503 | `misconfigured` | サーバーの設定が足りません。管理する人に知らせてください。 | サーバーの環境変数が足りない（全部の道で返る） |
+
+## 画面との関係
+
+取得先は環境変数 `VITE_API_MODE` で選ぶ（`web/README.md`）。
+
+| 値 | どこから取るか |
+|---|---|
+| `mock`（既定） | MSW の見本。api は要らない |
+| `demo` | 発表用の見本。外へ一切問い合わせない |
+| `api` | 本物の api/。`VITE_API_BASE_URL` に置き場所を書く（例は `web/.env.example`） |
+
+- 取りに行く処理は `web/src/api/client.ts` にまとまっている。道の名前は `web/src/api/endpoints.ts`（`latestDiagnosis`・`notebook`・`saveNotebookPraise`・`questions`）。
+- 型つきの呼び出し口は `createApiClient()`（`hono/client`）。返事は shared の Zod で確かめてから返る。
+- エラーの返事のとき、`client.ts` は `ApiError` を投げる。`error.message` が上の表の文（読めない返事・JSON でない返事は「通信に失敗しました。」）なので、**そのまま画面に出せる**。`error.status` と `error.code`（読めなかったときは `undefined`）も持つ。
+
+  ```ts
+  try {
+    await fetchLatestDiagnosis();
+  } catch (error) {
+    // ApiError なら message をそのまま出す
+    const text = error instanceof Error ? error.message : "通信に失敗しました。";
+  }
+  ```
+
+- 今の `client.ts` が出している取得の関数は `fetchLatestDiagnosis`・`fetchNotebook` の 2 つ。診断を作る・ネタ帳に保存する・質問を取る呼び出しは、まだ関数になっていない。（要確認：画面の担当が足すか、api 側で足すか）
+- `mock` の MSW（`web/src/mocks/handlers.ts`）が見本を返すのは、`GET /api/diagnoses/latest` と `GET /api/notebook` の 2 本だけ。ほかの道は見本が無い。（要確認：`demo` が `POST /api/notebook` などをどう扱うか）
