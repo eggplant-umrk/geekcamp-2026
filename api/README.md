@@ -70,7 +70,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - 診断の要求の 1 時間の上限（`src/diagnosis/hourly-limit.ts`）：1 人 1 時間あたりの回数（値は `docs/numbers.md` の上限）。ログインと入力の確かめ（401・400・403）のあと、GitHub を呼ぶ前に 1 回数え、超えたら 429 `rate_limited`（shared の文のまま）で GitHub も DB の重い読みもしない。根拠が 0 件の 422・GitHub の 502 になる要求も数える。枠は日本時間の 1 時間（`2026-12-13T09` の形）。本番は `diagnosis_requests` 表（主キー `user_id`・`hour_jst`）に、1 本の `insert ... on conflict do update`（`count < 上限` のときだけ足す）で数えるので、同時に来ても超えない。`createProductionApp` は `ProductionRunnerDeps`（型）で渡し忘れを防ぐ。見本・手元は渡さず、上限なし。古い行は消していない（数が増えたら消す作業を足す）。本物の DB での動きは未確認
 - 回数の上限は、GitHub を呼ぶ前に見る。`UsageLimiter.hasRemaining`（数えずに残りだけ見る）を足し、runner の最初で残りが無ければすぐ 429 `rate_limited`
 - 公開の道（health・questions・openapi）以外の `/api/*` は、入力を読む前にログインを確かめる（`app.ts` の中間処理。付け忘れても 401）。body は `MAX_BODY_BYTES`（16KB）まで、超えたら 413。`githubLogin` は GitHub の形（英数字とハイフン・39 文字まで・先頭はハイフン以外）、`interests` の 1 語は 50 文字まで（`shared/src/api.ts`）
-- 502 の `ai_failed`・`ai_invalid` は決まった日本語の文だけ返す。中の理由は返さず捨てている（ログは別の作業で足す）
+- 502 の `ai_failed`・`ai_invalid` は決まった日本語の文だけ返す。中の理由は利用者には返さない（ログには「理由の種類」だけ出す。下の「ログに残すもの・残さないもの」）
 - 時間切れ：GitHub と JWKS の取得は 5 秒、Claude は 30 秒。JWKS の取得中は Promise を共有し、同時の取りに行きを 1 つにまとめる
 - Supabase の匿名サインイン（`is_anonymous: true`）はログイン扱いにしない（null）
 - 保存したほめ言葉の ID は `crypto.randomUUID` から作る（`sp_` ＋ ハイフンを除いた UUID）
@@ -87,4 +87,11 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - 1 回の呼び出しごとに 1 行、JSON を `console.log` する（Workers のログに出る）。いちばん外側の中間処理なので、OPTIONS・ログイン前の 401 も 1 行出る。返事に `X-Request-Id` を付ける（`cf-ray` があればそれ、無ければ `crypto.randomUUID`）
 - 残すもの：`type`・`requestId`・`method`・`path`（パスだけ）・`durationMs`・`status`・エラーなら shared の `errorCode`。知らない道は 40 文字で切る。Cron は `type: "scheduled"`・`kind`・`durationMs`・`status`・`requests`・`saved`・`failed`
 - 残さないもの：Authorization・Cookie などの見出し、body、クエリ、userId、GitHub の login、IP、User-Agent、エラーの中身の文、キー・トークン・接続文字列
+- 失敗の理由（`src/failure-log.ts`）：AI・GitHub・ログインの鍵・設定の不足で失敗したとき、要求の行とは別に 1 行（`type: "failure"`・同じ `requestId`・`area`・`reason`）を同じ出力先に出す。`reason` は決まった短い文字列だけ（`FAILURE_REASON_PATTERN` に合わないものは、中身を出さず `unknown`）。利用者に返す文・状態は変えない
+  - `claude_http_<状態コード>`・`claude_timeout`・`claude_request_failed`・`claude_invalid_output`（AI の答えが形・根拠 ID・イベント ID の確かめに落ちた）
+  - `github_http_<状態コード>`・`github_timeout`・`github_connect_failed`・`github_bad_json`・`github_bad_shape`・`github_graphql_errors`・`github_unknown`
+  - `jwks_fetch_failed`（ログインの鍵を取れなかった。古い鍵で通った場合も出る）
+  - `env_missing:<名前>`（足りない環境変数の名前だけ。値は出さない。名前は `API_ENV_NAMES` のものだけ）
+  - 状態コードは数字だけ。エラーの文（message）・SDK のエラーの本文・GitHub や Claude の返事の中身は、渡さないし出さない。根拠が 0 件の 422 と上限の 429 は、失敗の理由が無いので出さない
+  - 仕組み：request-log の中間処理が、要求（`Request`）に出力口を結びつける。`app.ts` の `onError`（`DiagnosisError` の `reason`）とログインの確かめ（`auth.ts`）が、その要求の口に理由を渡す
 - `createApp` の `requestLog`（出力先）を渡したときだけ出る。本番（`production.ts`）は `consoleLogSink` を渡す。テストは偽の出力先を渡す

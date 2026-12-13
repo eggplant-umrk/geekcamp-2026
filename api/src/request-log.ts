@@ -1,11 +1,13 @@
 import { ERROR_CODES } from "@next-commit/shared";
 import type { MiddlewareHandler } from "hono";
+import { bindFailureReporter, failureLine } from "./failure-log";
 
 // 1 回の呼び出しごとに 1 行のログ（JSON 1 行）。本番は console.log（Workers のログに出る）。
 //
 // 残すもの（これだけ）：
 //   要求の ID・道（パスだけ）・メソッド・かかった時間（ミリ秒）・結果（status と、エラーなら error code）
 //   Cron は、種類・かかった時間・結果の数（requests・saved・failed）・status
+//   失敗したときは別に 1 行（type: "failure"）：requestId・area・reason（決まった短い種類だけ。failure-log.ts）
 //
 // 残さないもの（欄に足さない。足すときは梅澤に聞く）：
 //   Authorization・Cookie などの見出し、body、クエリ、userId、GitHub の login、IP、User-Agent、
@@ -88,6 +90,12 @@ export function createRequestLogMiddleware(options: RequestLogOptions): Middlewa
     const started = now();
     const rayId = c.req.header("cf-ray");
     const requestId = rayId && REQUEST_ID_PATTERN.test(rayId) ? rayId : newId();
+    // 失敗の理由の種類（failure-log.ts）は、同じ requestId を付けて、同じ出力先に 1 行ずつ出す。
+    // 結びつけは Request と Context の両方に。bodyLimit が c.req.raw を作り直すので、
+    // 後ろの onError は Context（要求の間ずっと同じ）で探す。ログインの確かめは Request で探す。
+    const report = (reason: string) => options.sink(failureLine(requestId, reason));
+    bindFailureReporter(c.req.raw, report);
+    bindFailureReporter(c, report);
     await next();
     c.res.headers.set("X-Request-Id", requestId);
     const errorCode = c.res.status >= 400 ? await readErrorCode(c.res) : undefined;

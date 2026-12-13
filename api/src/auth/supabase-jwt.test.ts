@@ -191,6 +191,26 @@ describe("createSupabaseJwtVerifier", () => {
     expect(await flaky.verify(token)).toBeNull();
   });
 
+  it("鍵を取れなかったとき onFailure に jwks_fetch_failed だけが渡る（例外の文は渡らない）", async () => {
+    const broken = createSupabaseJwtVerifier({
+      env: { SUPABASE_URL },
+      now: () => NOW_MS,
+      fetchJwks: async () => {
+        throw new Error("secret-network-detail");
+      },
+    });
+    const reasons: string[] = [];
+    const token = await makeToken();
+    expect(await broken.verify(token, { onFailure: (reason) => reasons.push(reason) })).toBeNull();
+    expect(reasons).toEqual(["jwks_fetch_failed"]);
+    // 取れているとき（持っている鍵）は呼ばれない。
+    const none: string[] = [];
+    expect(await verifier.verify(token, { onFailure: (reason) => none.push(reason) })).toEqual({
+      userId: USER_ID,
+    });
+    expect(none).toEqual([]);
+  });
+
   it("匿名サインイン（is_anonymous: true）は null", async () => {
     expect(await verifier.verify(await makeToken({ payload: { is_anonymous: true } }))).toBeNull();
     expect(await verifier.verify(await makeToken({ payload: { is_anonymous: false } }))).toEqual({

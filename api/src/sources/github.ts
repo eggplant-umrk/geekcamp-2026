@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type FailureReason, safeStatus } from "../failure-log";
 
 // 本物の GitHub GraphQL の取得。fetch と env は引数で受け取る（テストで差し替える）。
 // 返事は、evidence/github.ts の githubResponseToEvidences がそのまま受け付ける形で返す。
@@ -93,9 +94,15 @@ const UserIdResponseSchema = z.object({
 
 const ErrorsSchema = z.array(z.unknown()).min(1);
 
-/** 値を含まない、分かる理由のエラー。 */
+/**
+ * 値を含まない、分かる理由のエラー。
+ * reason は、ログに出してよい理由の種類（failure-log.ts）。message は出さない。
+ */
 export class GithubFetchError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly reason: FailureReason = "github_unknown",
+  ) {
     super(message);
     this.name = "GithubFetchError";
   }
@@ -104,7 +111,7 @@ export class GithubFetchError extends Error {
 function resolveFetch(options: GithubFetchOptions): FetchLike {
   if (options.fetch) return options.fetch;
   const global = (globalThis as unknown as { fetch?: FetchLike }).fetch;
-  if (!global) throw new GithubFetchError("fetch が使えません");
+  if (!global) throw new GithubFetchError("fetch が使えません", "github_connect_failed");
   return global;
 }
 
@@ -127,23 +134,35 @@ async function postGraphql(
       body: JSON.stringify({ query, variables }),
       signal: timeoutSignal(GITHUB_TIMEOUT_MS),
     });
-  } catch {
-    throw new GithubFetchError("GitHub に接続できませんでした");
+  } catch (error) {
+    // 時間切れ（AbortSignal.timeout）かどうかだけを見分ける。エラーの文は残さない。
+    const name = String((error as { name?: unknown } | null)?.name ?? "");
+    throw new GithubFetchError(
+      "GitHub に接続できませんでした",
+      /timeout|abort/i.test(name) ? "github_timeout" : "github_connect_failed",
+    );
   }
   if (response.status !== 200) {
-    throw new GithubFetchError(`GitHub が HTTP ${response.status} を返しました`);
+    const status = safeStatus(response.status);
+    throw new GithubFetchError(
+      `GitHub が HTTP ${response.status} を返しました`,
+      status === null ? "github_unknown" : `github_http_${status}`,
+    );
   }
   let json: unknown;
   try {
     json = await response.json();
   } catch {
-    throw new GithubFetchError("GitHub の返事が JSON ではありません");
+    throw new GithubFetchError("GitHub の返事が JSON ではありません", "github_bad_json");
   }
   if (typeof json === "object" && json !== null && "errors" in json) {
     const errors = ErrorsSchema.safeParse((json as { errors: unknown }).errors);
     if (errors.success) {
       const count = errors.data.length;
-      throw new GithubFetchError(`GitHub の返事に errors が含まれています（${count} 件）`);
+      throw new GithubFetchError(
+        `GitHub の返事に errors が含まれています（${count} 件）`,
+        "github_graphql_errors",
+      );
     }
   }
   return json;
@@ -158,13 +177,21 @@ export async function fetchGithubRepositories(
   options: GithubFetchOptions,
 ): Promise<unknown> {
   const token = options.env.GITHUB_TOKEN;
-  if (!token) throw new GithubFetchError("環境変数 GITHUB_TOKEN が設定されていません");
+  if (!token) {
+    throw new GithubFetchError(
+      "環境変数 GITHUB_TOKEN が設定されていません",
+      "env_missing:GITHUB_TOKEN",
+    );
+  }
   const fetchFn = resolveFetch(options);
 
   const idJson = await postGraphql(fetchFn, token, USER_ID_QUERY, { login: githubLogin });
   const idParsed = UserIdResponseSchema.safeParse(idJson);
   if (!idParsed.success) {
-    throw new GithubFetchError("GitHub の返事の形が違います（利用者の ID が取れません）");
+    throw new GithubFetchError(
+      "GitHub の返事の形が違います（利用者の ID が取れません）",
+      "github_bad_shape",
+    );
   }
 
   return postGraphql(fetchFn, token, REPOSITORIES_QUERY, {

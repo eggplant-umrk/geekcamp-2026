@@ -101,8 +101,8 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         if (praise.limited) {
           throw new DiagnosisError("rate_limited");
         }
-        // praise.reason（中の理由）は返さずに捨てる。利用者には決まった文だけ（ログは別の作業で足す）。
-        throw new DiagnosisError("ai_failed");
+        // praise.reason（中の文）は返さず、ログにも出さない。理由の種類（failureReason）だけを渡す。
+        throw new DiagnosisError("ai_failed", praise.failureReason);
       }
 
       const parsed = DiagnosisSchema.safeParse({
@@ -117,9 +117,9 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         ai: praise.output,
       });
       // 書き手が確かめを通さずに、ない根拠 ID などを返したときは 502 にする。
-      // Zod の path など内部の形は返さずに捨てる（ログは別の作業で足す）。
+      // Zod の path など内部の形は返さず、ログにも出さない（理由の種類だけ）。
       if (!parsed.success) {
-        throw new DiagnosisError("ai_invalid");
+        throw new DiagnosisError("ai_invalid", "claude_invalid_output");
       }
       return parsed.data;
     },
