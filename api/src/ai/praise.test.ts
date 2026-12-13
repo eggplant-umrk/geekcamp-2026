@@ -4,10 +4,13 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import example from "../../../shared/examples/some-activity.json";
+import { createAnthropicClient } from "./client";
 import {
+  AI_MAX_TOKENS,
   AI_MODEL,
   createMemoryUsageLimiter,
   createPraiseWriter,
+  DAILY_CALL_LIMIT,
   PRAISE_TOOL_NAME,
   type PraiseInput,
   type UsageLimiter,
@@ -213,5 +216,49 @@ describe("validatePraiseOutput", () => {
       expect(result.problems.join("\n")).toContain("ev_not_exist");
       expect(result.problems.join("\n")).toContain("evt_not_exist");
     }
+  });
+});
+
+describe("本物の書き手のつなぎ（キャッシュ・上限・モデル）", () => {
+  it("system にキャッシュの印が付き、max_tokens とモデルが決めた値", async () => {
+    replies = [json(toolUseResponse(goodBody))];
+    await makeWriter().writePraise(input);
+    const body = requests[0] as {
+      system: Array<{ type: string; cache_control?: { type: string } }>;
+      max_tokens: number;
+      model: string;
+    };
+    expect(Array.isArray(body.system)).toBe(true);
+    expect(body.system[0]?.cache_control).toEqual({ type: "ephemeral" });
+    expect(body.max_tokens).toBe(AI_MAX_TOKENS);
+    expect(AI_MAX_TOKENS).toBe(1500);
+    expect(DAILY_CALL_LIMIT).toBe(10);
+    expect(body.model).toBe("claude-sonnet-5-5");
+  });
+});
+
+describe("createAnthropicClient", () => {
+  it("キーがあれば client を作れる", () => {
+    expect(createAnthropicClient({ ANTHROPIC_API_KEY: "sk-test-secret-value" })).toBeDefined();
+  });
+
+  it("キーが無い・空だと作れず、エラーの文にキーの値は出ない", () => {
+    expect(() => createAnthropicClient({})).toThrow(/ANTHROPIC_API_KEY/);
+    expect(() => createAnthropicClient({ ANTHROPIC_API_KEY: "  " })).toThrow(/ANTHROPIC_API_KEY/);
+    try {
+      createAnthropicClient({ ANTHROPIC_API_KEY: "" });
+    } catch (error) {
+      expect((error as Error).message).not.toContain("sk-");
+    }
+  });
+
+  it("作った client で偽の Claude に届き、書き手が動く", async () => {
+    replies = [json(toolUseResponse(goodBody))];
+    const writer = createPraiseWriter({
+      client: createAnthropicClient({ ANTHROPIC_API_KEY: "sk-test-secret-value" }),
+      limiter: createMemoryUsageLimiter({ now: () => new Date("2026-12-12T00:00:00Z") }),
+    });
+    const result = await writer.writePraise(input);
+    expect(result.ok).toBe(true);
   });
 });
