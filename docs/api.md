@@ -194,5 +194,16 @@ GitHub の活動などから診断を作る。ログインが要る。時間が�
   }
   ```
 
-- 今の `client.ts` が出している取得の関数は `fetchLatestDiagnosis`・`fetchNotebook` の 2 つ。診断を作る・ネタ帳に保存する・質問を取る呼び出しは、まだ関数になっていない。（要確認：画面の担当が足すか、api 側で足すか）
-- `mock` の MSW（`web/src/mocks/handlers.ts`）が見本を返すのは、`GET /api/diagnoses/latest` と `GET /api/notebook` の 2 本だけ。ほかの道は見本が無い。（要確認：`demo` が `POST /api/notebook` などをどう扱うか）
+- `web/src/api/client.ts` が出している関数は 5 つ。画面にはまだつながっていない（つなぐのは画面の担当）。
+
+  | 関数 | 道 | 引数 → 返すもの |
+  |---|---|---|
+  | `fetchLatestDiagnosis()` | GET `/api/diagnoses/latest` | → `Diagnosis` |
+  | `fetchNotebook()` | GET `/api/notebook` | → `Notebook` |
+  | `fetchQuestions()` | GET `/api/questions` | → `QuestionList` |
+  | `createDiagnosis(request)` | POST `/api/diagnoses`（201） | `CreateDiagnosisRequest`（`githubLogin`・`interests`・`answers`）→ `Diagnosis` |
+  | `savePraise(request)` | POST `/api/notebook`（200・201 どちらも成功） | `SavePraiseRequest`（`diagnosisId`・`praiseIndex`）→ `SavedPraise` |
+
+  返事は shared の Zod で確かめてから返す。エラーの返事は `ApiError`（`message` は shared の日本語の文、`status`、`code`）を投げる。
+- ログインのトークン：`setAccessTokenProvider(() => トークンまたは null)` で、トークンを返す関数を登録する（取り方は画面の担当が決める。非同期でもよい）。api のときだけ、`Authorization: Bearer <トークン>` が付く。mock・demo では使わない。テストでは `createFetchers(api, getAccessToken)` に直接渡せる。
+- `mock` の MSW（`web/src/mocks/handlers.ts`）は 5 本の道に見本を返す（診断を作る・保存は、入力を見ずに 201 で見本を返す）。`demo` は `createDiagnosis`（入力は見ず、次の見本の診断）・`savePraise`・`fetchQuestions` も、外へ問い合わせずに見本で返す。

@@ -1,6 +1,20 @@
 import type { AppType } from "@next-commit/api";
-import type { Diagnosis, ErrorCode, Notebook } from "@next-commit/shared";
-import { DiagnosisSchema, ErrorResponseSchema, NotebookSchema } from "@next-commit/shared";
+import type {
+  CreateDiagnosisRequest,
+  Diagnosis,
+  ErrorCode,
+  Notebook,
+  QuestionList,
+  SavedPraise,
+  SavePraiseRequest,
+} from "@next-commit/shared";
+import {
+  DiagnosisSchema,
+  ErrorResponseSchema,
+  NotebookSchema,
+  QuestionListSchema,
+  SavedPraiseSchema,
+} from "@next-commit/shared";
 import { hc } from "hono/client";
 import { createDemoBackend, createDemoFetchers, parseDemoOptions } from "../demo/backend";
 import { apiBaseUrl, apiMode, currentSearch } from "./mode";
@@ -60,31 +74,91 @@ async function parseResponse<T>(
   return schema.parse(await response.json());
 }
 
+/** ログインのトークンを返す関数。取り方は画面の担当が決める。無ければ null。 */
+export type AccessTokenProvider = () => string | null | Promise<string | null>;
+
 /** 取得の関数を作る。api に向けたテストでは、fetch を差し替えた口を渡す。 */
-export function createFetchers(api: ReturnType<typeof createApiClient>) {
+export function createFetchers(
+  api: ReturnType<typeof createApiClient>,
+  getAccessToken?: AccessTokenProvider,
+) {
+  /** トークンがあれば Authorization: Bearer を付ける。 */
+  async function authOptions(): Promise<{ headers: Record<string, string> }> {
+    const token = getAccessToken ? await getAccessToken() : null;
+    return { headers: token ? { Authorization: `Bearer ${token}` } : {} };
+  }
+
   return {
     /** いちばん新しい診断の結果を取る。 */
     async fetchLatestDiagnosis(): Promise<Diagnosis> {
-      const response = await api.api.diagnoses.latest.$get();
+      const response = await api.api.diagnoses.latest.$get(undefined, await authOptions());
       return parseResponse(response, DiagnosisSchema);
     },
     /** 話せるネタ帳を取る。 */
     async fetchNotebook(): Promise<Notebook> {
-      const response = await api.api.notebook.$get();
+      const response = await api.api.notebook.$get(undefined, await authOptions());
       return parseResponse(response, NotebookSchema);
     },
+    /** AI の短い質問の一覧を取る。ログインは要らない。 */
+    async fetchQuestions(): Promise<QuestionList> {
+      const response = await api.api.questions.$get();
+      return parseResponse(response, QuestionListSchema);
+    },
+    /** 診断を作る（POST /api/diagnoses。201）。ログインが要る。 */
+    async createDiagnosis(request: CreateDiagnosisRequest): Promise<Diagnosis> {
+      const response = await api.api.diagnoses.$post({ json: request }, await authOptions());
+      return parseResponse(response, DiagnosisSchema);
+    },
+    /** ほめた点をネタ帳に保存する（POST /api/notebook。200 も 201 も成功）。ログインが要る。 */
+    async savePraise(request: SavePraiseRequest): Promise<SavedPraise> {
+      const response = await api.api.notebook.$post({ json: request }, await authOptions());
+      return parseResponse(response, SavedPraiseSchema);
+    },
+  };
+}
+
+// ログインのトークンの取り方は、画面の担当が setAccessTokenProvider で渡す（取り方はここでは決めない）。
+let accessTokenProvider: AccessTokenProvider | undefined;
+
+/** ログインのトークンを返す関数を登録する。api のときだけ使われる（mock・demo は使わない）。 */
+export function setAccessTokenProvider(provider: AccessTokenProvider | undefined): void {
+  accessTokenProvider = provider;
+}
+
+type Fetchers = ReturnType<typeof createFetchers>;
+
+/** demo の見本を、api と同じ形の関数にそろえる。入力は見ず、見本の流れどおりに返す。 */
+function createDemoApiFetchers(): Fetchers {
+  const demo = createDemoFetchers(createDemoBackend(parseDemoOptions(currentSearch())));
+  return {
+    fetchLatestDiagnosis: demo.fetchLatestDiagnosis,
+    fetchNotebook: demo.fetchNotebook,
+    fetchQuestions: demo.fetchQuestions,
+    createDiagnosis: () => demo.createDiagnosis(),
+    savePraise: (request) => demo.savePraise(request.diagnosisId, request.praiseIndex),
   };
 }
 
 // queryFn に渡すので、引数なしの関数として出す（react-query が引数を渡しても影響しない）。
 // demo のときは、外へ問い合わせず、見本（web/src/demo/）を返す。fetch も MSW も使わない。
-const fetchers =
+const fetchers: Fetchers =
   apiMode === "demo"
-    ? createDemoFetchers(createDemoBackend(parseDemoOptions(currentSearch())))
-    : createFetchers(client);
+    ? createDemoApiFetchers()
+    : createFetchers(client, () => (accessTokenProvider ? accessTokenProvider() : null));
 
 /** いちばん新しい診断の結果を取る。 */
 export const fetchLatestDiagnosis = (): Promise<Diagnosis> => fetchers.fetchLatestDiagnosis();
 
 /** 話せるネタ帳を取る。 */
 export const fetchNotebook = (): Promise<Notebook> => fetchers.fetchNotebook();
+
+/** AI の短い質問の一覧を取る。 */
+export const fetchQuestions = (): Promise<QuestionList> => fetchers.fetchQuestions();
+
+/** 診断を作る。demo では入力を見ず、次の見本の診断を返す。 */
+export const createDiagnosis = (request: CreateDiagnosisRequest): Promise<Diagnosis> =>
+  fetchers.createDiagnosis(request);
+
+/** ほめた点をネタ帳に保存する。 */
+export const savePraise = (request: SavePraiseRequest): Promise<SavedPraise> =>
+  fetchers.savePraise(request);

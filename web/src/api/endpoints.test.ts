@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  createDiagnosisRoute,
   latestDiagnosisRoute,
   notebookRoute,
+  questionsRoute,
   savePraiseRoute,
 } from "../../../api/src/routes/routes";
 import { endpoints } from "./endpoints";
@@ -16,6 +18,11 @@ describe("endpoints", () => {
 
   it("ネタ帳の道が api/ と同じ", () => {
     expect(endpoints.notebook).toBe(notebookRoute.path);
+  });
+
+  it("診断を作る道・質問の道が api/ と同じ", () => {
+    expect(endpoints.createDiagnosis).toBe(createDiagnosisRoute.path);
+    expect(endpoints.questions).toBe(questionsRoute.path);
   });
 
   it("ネタ帳に保存する道が api/ と同じ", () => {
