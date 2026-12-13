@@ -59,7 +59,7 @@ describe.skipIf(!enabled)("AI の評価（本物の Claude）", () => {
               run,
               ok: false,
               failed: "writer",
-              note: result.reason.slice(0, 80),
+              note: "reason" in result ? result.reason.slice(0, 80) : "回数の上限",
             });
             continue;
           }
