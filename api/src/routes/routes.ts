@@ -28,14 +28,18 @@ export const latestDiagnosisRoute = createRoute({
   path: "/api/diagnoses/latest",
   responses: {
     200: json(DiagnosisSchema, "いちばん新しい診断"),
-    404: json(ErrorResponseSchema, "診断がまだ無い"),
+    401: json(ErrorResponseSchema, "ログインが要る（unauthorized）"),
+    404: json(ErrorResponseSchema, "診断がまだ無い（not_found）"),
   },
 });
 
 export const notebookRoute = createRoute({
   method: "get",
   path: "/api/notebook",
-  responses: { 200: json(NotebookSchema, "話せるネタ帳") },
+  responses: {
+    200: json(NotebookSchema, "話せるネタ帳"),
+    401: json(ErrorResponseSchema, "ログインが要る（unauthorized）"),
+  },
 });
 
 export const savePraiseRoute = createRoute({
@@ -47,8 +51,10 @@ export const savePraiseRoute = createRoute({
   responses: {
     200: json(SavedPraiseSchema, "同じ点が既に保存してあったので、今あるものを返した"),
     201: json(SavedPraiseSchema, "保存した"),
-    400: json(ErrorResponseSchema, "入力が正しくない"),
-    404: json(ErrorResponseSchema, "その診断、またはほめた点が無い"),
+    400: json(ErrorResponseSchema, "入力が正しくない（invalid_request）"),
+    401: json(ErrorResponseSchema, "ログインが要る（unauthorized）"),
+    404: json(ErrorResponseSchema, "その診断、またはほめた点が無い（not_found）"),
+    413: json(ErrorResponseSchema, "入力が大きすぎる（payload_too_large）"),
   },
 });
 
@@ -60,10 +66,14 @@ export const createDiagnosisRoute = createRoute({
   },
   responses: {
     201: json(DiagnosisSchema, "診断を作った"),
-    400: json(ErrorResponseSchema, "入力が正しくない"),
-    403: json(ErrorResponseSchema, "自分の GitHub アカウント以外は診断できない（forbidden_login）"),
-    429: json(ErrorResponseSchema, "今日の回数の上限に達した（rate_limited）"),
-    503: json(ErrorResponseSchema, "診断を作る処理がまだ無い"),
+    400: json(ErrorResponseSchema, "入力が正しくない（400 系）"),
+    401: json(ErrorResponseSchema, "ログインが要る（unauthorized）"),
+    403: json(ErrorResponseSchema, "自分以外の GitHub は診断できない"),
+    413: json(ErrorResponseSchema, "入力が大きすぎる（payload_too_large）"),
+    422: json(ErrorResponseSchema, "活動の根拠が無い（no_evidence）"),
+    429: json(ErrorResponseSchema, "今日の回数の上限に達した"),
+    502: json(ErrorResponseSchema, "GitHub・AI が使えない（502 系）"),
+    503: json(ErrorResponseSchema, "診断を作る処理がまだ無い（not_implemented）"),
   },
 });
 

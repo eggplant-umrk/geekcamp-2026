@@ -1,16 +1,25 @@
+import { ERROR_STATUS } from "@next-commit/shared";
+
+/** 診断を作る途中で起きる、返す形の決まったエラーの code。 */
+export type DiagnosisErrorCode =
+  | "no_evidence"
+  | "rate_limited"
+  | "github_unavailable"
+  | "ai_failed"
+  | "ai_invalid";
+
 /**
  * 診断を作る途中で起きた、返す形の決まったエラー。
- * app.ts の onError が status とコードをそのまま返す。
+ * app.ts の onError が、code の状態と shared/ の決まった文で返す（ここに理由の文は持たない）。
  */
 export class DiagnosisError extends Error {
-  constructor(
-    /** 返す HTTP の状態。 */
-    readonly status: 422 | 429 | 502,
-    /** 機械が読む短い名前。 */
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
+  constructor(readonly code: DiagnosisErrorCode) {
+    super(code);
     this.name = "DiagnosisError";
+  }
+
+  /** 返す HTTP の状態。 */
+  get status(): 422 | 429 | 502 {
+    return ERROR_STATUS[this.code];
   }
 }

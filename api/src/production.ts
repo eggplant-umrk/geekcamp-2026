@@ -1,4 +1,4 @@
-import type { ErrorResponse } from "@next-commit/shared";
+import { errorResponse } from "@next-commit/shared";
 import { Hono } from "hono";
 import { createAnthropicClient } from "./ai/client";
 import { createPraiseWriter } from "./ai/praise";
@@ -85,14 +85,6 @@ export interface ProductionApp {
   request: (...args: Parameters<AppRequest>) => ReturnType<AppRequest>;
 }
 
-const misconfiguredBody = (names: string[]): ErrorResponse => ({
-  error: {
-    code: "misconfigured",
-    // 値は出さない。足りない環境変数の名前だけ。
-    message: `サーバーの設定が足りない（環境変数: ${names.join(", ")}）`,
-  },
-});
-
 // Supabase の JWKS は、同じ isolate の中で使い回す（毎回取りに行かない）。
 // 鍵は接続を持たない普通のデータなので、リクエストをまたいで持ってよい。DB の接続は持たない。
 const verifiers = new Map<string, AccessTokenVerifier>();
@@ -126,7 +118,7 @@ function createProductionActivitySource(env: ProductionEnv, fetchFn?: FetchLike)
         github = await fetchGithubRepositories(githubLogin, { env, fetch: fetchFn });
       } catch {
         // 理由の文（トークンを含まない）は返さず、決まった文にする。
-        throw new DiagnosisError(502, "github_unavailable", "GitHub から活動を取れなかった");
+        throw new DiagnosisError("github_unavailable");
       }
       return { github, zenn: { articles: [] }, qiita: [] };
     },
@@ -149,7 +141,8 @@ export function createProductionApp(
     missing.push("ALLOWED_ORIGIN");
   }
   if (missing.length > 0) {
-    const broken = new Hono().all("*", (c) => c.json(misconfiguredBody(missing), 503));
+    // 欠けている名前は返事に出さない（決まった文だけ）。
+    const broken = new Hono().all("*", (c) => c.json(errorResponse("misconfigured"), 503));
     return {
       fetch: (request) => broken.fetch(request),
       request: (...args) => broken.request(...args),

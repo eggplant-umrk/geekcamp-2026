@@ -14,6 +14,12 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - 手元で動かすときは `api/.dev.vars.example` を `api/.dev.vars` に写して値を入れる（git に上げない）。Cron は 1 日 1 回（UTC 20:00 = 日本時間 05:00、`wrangler.jsonc`）
 - マイグレーションは `drizzle/0000`・`0001_ingest_runs`。まだ本物の DB に流していない
 
+## エラーの返事
+
+- どのエラーも `{ error: { code, message } }`。形・code の一覧・決まった日本語の文（`ERROR_MESSAGES`）・HTTP の状態（`ERROR_STATUS`）は `shared/src/error.ts` にあり、api は `errorResponse(code)` で返す（文を api に書き直さない）
+- 内部の理由（Zod の文・例外の文・環境変数の名前）は返さない。400 は決まった文、知らない道の 404（`notFound`）と 500（`onError`）も同じ形。ログインの中間処理の順番は変えていない（公開の 3 本以外の `/api/*` はログインが先）
+- 診断の途中のエラーは `new DiagnosisError(code)`（状態は code から決まる）。新しい code を足すときは `shared/` の `ERROR_CODES`・`ERROR_MESSAGES`・`ERROR_STATUS` を先に直す
+
 ## 保存の口（`src/store/`）
 
 - `index.ts`：診断の保存の口 `DiagnosisStore`（`getLatest`・`save`・`getNotebook`）と、メモリの実装 `createMemoryStore`。本番は Drizzle（`drizzle.ts`）

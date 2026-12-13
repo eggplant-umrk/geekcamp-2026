@@ -1,5 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { DiagnosisSchema, type ErrorResponse } from "@next-commit/shared";
+import { DiagnosisSchema, errorResponse } from "@next-commit/shared";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { type AuthPort, type AuthUser, type RequestLike, UnauthorizedError } from "./auth";
@@ -61,12 +61,6 @@ function randomUuid(): string {
 // ID の決まり（sp_ ＋ 小文字・数字・_）に合わせて、UUID のハイフンを除く。
 const defaultSavedPraiseId = () => `sp_${randomUuid().replace(/-/g, "")}`;
 
-const FORBIDDEN_LOGIN_MESSAGE = "自分の GitHub アカウントだけ診断できます。";
-
-const errorBody = (code: string, message: string): ErrorResponse => ({
-  error: { code, message },
-});
-
 export function createApp({
   store,
   runner,
@@ -77,13 +71,16 @@ export function createApp({
   allowedOrigins = [],
 }: AppDeps) {
   const base = new OpenAPIHono({
-    // 入力が壊れているときは、共通のエラーの形で 400 を返す。
+    // 入力が壊れているときは、共通のエラーの形で 400 を返す（Zod の文は返さない）。
     defaultHook: (result, c) => {
       if (!result.success) {
-        return c.json(errorBody("invalid_request", result.error.message), 400);
+        return c.json(errorResponse("invalid_request"), 400);
       }
     },
   });
+
+  // 知らない道の 404 も、共通のエラーの形にする（Hono の既定の文字列は返さない）。
+  base.notFound((c) => c.json(errorResponse("not_found"), 404));
 
   // CORS は、ログインの確かめより前。プリフライト（OPTIONS）を 401 にしないため。
   base.use("/api/*", createCorsMiddleware(allowedOrigins));
@@ -108,7 +105,7 @@ export function createApp({
     "/api/*",
     bodyLimit({
       maxSize: MAX_BODY_BYTES,
-      onError: (c) => c.json(errorBody("payload_too_large", "入力が大きすぎる"), 413),
+      onError: (c) => c.json(errorResponse("payload_too_large"), 413),
     }),
   );
 
@@ -117,7 +114,7 @@ export function createApp({
     .openapi(latestDiagnosisRoute, async (c) => {
       const { userId } = await getUser(c.req.raw);
       const latest = await store.getLatest(userId);
-      if (!latest) return c.json(errorBody("not_found", "診断がまだ無い"), 404);
+      if (!latest) return c.json(errorResponse("not_found"), 404);
       return c.json(latest, 200);
     })
     .openapi(notebookRoute, async (c) => {
@@ -129,19 +126,19 @@ export function createApp({
       const { diagnosisId, praiseIndex } = c.req.valid("json");
       // 他人の診断は、無い診断と同じ 404（あることも教えない）。
       const diagnosis = await store.getById(userId, diagnosisId);
-      if (!diagnosis) return c.json(errorBody("not_found", "その診断が無い"), 404);
+      if (!diagnosis) return c.json(errorResponse("not_found"), 404);
       const candidate = buildSavedPraise(diagnosis, praiseIndex, {
         id: newSavedPraiseId(),
         savedAt: now(),
       });
-      if (!candidate) return c.json(errorBody("not_found", "そのほめた点が無い"), 404);
+      if (!candidate) return c.json(errorResponse("not_found"), 404);
       const { saved, created } = await store.savePraise(userId, candidate);
       return created ? c.json(saved, 201) : c.json(saved, 200);
     })
     .openapi(questionsRoute, (c) => c.json({ questions: [...QUESTIONS] }, 200))
     .openapi(createDiagnosisRoute, async (c) => {
       if (!runner) {
-        return c.json(errorBody("not_implemented", "診断を作る処理がまだ無い"), 503);
+        return c.json(errorResponse("not_implemented"), 503);
       }
       const { userId } = await getUser(c.req.raw);
       const request = c.req.valid("json");
@@ -153,13 +150,13 @@ export function createApp({
           ownLogin !== null &&
           ownLogin.trim().toLowerCase() === request.githubLogin.trim().toLowerCase();
         if (!same) {
-          return c.json(errorBody("forbidden_login", FORBIDDEN_LOGIN_MESSAGE), 403);
+          return c.json(errorResponse("forbidden_login"), 403);
         }
       }
       // 知らない問い・重なった答え・選択肢に無い答えは 400。
       const problems = checkAnswers(request.answers ?? [], QUESTIONS);
       if (problems.length > 0) {
-        return c.json(errorBody("invalid_answers", problems.join(" / ")), 400);
+        return c.json(errorResponse("invalid_answers"), 400);
       }
       // runner の返事も、shared の Zod（根拠 ID・イベント ID の実在を含む）で確かめてから返す。
       const diagnosis = DiagnosisSchema.parse(await runner.run({ userId, request }));
@@ -168,19 +165,20 @@ export function createApp({
     });
 
   // 壊れた JSON など、Hono が投げる 4xx も共通のエラーの形にする。
+  // 返す文は shared/ の表だけ。内部の理由（例外の文）は返さない。
   app.onError((error, c) => {
     // ログインが要る（Authorization が無い・正しくない）。
     if (error instanceof UnauthorizedError) {
-      return c.json(errorBody("unauthorized", error.message), 401);
+      return c.json(errorResponse("unauthorized"), 401);
     }
     if (error instanceof HTTPException && error.status === 400) {
-      return c.json(errorBody("invalid_request", "入力が正しくない"), 400);
+      return c.json(errorResponse("invalid_request"), 400);
     }
-    // 診断を作る途中の、返す形が決まったエラー（422・502）。
+    // 診断を作る途中の、返す形が決まったエラー（422・429・502）。
     if (error instanceof DiagnosisError) {
-      return c.json(errorBody(error.code, error.message), error.status);
+      return c.json(errorResponse(error.code), error.status);
     }
-    return c.json(errorBody("internal_error", "サーバーでエラーが起きた"), 500);
+    return c.json(errorResponse("internal_error"), 500);
   });
 
   app.doc("/api/openapi.json", {
