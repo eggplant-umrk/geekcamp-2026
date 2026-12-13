@@ -12,7 +12,8 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "evals": "RUN_EVALS=1 vitest run api/src/evals/run.eval.test.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
