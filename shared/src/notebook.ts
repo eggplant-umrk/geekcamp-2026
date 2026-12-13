@@ -61,3 +61,15 @@ export const NotebookSchema = z
     });
   });
 export type Notebook = z.infer<typeof NotebookSchema>;
+
+/**
+ * POST /api/notebook の入力：診断のほめた点を 1 つ保存する。
+ * ほめた点は、診断の ai.praises の何番目か（0 から）で指す。
+ */
+export const SavePraiseRequestSchema = z.strictObject({
+  /** 保存したいほめた点がある診断の ID。 */
+  diagnosisId: z.string().min(1),
+  /** 診断の ai.praises の番号（0 から）。 */
+  praiseIndex: z.number().int().min(0),
+});
+export type SavePraiseRequest = z.infer<typeof SavePraiseRequestSchema>;

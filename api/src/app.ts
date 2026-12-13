@@ -12,21 +12,36 @@ import {
   latestDiagnosisRoute,
   notebookRoute,
   questionsRoute,
+  savePraiseRoute,
 } from "./routes/routes";
 import type { DiagnosisStore } from "./store";
+import { buildSavedPraise } from "./store/notebook";
 
 export interface AppDeps {
   store: DiagnosisStore;
   /** 診断を作る処理。渡さないと POST /api/diagnoses は 503 を返す。 */
   runner?: DiagnosisRunner;
   auth: AuthPort;
+  /** 保存したほめ言葉の ID を作る（sp_ で始まる）。省略すると、時刻と乱数から作る。 */
+  newSavedPraiseId?: () => string;
+  /** 今の日時（ISO 8601、時差つき）。省略すると今の時刻。 */
+  now?: () => string;
 }
+
+const defaultSavedPraiseId = () =>
+  `sp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 
 const errorBody = (code: string, message: string): ErrorResponse => ({
   error: { code, message },
 });
 
-export function createApp({ store, runner, auth }: AppDeps) {
+export function createApp({
+  store,
+  runner,
+  auth,
+  newSavedPraiseId = defaultSavedPraiseId,
+  now = () => new Date().toISOString(),
+}: AppDeps) {
   const app = new OpenAPIHono({
     // 入力が壊れているときは、共通のエラーの形で 400 を返す。
     defaultHook: (result, c) => {
@@ -45,6 +60,20 @@ export function createApp({ store, runner, auth }: AppDeps) {
     .openapi(notebookRoute, async (c) => {
       const userId = await auth.getUserId(c.req.raw);
       return c.json(await store.getNotebook(userId), 200);
+    })
+    .openapi(savePraiseRoute, async (c) => {
+      const userId = await auth.getUserId(c.req.raw);
+      const { diagnosisId, praiseIndex } = c.req.valid("json");
+      // 他人の診断は、無い診断と同じ 404（あることも教えない）。
+      const diagnosis = await store.getById(userId, diagnosisId);
+      if (!diagnosis) return c.json(errorBody("not_found", "その診断が無い"), 404);
+      const candidate = buildSavedPraise(diagnosis, praiseIndex, {
+        id: newSavedPraiseId(),
+        savedAt: now(),
+      });
+      if (!candidate) return c.json(errorBody("not_found", "そのほめた点が無い"), 404);
+      const { saved, created } = await store.savePraise(userId, candidate);
+      return created ? c.json(saved, 201) : c.json(saved, 200);
     })
     .openapi(questionsRoute, (c) => c.json({ questions: [...QUESTIONS] }, 200))
     .openapi(createDiagnosisRoute, async (c) => {

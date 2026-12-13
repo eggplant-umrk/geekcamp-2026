@@ -11,3 +11,4 @@
 | `notebook.json`                       | 話せるネタ帳（保存したほめ言葉が 3 つ）                      | 合う                 |
 | `questions.json`                      | AI の短い質問の一覧（短い文と選ぶ形が 1 つずつ）             | 合う                 |
 | `diagnosis-request-with-answers.json` | 答え付きの診断の入力                                         | 合う                 |
+| `save-praise-request.json`            | ネタ帳に保存する入力（診断の ID とほめた点の番号）           | 合う                 |

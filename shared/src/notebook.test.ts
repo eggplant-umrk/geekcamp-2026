@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import notebookExample from "../examples/notebook.json" with { type: "json" };
-import { NotebookSchema } from "./index";
+import savePraiseRequestExample from "../examples/save-praise-request.json" with { type: "json" };
+import { NotebookSchema, SavePraiseRequestSchema } from "./index";
 
 /** 例をまるごとコピーする（もとの例を書き換えないため）。 */
 function clone<T>(value: T): T {
@@ -41,5 +42,20 @@ describe("話せるネタ帳の形", () => {
     if (!second) throw new Error("例に保存したほめ言葉が 2 つ無い");
     second.id = "sp_1";
     expect(issuePaths(copy)).toContain("savedPraises.1.id");
+  });
+});
+
+describe("ネタ帳に保存する入力の形", () => {
+  it("例の JSON が形に合う", () => {
+    expect(SavePraiseRequestSchema.safeParse(savePraiseRequestExample).success).toBe(true);
+  });
+
+  it("番号が負・小数・欠けている・余計な項目があると弾く", () => {
+    const base = { diagnosisId: "dg_1", praiseIndex: 0 };
+    expect(SavePraiseRequestSchema.safeParse({ ...base, praiseIndex: -1 }).success).toBe(false);
+    expect(SavePraiseRequestSchema.safeParse({ ...base, praiseIndex: 0.5 }).success).toBe(false);
+    expect(SavePraiseRequestSchema.safeParse({ diagnosisId: "dg_1" }).success).toBe(false);
+    expect(SavePraiseRequestSchema.safeParse({ ...base, extra: 1 }).success).toBe(false);
+    expect(SavePraiseRequestSchema.safeParse({ ...base, diagnosisId: "" }).success).toBe(false);
   });
 });
