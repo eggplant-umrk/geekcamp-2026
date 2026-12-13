@@ -69,11 +69,7 @@ interface ScheduledControllerLike {
 // 部品は env から本物を組み立てる（production.ts）。見本の app・取得・保存には戻らない。
 // DB の接続は Workers で持ち越せないので、リクエストごと・実行ごとに作る。
 export default {
-  fetch(
-    request: Parameters<ProductionApp["fetch"]>[0],
-    env: ProductionEnv,
-    _ctx?: WorkerContext,
-  ) {
+  fetch(request: Parameters<ProductionApp["fetch"]>[0], env: ProductionEnv, _ctx?: WorkerContext) {
     return createProductionApp(env).fetch(request);
   },
   async scheduled(

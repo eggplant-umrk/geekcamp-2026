@@ -17,7 +17,7 @@ import {
   type IngestRunLog,
   runConnpassIngest,
 } from "./ingest/connpass";
-import { fetchGithubRepositories, type FetchLike } from "./sources/github";
+import { type FetchLike, fetchGithubRepositories } from "./sources/github";
 import { createDrizzleDiagnosisStore, createDrizzleEventStore } from "./store/drizzle";
 import { createDrizzleIngestRunLog, createDrizzleUsageLimiter } from "./store/drizzle-usage";
 import type { EventStore } from "./store/events";

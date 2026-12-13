@@ -150,8 +150,7 @@ export function createSupabaseJwtVerifier(
     const nowMs = options.now();
     if (cache && nowMs - cache.fetchedAt < JWKS_CACHE_TTL_MS) return cache.jwks;
     // 取得に失敗したときだけ使う古い鍵。上限を過ぎていたら使わない。
-    const stale = () =>
-      cache && nowMs - cache.fetchedAt <= JWKS_MAX_STALE_MS ? cache.jwks : null;
+    const stale = () => (cache && nowMs - cache.fetchedAt <= JWKS_MAX_STALE_MS ? cache.jwks : null);
     try {
       const body = await fetchJwks(jwksUrl);
       if (!isJwks(body)) return stale();
