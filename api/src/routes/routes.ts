@@ -6,6 +6,8 @@ import {
   HealthResponseSchema,
   NotebookSchema,
   QuestionListSchema,
+  SavedPraiseSchema,
+  SavePraiseRequestSchema,
 } from "@next-commit/shared";
 
 // 道の定義。入出力の形は shared/ の Zod だけを使う。
@@ -34,6 +36,20 @@ export const notebookRoute = createRoute({
   method: "get",
   path: "/api/notebook",
   responses: { 200: json(NotebookSchema, "話せるネタ帳") },
+});
+
+export const savePraiseRoute = createRoute({
+  method: "post",
+  path: "/api/notebook",
+  request: {
+    body: { content: { "application/json": { schema: SavePraiseRequestSchema } } },
+  },
+  responses: {
+    200: json(SavedPraiseSchema, "同じ点が既に保存してあったので、今あるものを返した"),
+    201: json(SavedPraiseSchema, "保存した"),
+    400: json(ErrorResponseSchema, "入力が正しくない"),
+    404: json(ErrorResponseSchema, "その診断、またはほめた点が無い"),
+  },
 });
 
 export const createDiagnosisRoute = createRoute({

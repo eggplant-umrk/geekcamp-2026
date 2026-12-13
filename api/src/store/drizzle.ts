@@ -1,10 +1,18 @@
 import type { Diagnosis, Event, Notebook } from "@next-commit/shared";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { diagnoses, events, savedPraises } from "../db/schema";
 import { compareEvents, dedupeEvents, type EventStore } from "./events";
 import type { DiagnosisStore } from "./index";
-import { diagnosisToRow, eventToRow, rowsToNotebook, rowToDiagnosis, rowToEvent } from "./rows";
+import { findSameSavedPraise } from "./notebook";
+import {
+  diagnosisToRow,
+  eventToRow,
+  rowsToNotebook,
+  rowToDiagnosis,
+  rowToEvent,
+  savedPraiseToRow,
+} from "./rows";
 
 // Drizzle の保存。db は呼ぶ側が作って渡す（ここでは接続も環境変数も扱わない）。
 // 行 ⇔ shared の形は rows.ts がする。読んだ body は必ず shared の Schema で確かめる。
@@ -16,6 +24,14 @@ const UPSERT_CHUNK_SIZE = 200;
 export function createDrizzleDiagnosisStore<TSchema extends Record<string, unknown>>(
   db: PostgresJsDatabase<TSchema>,
 ): DiagnosisStore {
+  const getNotebook = async (userId: string): Promise<Notebook> => {
+    const rows = await db
+      .select()
+      .from(savedPraises)
+      .where(eq(savedPraises.userId, userId))
+      .orderBy(asc(savedPraises.savedAt), asc(savedPraises.id));
+    return rowsToNotebook(userId, rows);
+  };
   return {
     async getLatest(userId): Promise<Diagnosis | null> {
       const rows = await db
@@ -30,13 +46,23 @@ export function createDrizzleDiagnosisStore<TSchema extends Record<string, unkno
     async save(diagnosis) {
       await db.insert(diagnoses).values(diagnosisToRow(diagnosis));
     },
-    async getNotebook(userId): Promise<Notebook> {
+    getNotebook,
+    async getById(userId, diagnosisId): Promise<Diagnosis | null> {
       const rows = await db
         .select()
-        .from(savedPraises)
-        .where(eq(savedPraises.userId, userId))
-        .orderBy(asc(savedPraises.savedAt), asc(savedPraises.id));
-      return rowsToNotebook(userId, rows);
+        .from(diagnoses)
+        .where(and(eq(diagnoses.id, diagnosisId), eq(diagnoses.userId, userId)))
+        .limit(1);
+      const row = rows[0];
+      return row ? rowToDiagnosis(row) : null;
+    },
+    // 本物の DB では未確認。読んでから入れるので、同時に 2 回来ると二重に入る隙がある
+    // （同じ点に一意の制約が無いため。今の使い方では 1 人の画面操作なので許す）。
+    async savePraise(userId, saved) {
+      const same = findSameSavedPraise(await getNotebook(userId), saved);
+      if (same) return { saved: same, created: false };
+      await db.insert(savedPraises).values(savedPraiseToRow(userId, saved));
+      return { saved, created: true };
     },
   };
 }

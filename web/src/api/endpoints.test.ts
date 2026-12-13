@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { latestDiagnosisRoute, notebookRoute } from "../../../api/src/routes/routes";
+import {
+  latestDiagnosisRoute,
+  notebookRoute,
+  savePraiseRoute,
+} from "../../../api/src/routes/routes";
 import { endpoints } from "./endpoints";
 import { parseApiMode } from "./mode";
 
@@ -12,6 +16,10 @@ describe("endpoints", () => {
 
   it("ネタ帳の道が api/ と同じ", () => {
     expect(endpoints.notebook).toBe(notebookRoute.path);
+  });
+
+  it("ネタ帳に保存する道が api/ と同じ", () => {
+    expect(endpoints.saveNotebookPraise).toBe(savePraiseRoute.path);
   });
 });
 

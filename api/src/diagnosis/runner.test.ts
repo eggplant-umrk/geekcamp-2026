@@ -94,6 +94,38 @@ describe("POST /api/diagnoses", () => {
     expect(second.diff?.newEvidenceIds).toEqual([]);
   });
 
+  it("前回より活動が増えると、diff にレベルの変化と新しい根拠が入り、初回は diff が null", async () => {
+    const store = createMemoryStore();
+    const fixtures = createFixtureActivitySource();
+    // 1 回目は 1 年生の活動、2 回目は 2 年生の活動（Zenn・Qiita の記事つき）を返す。
+    const logins = [FIXTURE_LOGINS.freshman, FIXTURE_LOGINS.sophomore];
+    let call = 0;
+    let sequence = 0;
+    const runner = createDiagnosisRunner({
+      activity: { fetchActivity: () => fixtures.fetchActivity(logins[call++] ?? "") },
+      events: createFixtureEventSource({ fetchedAt: NOW }),
+      praiseWriter: createFixturePraiseWriter(),
+      store,
+      now: () => NOW,
+      newId: () => `diag_test_${++sequence}`,
+    });
+    const app = createApp({ store, runner, auth: createDebugAuth(USER_ID) });
+
+    const first = DiagnosisSchema.parse(await (await post(app, "x")).json());
+    expect(first.diff).toBeNull();
+    const second = DiagnosisSchema.parse(await (await post(app, "x")).json());
+    expect(second.diff?.previousDiagnosisId).toBe(first.id);
+    expect(second.diff?.previousLevel).toBe(first.level.level);
+    expect(second.diff?.levelChange).toBe(second.level.level - first.level.level);
+    const firstIds = new Set(first.evidences.map((e) => e.id));
+    const expectedNew = second.evidences.map((e) => e.id).filter((id) => !firstIds.has(id));
+    expect(expectedNew.length).toBeGreaterThan(0);
+    expect(second.diff?.newEvidenceIds).toEqual(expectedNew);
+    expect(second.diff?.countsDelta.articles).toBeGreaterThan(0);
+    // 保存されたいちばん新しい診断は 2 回目。
+    expect((await store.getLatest(USER_ID))?.id).toBe(second.id);
+  });
+
   it("知らない login：根拠 0 件なのでほめる点を作れず 422（診断は保存しない）", async () => {
     const app = makeApp();
     const res = await post(app, "nobody-known");
