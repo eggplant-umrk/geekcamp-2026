@@ -1,6 +1,6 @@
-/** 背景に、大きく薄い「NOBISHIRO」をゆっくり横に流す。本文より後ろ。読めなくならない薄さ。 */
+/** 背景に、大きく薄い「nobishiro」（docs/project-facts.md の表記）をゆっくり横に流す。本文より後ろ。読めなくならない薄さ。 */
 function Row({ direction, top }: { direction: "left" | "right"; top: string }) {
-  const word = "NOBISHIRO  ";
+  const word = "nobishiro  ";
   return (
     <div className="absolute left-0 w-max whitespace-nowrap" style={{ top }}>
       <div
