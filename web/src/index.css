@@ -35,6 +35,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-signal: var(--signal);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -46,11 +47,12 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --radius: 0.25rem;
+  --signal: #e8322f;
+  --background: #f2efe6;
+  --foreground: #161616;
+  --card: #f2efe6;
+  --card-foreground: #161616;
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
@@ -58,12 +60,12 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: #6b6860;
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: #cfcabd;
+  --input: #cfcabd;
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -120,5 +122,166 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* 外のフォントは使わない（見本モードは外へ問い合わせない）。OS に入っている字体で出す。 */
+    font-family:
+      "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", Meiryo, system-ui,
+      sans-serif;
+    font-size: 16px;
+    /* 画面の幅いっぱいの大きな数字が、横にはみ出してもスクロールしないようにする。 */
+    overflow-x: clip;
+  }
+}
+
+/* ---- 動き（CSS だけで作る。外のパッケージは使わない） ---- */
+
+/* 「Lv2」が下からせり上がる */
+@keyframes rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+/* 「+1」がポンと出る */
+@keyframes pop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+/* 赤の演出：「1 → 2」がガツンと大きくなって止まる */
+@keyframes slam {
+  0% {
+    transform: scale(0.15) rotate(-4deg);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(1.55) rotate(1.5deg);
+    opacity: 1;
+  }
+  34% {
+    transform: scale(0.94) rotate(0deg);
+  }
+  44% {
+    transform: scale(1.03);
+  }
+  54%,
+  100% {
+    transform: scale(1);
+  }
+}
+/* 画面ぜんたいが、止まった瞬間に小さく揺れる */
+@keyframes jolt {
+  0%,
+  22% {
+    transform: translate(0, 0);
+  }
+  26% {
+    transform: translate(-1.2vmin, 0.8vmin);
+  }
+  30% {
+    transform: translate(1vmin, -0.8vmin);
+  }
+  36% {
+    transform: translate(-0.5vmin, 0.4vmin);
+  }
+  42%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+/* かけらが飛び散る */
+@keyframes burst {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 1vmin), calc(var(--dy) * 1vmin)) rotate(var(--rot))
+      scale(1);
+    opacity: 0;
+  }
+}
+/* 背景の大きな文字がゆっくり横に流れる */
+@keyframes drift-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes drift-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.anim-rise {
+  animation: rise 0.85s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.anim-pop {
+  animation: pop 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) 0.7s both;
+}
+.anim-slam {
+  animation: slam 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.anim-jolt {
+  animation: jolt 1s linear both;
+}
+.anim-burst {
+  animation: burst 0.95s cubic-bezier(0.1, 0.7, 0.3, 1) var(--delay, 0.25s) both;
+}
+.anim-drift-left {
+  animation: drift-left 90s linear infinite;
+}
+.anim-drift-right {
+  animation: drift-right 120s linear infinite;
+}
+
+/* スクロールに合わせて 1 つずつ現れる */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* OS の「視差効果を減らす」が有効なときは、動きをすべて止めて、すぐ読める状態にする */
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-pop,
+  .anim-slam,
+  .anim-jolt,
+  .anim-burst,
+  .anim-drift-left,
+  .anim-drift-right {
+    animation: none;
+  }
+  .reveal,
+  .reveal[data-shown="true"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

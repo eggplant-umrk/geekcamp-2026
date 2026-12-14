@@ -1,8 +1,15 @@
 import type { Diagnosis, Notebook } from "@next-commit/shared";
+import { useCallback, useState } from "react";
 import { useLatestDiagnosis, useNotebook, useSavePraise } from "@/api";
+import { Backdrop } from "@/components/Backdrop";
 import { EvidenceList } from "@/components/EvidenceList";
+import { LevelUpSplash } from "@/components/LevelUpSplash";
+import { Reveal } from "@/components/Reveal";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { shouldShowLevelUp } from "@/lib/levelUp";
+
+/** 線で囲んだだけのボタン（塗りも影も付けない）。 */
+const quietButton = "bg-transparent shadow-none hover:bg-foreground/5";
 
 /** 取得に失敗したときの表示。message はそのまま出し、近くに「もう一度」を置く。 */
 function ErrorMessage({
@@ -19,7 +26,7 @@ function ErrorMessage({
       <p>
         {title}：{message}
       </p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
+      <Button variant="outline" size="sm" className={quietButton} onClick={onRetry}>
         もう一度
       </Button>
     </div>
@@ -31,10 +38,12 @@ function PraiseItem({
   diagnosis,
   praiseIndex,
   alreadySaved,
+  total,
 }: {
   diagnosis: Diagnosis;
   praiseIndex: number;
   alreadySaved: boolean;
+  total: number;
 }) {
   const praise = diagnosis.ai.praises[praiseIndex];
   const save = useSavePraise();
@@ -44,13 +53,17 @@ function PraiseItem({
   const saved = alreadySaved || save.isSuccess;
 
   return (
-    <div className="flex flex-col gap-2">
-      <p>{praise.text}</p>
+    <Reveal className="flex flex-col gap-3 border-t border-signal/40 py-6 first:border-t-0 first:pt-0">
+      <p className="text-sm font-bold tracking-widest text-signal tabular-nums">
+        {String(praiseIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+      </p>
+      <p className="text-lg leading-snug font-bold sm:text-xl">{praise.text}</p>
       <EvidenceList evidences={praise.evidenceIds.flatMap((id) => evidenceById.get(id) ?? [])} />
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
           size="sm"
+          className={quietButton}
           disabled={saved || save.isPending}
           onClick={() => save.mutate({ diagnosisId: diagnosis.id, praiseIndex })}
         >
@@ -62,6 +75,7 @@ function PraiseItem({
             <Button
               variant="outline"
               size="sm"
+              className={quietButton}
               onClick={() => save.mutate({ diagnosisId: diagnosis.id, praiseIndex })}
             >
               もう一度
@@ -69,7 +83,7 @@ function PraiseItem({
           </span>
         )}
       </div>
-    </div>
+    </Reveal>
   );
 }
 
@@ -97,96 +111,161 @@ export function DiagnosisPage() {
       />
     );
 
+  return <DiagnosisView diagnosis={diagnosis} notebook={notebook} />;
+}
+
+function readStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function DiagnosisView({
+  diagnosis,
+  notebook,
+}: {
+  diagnosis: Diagnosis;
+  notebook: Notebook | undefined;
+}) {
+  // 赤の演出を出すかは、開いた時点で一度だけ決める。出している間は、後ろの画面の動きを待つ。
+  const [splash] = useState(() =>
+    shouldShowLevelUp(
+      diagnosis,
+      readStorage(),
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
+  );
+  const [playing, setPlaying] = useState(!splash);
+  const startPlaying = useCallback(() => setPlaying(true), []);
+
   const eventById = new Map(diagnosis.eventCandidates.map((event) => [event.id, event]));
+  const level = diagnosis.level.level;
+  const diff = diagnosis.diff;
+  const change = diff ? diff.levelChange : 0;
+  const changeText = change > 0 ? `+${change}` : change === 0 ? "±0" : `${change}`;
 
   return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold">診断の結果</h1>
+    <section className="flex flex-col gap-12">
+      <Backdrop />
+      {splash && <LevelUpSplash diagnosis={diagnosis} onLeave={startPlaying} />}
+      <h1 className="sr-only">診断の結果</h1>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {diagnosis.diff
-              ? `レベル ${diagnosis.diff.previousLevel} → ${diagnosis.level.level}`
-              : `レベル ${diagnosis.level.level}`}
-          </CardTitle>
-          {!diagnosis.diff && <p className="text-sm text-muted-foreground">初めての診断です</p>}
-        </CardHeader>
-      </Card>
+      {/* レベルの数字が主役。画面の幅いっぱいに大きく、下からせり上がる。上を少しはみ出させる。 */}
+      <div className="relative left-1/2 -mt-6 w-screen -translate-x-1/2 overflow-hidden px-4">
+        <span className="sr-only">レベル {level}</span>
+        <p
+          aria-hidden="true"
+          className={`-mt-[0.06em] text-[min(44vw,48vh)] font-black leading-[0.8] tracking-tighter ${
+            playing ? "anim-rise" : "invisible"
+          }`}
+        >
+          Lv{level}
+        </p>
+      </div>
+      <p className="-mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        {diff ? (
+          <>
+            <span className="text-base font-bold text-foreground/70">
+              Lv{diff.previousLevel} → 前回から
+            </span>
+            <span
+              className={`inline-block origin-bottom-left text-6xl font-black leading-none tracking-tighter text-signal ${
+                playing ? "anim-pop" : "invisible"
+              }`}
+            >
+              {changeText}
+            </span>
+          </>
+        ) : (
+          <span className="text-lg font-black tracking-widest text-signal">初めての診断です</span>
+        )}
+      </p>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>ほめた点</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {diagnosis.ai.praises.map((praise, index) => (
-            <PraiseItem
-              key={praise.text}
-              diagnosis={diagnosis}
-              praiseIndex={index}
-              alreadySaved={isPraiseSaved(notebook, diagnosis, praise.text)}
-            />
+      <Block title="ほめた点">
+        {diagnosis.ai.praises.map((praise, index) => (
+          <PraiseItem
+            key={praise.text}
+            diagnosis={diagnosis}
+            praiseIndex={index}
+            total={diagnosis.ai.praises.length}
+            alreadySaved={isPraiseSaved(notebook, diagnosis, praise.text)}
+          />
+        ))}
+      </Block>
+
+      <Block title="次にやること">
+        <ol className="flex flex-col">
+          {diagnosis.ai.nextActions.map((action, index) => (
+            <Reveal
+              as="li"
+              key={action.title}
+              className="flex gap-4 border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
+            >
+              <span className="text-sm font-bold tracking-widest text-signal tabular-nums">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <p className="text-base font-bold sm:text-lg">{action.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{action.detail}</p>
+              </div>
+            </Reveal>
           ))}
-        </CardContent>
-      </Card>
+        </ol>
+      </Block>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>次にやること</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ol className="list-decimal pl-5">
-            {diagnosis.ai.nextActions.map((action) => (
-              <li key={action.title}>
-                <p className="font-medium">{action.title}</p>
-                <p className="text-sm text-muted-foreground">{action.detail}</p>
-              </li>
-            ))}
-          </ol>
-        </CardContent>
-      </Card>
+      <Block title="足りない所">
+        <ul className="flex flex-col">
+          {diagnosis.ai.gaps.map((gap) => (
+            <Reveal
+              as="li"
+              key={gap.text}
+              className="border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
+            >
+              <span className="text-base">{gap.text}</span>
+            </Reveal>
+          ))}
+        </ul>
+      </Block>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>足りない所</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="list-disc pl-5">
-            {diagnosis.ai.gaps.map((gap) => (
-              <li key={gap.text}>{gap.text}</li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>おすすめのイベント</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="list-disc pl-5">
-            {diagnosis.ai.recommendedEvents.map((recommended) => {
-              const event = eventById.get(recommended.eventId);
-              if (!event) return null;
-              return (
-                <li key={event.id}>
-                  <a
-                    href={event.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium underline"
-                  >
-                    {event.title}
-                  </a>
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(event.startsAt).toLocaleString("ja-JP")} ／ {recommended.reason}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </CardContent>
-      </Card>
+      <Block title="おすすめのイベント">
+        <ul className="flex flex-col">
+          {diagnosis.ai.recommendedEvents.map((recommended) => {
+            const event = eventById.get(recommended.eventId);
+            if (!event) return null;
+            return (
+              <Reveal
+                as="li"
+                key={event.id}
+                className="border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
+              >
+                <a
+                  href={event.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-base font-bold underline underline-offset-4 sm:text-lg"
+                >
+                  {event.title}
+                </a>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {new Date(event.startsAt).toLocaleString("ja-JP")} ／ {recommended.reason}
+                </p>
+              </Reveal>
+            );
+          })}
+        </ul>
+      </Block>
     </section>
+  );
+}
+
+/** 見出し（小さく、赤い線の上に）と中身。余白を多くとる。 */
+function Block({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-6 border-t-2 border-signal pt-3">
+      <h2 className="text-xl font-black tracking-wide sm:text-2xl">{title}</h2>
+      {children}
+    </div>
   );
 }

@@ -15,7 +15,7 @@ function evidenceUrl(evidence: Evidence): string | null {
 /** ほめ言葉の根拠を並べる。url があれば、新しいタブで開けるリンクにする。 */
 export function EvidenceList({ evidences }: { evidences: Evidence[] }) {
   return (
-    <ul className="list-disc pl-5 text-sm text-muted-foreground">
+    <ul className="list-disc pl-5 text-xs leading-relaxed text-muted-foreground">
       {evidences.map((evidence) => {
         const url = evidenceUrl(evidence);
         return (
