@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   finishingPercent,
   gatherStrength,
+  reducedMotionProgress,
   statusLine,
   WAITING_LIMIT,
   waitingPercent,
@@ -30,5 +31,15 @@ describe("待ち時間の数字", () => {
     expect(gatherStrength(0)).toBe(0);
     expect(gatherStrength(80)).toBeCloseTo(0.5);
     expect(gatherStrength(100)).toBe(1);
+  });
+});
+
+describe("動きを減らす設定のときの待ち時間", () => {
+  it("返事が来るまでは数え上げず、100 にもしない", () => {
+    expect(reducedMotionProgress(false)).toEqual({ percent: 0, complete: false });
+  });
+
+  it("返事が来たら、すぐ 100 で結果へ移る（最短の待ち時間も、100 へ進める動きも無い）", () => {
+    expect(reducedMotionProgress(true)).toEqual({ percent: 100, complete: true });
   });
 });

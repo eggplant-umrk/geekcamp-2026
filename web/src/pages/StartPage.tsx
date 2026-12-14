@@ -5,7 +5,7 @@ export function StartPage() {
   return (
     <section className="flex flex-col items-center gap-10 text-center">
       <h1 className="text-[min(13vw,5rem)] leading-none font-black tracking-tight [text-shadow:0_0_24px_rgb(255_255_255/0.55)]">
-        NOBISHIRO
+        nobishiro
       </h1>
       <p className="text-xs leading-loose tracking-[0.3em] text-white/55">
         GitHub の活動から、
