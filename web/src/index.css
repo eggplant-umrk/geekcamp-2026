@@ -285,3 +285,24 @@
     transition: none;
   }
 }
+
+/* 話せるネタ帳：壁に貼ったように少し傾ける。乗せる（または中を選ぶ）と、まっすぐになって浮く */
+.pinned {
+  transform: translateY(var(--shift)) rotate(var(--tilt));
+  transition:
+    transform 0.25s ease-out,
+    box-shadow 0.25s ease-out;
+}
+.pinned:hover,
+.pinned:focus-within {
+  transform: translateY(-6px) rotate(0deg);
+  box-shadow: 0 14px 30px rgb(22 22 22 / 0.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pinned,
+  .pinned:hover,
+  .pinned:focus-within {
+    transform: none;
+    transition: none;
+  }
+}
