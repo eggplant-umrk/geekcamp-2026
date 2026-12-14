@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { particleGather } from "@/lib/particleGather";
 import {
   FINISH_MS,
-  FINISH_REDUCED_MS,
   finishingPercent,
   gatherStrength,
   MIN_WAIT_MS,
-  MIN_WAIT_REDUCED_MS,
+  reducedMotionProgress,
   statusLine,
   waitingPercent,
 } from "@/lib/progress";
@@ -14,6 +13,7 @@ import {
 /**
  * 待ち時間。大きな数字が 0 から増え、返事が来る（done）までは 100 にならない。
  * 100 になったら onComplete を 1 度だけ呼ぶ。
+ * 動きを減らす設定のときは、数え上げずに、返事が来たらすぐ onComplete を呼ぶ（reducedMotionProgress）。
  */
 export function WaitingScreen({ done, onComplete }: { done: boolean; onComplete: () => void }) {
   const [percent, setPercent] = useState(0);
@@ -24,24 +24,34 @@ export function WaitingScreen({ done, onComplete }: { done: boolean; onComplete:
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const minWait = reduced ? MIN_WAIT_REDUCED_MS : MIN_WAIT_MS;
-    const finishMs = reduced ? FINISH_REDUCED_MS : FINISH_MS;
     const start = performance.now();
     let current = 0;
     let finish: { at: number; from: number } | null = null;
     let end: ReturnType<typeof setTimeout> | undefined;
 
     const timer = setInterval(() => {
+      if (reduced) {
+        // 演出を止める：数字は動かさず、返事が来たらすぐ結果へ。
+        const step = reducedMotionProgress(doneRef.current);
+        setPercent(step.percent);
+        if (step.complete) {
+          clearInterval(timer);
+          completeRef.current();
+        }
+        return;
+      }
       const now = performance.now();
-      if (!finish && doneRef.current && now - start >= minWait) finish = { at: now, from: current };
+      if (!finish && doneRef.current && now - start >= MIN_WAIT_MS) {
+        finish = { at: now, from: current };
+      }
       current = finish
-        ? finishingPercent(finish.from, now - finish.at, finishMs)
+        ? finishingPercent(finish.from, now - finish.at, FINISH_MS)
         : waitingPercent(now - start);
       particleGather.value = gatherStrength(current);
       setPercent(Math.floor(current));
       if (current >= 100) {
         clearInterval(timer);
-        end = setTimeout(() => completeRef.current(), reduced ? 0 : 300);
+        end = setTimeout(() => completeRef.current(), 300);
       }
     }, 40);
 
