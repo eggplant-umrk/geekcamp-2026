@@ -94,7 +94,7 @@
       "schemaVersion": 1,
       "id": "dg_example_active_2",
       "userId": "22222222-2222-4222-8222-222222222222",
-      "createdAt": "2026-12-10T21:00:00+09:00",
+      "createdAt": "2026-12-18T12:00:00+09:00",
       "evidences": [
         {
           "id": "ev_github_repo_1",
