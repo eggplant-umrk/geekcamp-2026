@@ -1,12 +1,13 @@
 import type { Diagnosis, Notebook } from "@next-commit/shared";
 import { useCallback, useState } from "react";
 import { useLatestDiagnosis, useNotebook, useSavePraise } from "@/api";
+import { apiMode } from "@/api/mode";
 import { Backdrop } from "@/components/Backdrop";
 import { EvidenceList } from "@/components/EvidenceList";
 import { LevelUpSplash } from "@/components/LevelUpSplash";
 import { Reveal } from "@/components/Reveal";
 import { Button } from "@/components/ui/button";
-import { shouldShowLevelUp } from "@/lib/levelUp";
+import { levelUpRepeatFor, shouldShowLevelUp } from "@/lib/levelUp";
 
 /** 線で囲んだだけのボタン（塗りも影も付けない）。 */
 const quietButton = "bg-transparent shadow-none hover:bg-foreground/5";
@@ -135,6 +136,7 @@ function DiagnosisView({
       diagnosis,
       readStorage(),
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      levelUpRepeatFor(apiMode),
     ),
   );
   const [playing, setPlaying] = useState(!splash);

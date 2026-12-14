@@ -1,6 +1,7 @@
 import type { Diagnosis } from "@next-commit/shared";
 import { useEffect, useState } from "react";
-import { markLevelUpSeen } from "@/lib/levelUp";
+import { apiMode } from "@/api/mode";
+import { levelUpRepeatFor, markLevelUpSeen } from "@/lib/levelUp";
 
 // 合わせて 2 秒以内（出ている 1.5 秒 + 消える 0.4 秒）。
 const SHOW_MS = 1500;
@@ -46,9 +47,9 @@ export function LevelUpSplash({
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
 
-  // 出した時点で、見た印を付ける。
+  // 出した時点で、見た印を付ける（発表用の見本 demo では残さない。levelUp.ts）。
   useEffect(() => {
-    markLevelUpSeen(diagnosis.id, readStorage());
+    markLevelUpSeen(diagnosis.id, readStorage(), levelUpRepeatFor(apiMode));
   }, [diagnosis.id]);
 
   useEffect(() => {
