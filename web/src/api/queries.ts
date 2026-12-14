@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchLatestDiagnosis, fetchNotebook, savePraise } from "./client";
+import {
+  createDiagnosis,
+  fetchLatestDiagnosis,
+  fetchNotebook,
+  fetchQuestions,
+  savePraise,
+} from "./client";
 
 // 画面は、ここの use〜 だけを使う（fetch を画面に直接書かない）。
 
@@ -19,5 +25,22 @@ export function useSavePraise() {
   return useMutation({
     mutationFn: savePraise,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notebook"] }),
+  });
+}
+
+/** AI の短い質問の一覧。 */
+export function useQuestions() {
+  return useQuery({ queryKey: ["questions"], queryFn: fetchQuestions });
+}
+
+/** 診断を作る。成功したら、いちばん新しい診断を差し替え、ネタ帳の取得を新しくする。 */
+export function useCreateDiagnosis() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createDiagnosis,
+    onSuccess: (diagnosis) => {
+      queryClient.setQueryData(["diagnosis", "latest"], diagnosis);
+      return queryClient.invalidateQueries({ queryKey: ["notebook"] });
+    },
   });
 }

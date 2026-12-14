@@ -1,11 +1,22 @@
 import { useSyncExternalStore } from "react";
+import { Curtain } from "./components/Curtain";
+import { DarkLayout } from "./components/DarkLayout";
 import { DiagnosisPage } from "./pages/DiagnosisPage";
 import { NotebookPage } from "./pages/NotebookPage";
+import { QuestionsPage } from "./pages/QuestionsPage";
 import { StartPage } from "./pages/StartPage";
+import { WaitingPreviewPage } from "./pages/WaitingPreviewPage";
 
 // 画面の切り替えは、URL の # の後ろで行う（ルーターのパッケージは入れていない）。
+// 暗い画面（入口・質問・待ち時間の見本）。移動リンクは出さない。
+const darkPages: Record<string, React.ReactNode> = {
+  "#/": <StartPage />,
+  "#/questions": <QuestionsPage />,
+  "#/waiting": <WaitingPreviewPage />,
+};
+
 const pages = [
-  { hash: "#/", label: "はじめ", element: <StartPage /> },
+  { hash: "#/", label: "はじめ", element: null },
   { hash: "#/diagnosis", label: "診断の結果", element: <DiagnosisPage /> },
   { hash: "#/notebook", label: "話せるネタ帳", element: <NotebookPage /> },
 ] as const;
@@ -21,7 +32,9 @@ function useHash(): string {
 
 export function App() {
   const hash = useHash();
-  const current = pages.find((page) => page.hash === hash) ?? pages[0];
+  // 暗い画面を先に見る。知らない # は、はじめの画面にする。
+  const current = darkPages[hash] ? undefined : pages.find((page) => page.hash === hash);
+  if (!current) return <DarkLayout>{darkPages[hash] ?? darkPages["#/"]}</DarkLayout>;
 
   return (
     <div className="mx-auto max-w-3xl p-4">
@@ -42,6 +55,7 @@ export function App() {
         </nav>
       </header>
       <main>{current.element}</main>
+      <Curtain />
     </div>
   );
 }

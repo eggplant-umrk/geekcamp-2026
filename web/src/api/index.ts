@@ -1,2 +1,8 @@
 export { endpoints } from "./endpoints";
-export { useLatestDiagnosis, useNotebook, useSavePraise } from "./queries";
+export {
+  useCreateDiagnosis,
+  useLatestDiagnosis,
+  useNotebook,
+  useQuestions,
+  useSavePraise,
+} from "./queries";
