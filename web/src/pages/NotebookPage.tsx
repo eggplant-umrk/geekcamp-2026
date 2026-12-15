@@ -1,6 +1,7 @@
 import type { SavedPraise } from "@next-commit/shared";
 import { type CSSProperties, useEffect, useState } from "react";
 import { useNotebook } from "@/api";
+import { Backdrop } from "@/components/Backdrop";
 import { Reveal } from "@/components/Reveal";
 import { evidenceUrl, kindLabels } from "@/lib/evidence";
 import {
@@ -143,6 +144,7 @@ export function NotebookPage() {
 
   return (
     <section className="flex flex-col gap-10">
+      <Backdrop />
       <h1 className="sr-only">話せるネタ帳</h1>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
         <p className="text-[min(40vw,15rem)] leading-[0.8] font-black tracking-tighter tabular-nums">
