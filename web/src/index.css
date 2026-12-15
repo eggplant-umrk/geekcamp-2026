@@ -306,3 +306,46 @@
     transition: none;
   }
 }
+
+/* 話せるネタ帳の展示：上からの光の筋と、床の光だまり */
+.spot-wall {
+  background: linear-gradient(
+    to bottom,
+    rgb(22 22 22 / 0),
+    rgb(22 22 22 / 0.1) 18%,
+    rgb(22 22 22 / 0.1) 85%,
+    rgb(22 22 22 / 0)
+  );
+}
+.spot-beam {
+  background: linear-gradient(to bottom, rgb(255 255 255), rgb(255 255 255 / 0.35));
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+}
+.spot-pool {
+  background: radial-gradient(closest-side, rgb(255 255 255), rgb(255 255 255 / 0));
+}
+@keyframes relight {
+  0%,
+  30% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.anim-relight {
+  animation: relight 0.55s ease-out both;
+}
+.work {
+  transition:
+    transform 0.35s ease-out,
+    opacity 0.35s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-relight {
+    animation: none;
+  }
+  .work {
+    transition: none;
+  }
+}
