@@ -248,10 +248,10 @@
   animation: burst 0.95s cubic-bezier(0.1, 0.7, 0.3, 1) var(--delay, 0.25s) both;
 }
 .anim-drift-left {
-  animation: drift-left 90s linear infinite;
+  animation: drift-left 45s linear infinite;
 }
 .anim-drift-right {
-  animation: drift-right 120s linear infinite;
+  animation: drift-right 60s linear infinite;
 }
 
 /* スクロールに合わせて 1 つずつ現れる */

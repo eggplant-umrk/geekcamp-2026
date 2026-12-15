@@ -5,6 +5,7 @@ import {
   SavedPraiseSchema,
 } from "@next-commit/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError, isNotFound } from "../api/errors";
 import { parseApiMode } from "../api/mode";
 import {
   createDemoBackend,
@@ -18,6 +19,15 @@ import freshmanData from "./freshman.json" with { type: "json" };
 import sophomoreData from "./sophomore.json" with { type: "json" };
 
 const personas: DemoPersona[] = ["freshman", "sophomore"];
+
+function catchError(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -107,7 +117,8 @@ describe("まだ 1 回も診断していない状態（step=0）", () => {
     it(`${persona}：診断は無く、1 回目は diff が null、2 回目でレベルが上がる`, () => {
       const [first, second] = loadDemoDiagnoses(persona);
       const backend = createDemoBackend({ persona, step: 0 });
-      expect(() => backend.latestDiagnosis()).toThrow("まだ診断していません");
+      expect(() => backend.latestDiagnosis()).toThrow(ApiError);
+      expect(isNotFound(catchError(() => backend.latestDiagnosis()))).toBe(true);
       expect(NotebookSchema.parse(backend.notebook()).savedPraises).toHaveLength(0);
       expect(() => backend.savePraise(first?.id ?? "", 0)).toThrow();
 

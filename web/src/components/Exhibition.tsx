@@ -80,7 +80,12 @@ function Work({
             <p key={evidence.id} className="break-all">
               <span className="font-bold">{kindLabels[evidence.kind]}</span>「
               {url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="-my-4 inline-block py-4 underline"
+                >
                   {evidence.title}
                 </a>
               ) : (
@@ -195,7 +200,7 @@ export function Exhibition({ list, now }: { list: SavedPraise[]; now: number }) 
         <ul
           ref={scroller}
           onScroll={follow}
-          className="relative flex snap-x snap-mandatory items-start gap-4 overflow-x-auto px-[calc(50%-var(--work)/2)] pt-6 pb-10 [--work:min(70vw,24rem)] [scrollbar-width:none] sm:gap-8"
+          className="relative flex snap-x snap-mandatory items-start overscroll-x-contain gap-4 overflow-x-auto px-[calc(50%-var(--work)/2)] pt-6 pb-10 [--work:min(70vw,24rem)] [scrollbar-width:none] sm:gap-8"
         >
           {list.map((saved, i) => (
             <Work key={saved.id} saved={saved} number={i + 1} now={now} active={i === index} />

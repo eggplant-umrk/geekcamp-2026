@@ -4,6 +4,7 @@ import { useNotebook } from "@/api";
 import { Backdrop } from "@/components/Backdrop";
 import { CopyButton } from "@/components/CopyButton";
 import { Exhibition, Spotlight, Wall } from "@/components/Exhibition";
+import { RecoverAction } from "@/components/RecoverAction";
 import { Reveal } from "@/components/Reveal";
 import { evidenceUrl, kindLabels } from "@/lib/evidence";
 import { type NotebookView, readView, writeView } from "@/lib/exhibit";
@@ -16,7 +17,7 @@ import {
 } from "@/lib/notebook";
 
 const lineButton =
-  "rounded-sm border border-foreground/60 px-4 py-2 text-sm font-bold transition-colors hover:bg-foreground/5";
+  "inline-flex min-h-11 items-center justify-center rounded-sm border border-foreground/60 px-4 text-sm font-bold transition-colors hover:bg-foreground/5";
 
 /** カードの傾きと上下のずれ。並び順で繰り返す。 */
 const TILTS = [
@@ -59,7 +60,7 @@ function PraiseCard({ saved, number, now }: { saved: SavedPraise; number: number
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="py-0.5 break-all underline"
+                    className="-my-3.5 inline-block py-4 break-all underline"
                   >
                     {evidence.title}
                   </a>
@@ -123,9 +124,7 @@ export function NotebookPage() {
         className="flex flex-col items-start gap-4 rounded-sm border-2 border-foreground bg-white p-6"
       >
         <p className="font-bold">ネタ帳を取れませんでした：{error.message}</p>
-        <button type="button" className={lineButton} onClick={() => refetch()}>
-          もう一度
-        </button>
+        <RecoverAction error={error} onRetry={() => refetch()} className={lineButton} />
       </div>
     );
   }
@@ -155,7 +154,7 @@ export function NotebookPage() {
               type="button"
               aria-pressed={view === item.view}
               onClick={() => choose(item.view)}
-              className="px-4 py-2 text-sm font-bold transition-colors aria-pressed:bg-foreground aria-pressed:text-background"
+              className="min-h-11 px-4 text-sm font-bold transition-colors aria-pressed:bg-foreground aria-pressed:text-background"
             >
               {item.label}
             </button>
@@ -192,7 +191,7 @@ export function NotebookPage() {
                 type="button"
                 aria-pressed={filter === kind}
                 onClick={() => setFilter(kind)}
-                className="rounded-full border border-foreground/50 px-4 py-1.5 text-sm font-bold transition-colors hover:border-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+                className="inline-flex min-h-11 items-center rounded-full border border-foreground/50 px-4 text-sm font-bold transition-colors hover:border-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
               >
                 {kind === "all" ? "すべて" : kindLabels[kind]}{" "}
                 <span className="tabular-nums">{countByKind(list, kind)}</span>

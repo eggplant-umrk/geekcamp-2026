@@ -3,36 +3,17 @@ import { useCallback, useState } from "react";
 import { useLatestDiagnosis, useNotebook, useSavePraise } from "@/api";
 import { apiMode } from "@/api/mode";
 import { Backdrop } from "@/components/Backdrop";
+import { DiagnosisError, outlineAction } from "@/components/DiagnosisError";
 import { EvidenceList } from "@/components/EvidenceList";
 import { LevelUpSplash } from "@/components/LevelUpSplash";
+import { RecoverAction } from "@/components/RecoverAction";
 import { Reveal } from "@/components/Reveal";
 import { Button } from "@/components/ui/button";
 import { levelUpRepeatFor, shouldShowLevelUp } from "@/lib/levelUp";
 
 /** 線で囲んだだけのボタン（塗りも影も付けない）。 */
-const quietButton = "bg-transparent shadow-none hover:bg-foreground/5";
-
-/** 取得に失敗したときの表示。message はそのまま出し、近くに「もう一度」を置く。 */
-function ErrorMessage({
-  title,
-  message,
-  onRetry,
-}: {
-  title: string;
-  message: string;
-  onRetry: () => void;
-}) {
-  return (
-    <div role="alert" className="flex flex-col items-start gap-2">
-      <p>
-        {title}：{message}
-      </p>
-      <Button variant="outline" size="sm" className={quietButton} onClick={onRetry}>
-        もう一度
-      </Button>
-    </div>
-  );
-}
+// 指で押しやすいように、狭い画面では高さを 44px 以上にする。
+const quietButton = "min-h-11 bg-transparent shadow-none hover:bg-foreground/5 sm:min-h-0";
 
 /** 質問の画面へ戻るボタン。 */
 function QuestionsLink({ children }: { children: string }) {
@@ -82,14 +63,11 @@ function PraiseItem({
         {save.isError && (
           <span role="alert" className="flex items-center gap-2 text-sm">
             保存できませんでした：{save.error.message}
-            <Button
-              variant="outline"
-              size="sm"
-              className={quietButton}
-              onClick={() => save.mutate({ diagnosisId: diagnosis.id, praiseIndex })}
-            >
-              もう一度
-            </Button>
+            <RecoverAction
+              error={save.error}
+              onRetry={() => save.mutate({ diagnosisId: diagnosis.id, praiseIndex })}
+              className={outlineAction}
+            />
           </span>
         )}
       </div>
@@ -112,17 +90,7 @@ export function DiagnosisPage() {
   const { data: notebook } = useNotebook();
 
   if (isPending) return <p>読み込み中…</p>;
-  if (error)
-    return (
-      <div className="flex flex-col items-start gap-6">
-        <ErrorMessage
-          title="診断の結果を取れませんでした"
-          message={error.message}
-          onRetry={() => refetch()}
-        />
-        <QuestionsLink>質問に答えて診断する</QuestionsLink>
-      </div>
-    );
+  if (error) return <DiagnosisError error={error} onRetry={() => refetch()} />;
 
   return <DiagnosisView diagnosis={diagnosis} notebook={notebook} />;
 }
@@ -258,7 +226,7 @@ function DiagnosisView({
                   href={event.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-base font-bold underline underline-offset-4 sm:text-lg"
+                  className="-my-3 inline-block py-3 text-base font-bold underline underline-offset-4 sm:text-lg"
                 >
                   {event.title}
                 </a>

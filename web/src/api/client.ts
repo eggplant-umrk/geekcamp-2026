@@ -2,7 +2,6 @@ import type { AppType } from "@next-commit/api";
 import type {
   CreateDiagnosisRequest,
   Diagnosis,
-  ErrorCode,
   Notebook,
   QuestionList,
   SavedPraise,
@@ -17,7 +16,11 @@ import {
 } from "@next-commit/shared";
 import { hc } from "hono/client";
 import { createDemoBackend, createDemoFetchers, parseDemoOptions } from "../demo/backend";
+import { ApiError } from "./errors";
 import { apiBaseUrl, apiMode, currentSearch } from "./mode";
+
+// 画面や既存のテストが client から読めるように、そのまま出す。
+export { ApiError };
 
 // 取りに行く処理は、このファイルにまとめる。
 // 型つきの呼び出し（hono/client）で道の名前を間違えないようにし、
@@ -36,21 +39,6 @@ const client = createApiClient();
 
 /** エラーの返事の形が違う・読めないときの決まった文。 */
 export const COMMUNICATION_FAILED_MESSAGE = "通信に失敗しました。";
-
-/**
- * API がエラーを返したときに投げる。message は画面にそのまま出せる日本語の文。
- * code は API が返した code（形が読めなかったときは undefined）。
- */
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly code?: ErrorCode,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
 
 /** エラーの返事を shared の形で読む。読めなければ決まった文。 */
 async function readApiError(response: Response): Promise<ApiError> {

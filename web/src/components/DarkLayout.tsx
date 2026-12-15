@@ -23,4 +23,4 @@ export function DarkLayout({ children }: { children: ReactNode }) {
 
 /** 白い細い線で囲んだだけのボタン。 */
 export const lineButton =
-  "rounded-sm border border-white/70 bg-transparent px-6 py-3 text-sm tracking-widest text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40";
+  "min-h-11 rounded-sm border border-white/70 bg-transparent px-6 py-3 text-sm tracking-widest text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-40";

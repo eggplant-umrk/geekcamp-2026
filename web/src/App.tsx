@@ -42,7 +42,7 @@ export function App() {
       {/* 黒い帯は画面の端まで。中身の左右は、下の本文の幅にそろえる。 */}
       <header className="bg-foreground text-background">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
-          <a href="#/" className="text-base font-black tracking-tight sm:text-xl">
+          <a href="#/" className="-my-3 py-3 text-base font-black tracking-tight sm:text-xl">
             nobishiro<span className="text-signal">.</span>
           </a>
           <nav aria-label="画面の切り替え" className="flex gap-3 text-xs sm:gap-6 sm:text-sm">
@@ -53,7 +53,7 @@ export function App() {
                   key={page.hash}
                   href={page.hash}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-baseline gap-1 whitespace-nowrap transition-colors ${
+                  className={`-my-3 flex items-baseline gap-1 py-3 whitespace-nowrap transition-colors ${
                     active
                       ? "font-bold text-background"
                       : "text-background/55 hover:text-background"

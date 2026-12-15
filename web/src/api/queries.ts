@@ -6,7 +6,11 @@ import {
   fetchQuestions,
   savePraise,
 } from "./client";
+import { shouldRetry } from "./errors";
 import { apiMode } from "./mode";
+
+/** 取り直しの決まり。見本は一時的な失敗が無いので取り直さない。 */
+const retry = apiMode === "demo" ? false : shouldRetry;
 
 // 画面は、ここの use〜 だけを使う（fetch を画面に直接書かない）。
 
@@ -15,14 +19,13 @@ export function useLatestDiagnosis() {
   return useQuery({
     queryKey: ["diagnosis", "latest"],
     queryFn: fetchLatestDiagnosis,
-    // 見本は一時的な失敗が無い。まだ診断していない（step=0）ときに、待たせず文を出す。
-    ...(apiMode === "demo" ? { retry: false } : {}),
+    retry,
   });
 }
 
 /** 話せるネタ帳。 */
 export function useNotebook() {
-  return useQuery({ queryKey: ["notebook"], queryFn: fetchNotebook });
+  return useQuery({ queryKey: ["notebook"], queryFn: fetchNotebook, retry });
 }
 
 /** ほめた点をネタ帳に保存する。成功したら、ネタ帳の取得を新しくする。 */
@@ -36,7 +39,7 @@ export function useSavePraise() {
 
 /** AI の短い質問の一覧。 */
 export function useQuestions() {
-  return useQuery({ queryKey: ["questions"], queryFn: fetchQuestions });
+  return useQuery({ queryKey: ["questions"], queryFn: fetchQuestions, retry });
 }
 
 /** 診断を作る。成功したら、いちばん新しい診断を差し替え、ネタ帳の取得を新しくする。 */
