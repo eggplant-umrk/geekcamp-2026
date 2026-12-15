@@ -1,10 +1,15 @@
 import { ANSWER_TEXT_MAX_LENGTH, type Question } from "@next-commit/shared";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useCreateDiagnosis, useQuestions } from "@/api";
 import { lineButton } from "@/components/DarkLayout";
 import { WaitingScreen } from "@/components/WaitingScreen";
 import { dropCurtain } from "@/lib/curtain";
-import { buildDiagnosisRequest, type QuestionForm } from "@/lib/diagnosisRequest";
+import {
+  buildDiagnosisRequest,
+  findMissing,
+  GITHUB_LOGIN_FIELD,
+  type QuestionForm,
+} from "@/lib/diagnosisRequest";
 
 const field =
   "w-full rounded-sm border border-white/30 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-white focus:outline-none";
@@ -12,25 +17,57 @@ const field =
 const lightButton =
   "rounded-sm border border-foreground/60 px-5 py-2.5 text-sm font-bold transition-colors hover:bg-foreground/5";
 
+/** 足りない欄の文の色。お祝いの赤とは分ける。 */
+const warning = "text-sm font-bold text-amber-300";
+
+const fieldId = (key: string) => `field-${key}`;
+const warningId = (key: string) => `warning-${key}`;
+
+/** 見出しの横に小さく付ける「必須」「任意」。 */
+function Tag({ required }: { required: boolean }) {
+  return (
+    <span
+      className={`ml-2 inline-block rounded-sm border px-1.5 align-middle text-[0.65rem] leading-5 font-bold ${
+        required ? "border-white/70 text-white" : "border-white/20 text-white/50"
+      }`}
+    >
+      {required ? "必須" : "任意"}
+    </span>
+  );
+}
+
+/** 足りない欄まで動かし、そこから入力を始められるようにする。 */
+function moveTo(key: string) {
+  const element = document.getElementById(fieldId(key));
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  element?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
+}
+
 function showDiagnosis() {
   dropCurtain();
   window.location.hash = "#/diagnosis";
 }
 
-/** 問い 1 つ。選ぶ問いは、もう一度押すと外れる。どれも飛ばせる。 */
+/** 問い 1 つ。選ぶ問いは必須（もう一度押すと外れる）。文の問いは飛ばせる。 */
 function QuestionField({
   question,
   value,
+  missing,
   onChange,
 }: {
   question: Question;
   value: string;
+  missing: boolean;
   onChange: (value: string) => void;
 }) {
   if (question.answerType === "text") {
     return (
       <label className="flex flex-col gap-3">
-        <span className="font-bold">{question.text}</span>
+        <span className="font-bold">
+          {question.text}
+          <Tag required={false} />
+        </span>
         <input
           className={field}
           value={value}
@@ -41,8 +78,15 @@ function QuestionField({
     );
   }
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="mb-3 font-bold">{question.text}</legend>
+    <fieldset
+      id={fieldId(question.id)}
+      className="flex flex-col gap-3"
+      aria-describedby={missing ? warningId(question.id) : undefined}
+    >
+      <legend className="mb-3 font-bold">
+        {question.text}
+        <Tag required />
+      </legend>
       <div className="flex flex-wrap gap-2">
         {question.choices.map((choice) => (
           <button
@@ -56,6 +100,11 @@ function QuestionField({
           </button>
         ))}
       </div>
+      {missing && (
+        <p id={warningId(question.id)} className={warning}>
+          選んでください
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -74,6 +123,14 @@ export function QuestionsPage() {
   });
   const [waiting, setWaiting] = useState(false);
   const [problem, setProblem] = useState("");
+  // 一度「診断する」を押すまでは、足りない欄の文を出さない。
+  const [tried, setTried] = useState(false);
+
+  // 結果の画面の下から戻ってきても、先頭から出す。
+  // scrollTo は値を返すブラウザがあるので、後片付けと取り違えないように波かっこで包む。
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   if (waiting) {
     // 失敗したら暗い画面から抜けて、明るい画面でエラーの文を出す。赤は使わない（お祝いの色なので）。
@@ -122,12 +179,18 @@ export function QuestionsPage() {
   }
 
   const list = questions.data.questions;
+  const missing = tried ? findMissing(form, list) : [];
+  const nameMissing = missing.includes(GITHUB_LOGIN_FIELD);
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    setTried(true);
     const result = buildDiagnosisRequest(form, list);
     if (!result.ok) {
-      setProblem(result.message);
+      const [first] = result.missing;
+      // 足りない欄があるときは、欄の近くに文が出るので、下の文は出さない。
+      setProblem(first ? "" : result.message);
+      if (first) moveTo(first);
       return;
     }
     setProblem("");
@@ -140,10 +203,16 @@ export function QuestionsPage() {
       <h1 className="text-xl font-black tracking-wide text-balance sm:text-2xl">
         あなたのことを教えてください
       </h1>
-      <label className="flex flex-col gap-3">
-        <span className="font-bold">GitHub の名前</span>
+      <label id={fieldId(GITHUB_LOGIN_FIELD)} className="flex flex-col gap-3">
+        <span className="font-bold">
+          GitHub の名前
+          <Tag required />
+        </span>
         <input
           className={field}
+          required
+          aria-invalid={nameMissing}
+          aria-describedby={nameMissing ? warningId(GITHUB_LOGIN_FIELD) : undefined}
           value={form.githubLogin}
           autoCapitalize="off"
           autoComplete="off"
@@ -151,19 +220,28 @@ export function QuestionsPage() {
           placeholder="例：octocat"
           onChange={(event) => setForm({ ...form, githubLogin: event.target.value })}
         />
+        {nameMissing && (
+          <span id={warningId(GITHUB_LOGIN_FIELD)} className={warning}>
+            入力してください
+          </span>
+        )}
       </label>
       {list.map((question) => (
         <QuestionField
           key={question.id}
           question={question}
           value={form.answers[question.id] ?? ""}
+          missing={missing.includes(question.id)}
           onChange={(value) =>
             setForm((prev) => ({ ...prev, answers: { ...prev.answers, [question.id]: value } }))
           }
         />
       ))}
       <label className="flex flex-col gap-3">
-        <span className="font-bold">ほかに興味のあること（あれば。「、」で区切る）</span>
+        <span className="font-bold">
+          ほかに興味のあること（「、」で区切る）
+          <Tag required={false} />
+        </span>
         <input
           className={field}
           value={form.extraInterests}
@@ -171,9 +249,9 @@ export function QuestionsPage() {
         />
       </label>
       <div className="flex flex-col items-center gap-4">
-        <p className="text-xs text-white/50">質問は、答えなくても診断できます。</p>
+        <p className="text-xs text-white/50">文で答える問いは、飛ばしても大丈夫です。</p>
         {problem && (
-          <p role="alert" className="text-sm font-bold">
+          <p role="alert" className={warning}>
             {problem}
           </p>
         )}

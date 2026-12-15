@@ -14,19 +14,20 @@ import sophomoreData from "./sophomore.json" with { type: "json" };
 // 見本はすべて shared の Zod を通してから使う。
 
 export type DemoPersona = "freshman" | "sophomore";
-/** 何回目の診断まで済んでいるか。1 = 1 回目だけ、2 = 2 回目まで。 */
-export type DemoStep = 1 | 2;
+/** 何回目の診断まで済んでいるか。0 = まだ 1 回も無い、1 = 1 回目だけ、2 = 2 回目まで。 */
+export type DemoStep = 0 | 1 | 2;
 
 export interface DemoOptions {
   persona: DemoPersona;
   step: DemoStep;
 }
 
-/** URL の ?～ から見本の 2 人と段階を決める。?demo=freshman|sophomore、&step=1|2。 */
+/** URL の ?～ から見本の 2 人と段階を決める。?demo=freshman|sophomore、&step=0|1|2（付けなければ 2）。 */
 export function parseDemoOptions(search: string): DemoOptions {
   const params = new URLSearchParams(search);
   const persona: DemoPersona = params.get("demo") === "sophomore" ? "sophomore" : "freshman";
-  const step: DemoStep = params.get("step") === "1" ? 1 : 2;
+  const value = params.get("step");
+  const step: DemoStep = value === "0" ? 0 : value === "1" ? 1 : 2;
   return { persona, step };
 }
 
@@ -42,7 +43,7 @@ export function loadDemoQuestions(): QuestionList {
 }
 
 export interface DemoBackend {
-  /** いちばん新しい診断。 */
+  /** いちばん新しい診断。まだ 1 回も診断していなければ、投げる。 */
   latestDiagnosis(): Diagnosis;
   /** 次の診断を走らせる。2 回目まで済んでいれば、いちばん新しい診断をそのまま返す。 */
   runDiagnosis(): Diagnosis;
@@ -61,7 +62,11 @@ export function createDemoBackend(options: DemoOptions): DemoBackend {
   const saved: SavedPraise[] = [];
 
   const finished = () => diagnoses.slice(0, done);
-  const latest = (): Diagnosis => finished()[done - 1] ?? first;
+  function latest(): Diagnosis {
+    const diagnosis = finished().at(-1);
+    if (!diagnosis) throw new Error("まだ診断していません。質問に答えて診断してください。");
+    return diagnosis;
+  }
 
   function savePraise(diagnosisId: string, praiseIndex: number): SavedPraise {
     const diagnosis = finished().find((item) => item.id === diagnosisId);
@@ -99,7 +104,7 @@ export function createDemoBackend(options: DemoOptions): DemoBackend {
     notebook() {
       return NotebookSchema.parse({
         schemaVersion: 1,
-        userId: latest().userId,
+        userId: first.userId,
         savedPraises: saved,
       });
     },

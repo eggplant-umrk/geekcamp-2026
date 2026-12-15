@@ -102,9 +102,31 @@ describe("保存したものが一覧に出る", () => {
   });
 });
 
+describe("まだ 1 回も診断していない状態（step=0）", () => {
+  for (const persona of personas) {
+    it(`${persona}：診断は無く、1 回目は diff が null、2 回目でレベルが上がる`, () => {
+      const [first, second] = loadDemoDiagnoses(persona);
+      const backend = createDemoBackend({ persona, step: 0 });
+      expect(() => backend.latestDiagnosis()).toThrow("まだ診断していません");
+      expect(NotebookSchema.parse(backend.notebook()).savedPraises).toHaveLength(0);
+      expect(() => backend.savePraise(first?.id ?? "", 0)).toThrow();
+
+      const one = backend.runDiagnosis();
+      expect(one.id).toBe(first?.id);
+      expect(one.level.level).toBe(1);
+      expect(one.diff).toBeNull();
+      const two = backend.runDiagnosis();
+      expect(two.id).toBe(second?.id);
+      expect(two.diff?.previousLevel).toBe(1);
+      expect(two.level.level).toBe(2);
+    });
+  }
+});
+
 describe("URL の読み方", () => {
   it("?demo=sophomore・&step=1 を読み、それ以外は freshman・2", () => {
     expect(parseDemoOptions("?demo=sophomore&step=1")).toEqual({ persona: "sophomore", step: 1 });
+    expect(parseDemoOptions("?demo=freshman&step=0")).toEqual({ persona: "freshman", step: 0 });
     expect(parseDemoOptions("?demo=freshman")).toEqual({ persona: "freshman", step: 2 });
     expect(parseDemoOptions("")).toEqual({ persona: "freshman", step: 2 });
     expect(parseDemoOptions("?demo=x&step=9")).toEqual({ persona: "freshman", step: 2 });
