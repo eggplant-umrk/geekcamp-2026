@@ -79,6 +79,7 @@ pnpm dlx shadcn@latest add <部品>
 
   Windows の PowerShell では `$env:VITE_API_MODE="demo"; pnpm --filter web build`。`web/.env.local` に `VITE_API_MODE=demo` と書いてもよい（`.env.local` は commit しない）
 - 2 人の切り替えは URL で行う。`?demo=freshman`（1 年生。何も付けないときもこちら）、`?demo=sophomore`（2 年生）。例：`http://localhost:5173/?demo=sophomore#/diagnosis`。画面の切り替えは今までどおり `#/` の後ろ
+- `&step=0` を付けると「まだ 1 回も診断していない状態」から始まる。質問に答えて診断すると 1 回目（Lv1）、結果の下の「もう一度診断する」からもう一度診断すると 2 回目（Lv2 と赤い演出）になる
 - `&step=1` を付けると「1 回目の診断だけ済んだ、ネタ帳が空の状態」から、付けない（`step=2`）と「2 回目まで済んで、ほめ言葉を 2 つ保存した状態」から始まる。1 回目は `diff` が `null`、2 回目は前回との差分（レベル 1 → 2、増えた根拠）が出る
 - 見本の流れ：1 回目の診断 → 2 回目の診断（差分が出る）→ ネタ帳に保存 → 一覧。この流れを動かす関数（`createDemoBackend` の `runDiagnosis`・`savePraise`）は `src/demo/backend.ts` にある。今の画面にはまだボタンが無いので、画面からは URL の `step` で見る。ボタンをつなぐときは、`src/api/client.ts` の `createDiagnosis`・`savePraise` を使う
 - 見本は `src/demo/*.json`。読み込むときに shared の Zod で確かめる（`pnpm test` でも確かめる）。2 人の `githubLogin` は `api/src/fixtures/` の見本と同じ

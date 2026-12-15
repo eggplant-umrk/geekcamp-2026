@@ -21,10 +21,31 @@ export interface QuestionForm {
 
 export type BuildResult =
   | { ok: true; request: CreateDiagnosisRequest }
-  | { ok: false; message: string };
+  | { ok: false; message: string; missing: string[] };
+
+/** GitHub の名前の欄を指す印（ほかの欄は、問いの ID で指す）。 */
+export const GITHUB_LOGIN_FIELD = "githubLogin";
+
+/**
+ * 必須なのに空の欄を、画面の上から順に返す。
+ * 必須は、GitHub の名前と、選ぶ形（choice）の問いすべて。文の問いと追加の興味は任意。
+ */
+export function findMissing(form: QuestionForm, questions: Question[]): string[] {
+  const name = form.githubLogin.trim() === "" ? [GITHUB_LOGIN_FIELD] : [];
+  const choices = questions
+    .filter((question) => question.answerType === "choice")
+    .filter((question) => (form.answers[question.id]?.trim() ?? "") === "")
+    .map((question) => question.id);
+  return [...name, ...choices];
+}
 
 /** 画面の入力を、POST /api/diagnoses の形（shared）にする。直してほしい所があれば、その文を返す。 */
 export function buildDiagnosisRequest(form: QuestionForm, questions: Question[]): BuildResult {
+  const missing = findMissing(form, questions);
+  if (missing.length > 0) {
+    return { ok: false, message: "まだ入れていない必須の項目があります。", missing };
+  }
+
   const chosen = INTEREST_QUESTION_IDS.map((id) => form.answers[id] ?? "");
   const extra = form.extraInterests.split(/[、,，\n]/);
   const interests = [
@@ -35,13 +56,15 @@ export function buildDiagnosisRequest(form: QuestionForm, questions: Question[])
     ),
   ];
   if (interests.length > INTERESTS_MAX_COUNT) {
-    return { ok: false, message: `興味は ${INTERESTS_MAX_COUNT} 個までにしてください。` };
+    const message = `興味は ${INTERESTS_MAX_COUNT} 個までにしてください。`;
+    return { ok: false, message, missing };
   }
   if (interests.some((word) => word.length > INTEREST_MAX_LENGTH)) {
-    return { ok: false, message: `興味は 1 つ ${INTEREST_MAX_LENGTH} 文字までにしてください。` };
+    const message = `興味は 1 つ ${INTEREST_MAX_LENGTH} 文字までにしてください。`;
+    return { ok: false, message, missing };
   }
 
-  // 飛ばした問い（空の答え）は送らない。
+  // 飛ばした文の問い（空の答え）は送らない。
   const answers = questions.flatMap((question) => {
     const answerText = form.answers[question.id]?.trim() ?? "";
     return answerText === "" ? [] : [{ questionId: question.id, answerText }];
@@ -59,5 +82,6 @@ export function buildDiagnosisRequest(form: QuestionForm, questions: Question[])
     message: badLogin
       ? "GitHub の名前を確かめてください（英数字とハイフン、39 文字まで）。"
       : "入力を確かめてください。",
+    missing,
   };
 }

@@ -34,6 +34,15 @@ function ErrorMessage({
   );
 }
 
+/** 質問の画面へ戻るボタン。 */
+function QuestionsLink({ children }: { children: string }) {
+  return (
+    <Button asChild variant="outline" className={quietButton}>
+      <a href="#/questions">{children}</a>
+    </Button>
+  );
+}
+
 /** ほめ言葉 1 つと、その根拠、「ネタ帳に保存」ボタン。 */
 function PraiseItem({
   diagnosis,
@@ -105,11 +114,14 @@ export function DiagnosisPage() {
   if (isPending) return <p>読み込み中…</p>;
   if (error)
     return (
-      <ErrorMessage
-        title="診断の結果を取れませんでした"
-        message={error.message}
-        onRetry={() => refetch()}
-      />
+      <div className="flex flex-col items-start gap-6">
+        <ErrorMessage
+          title="診断の結果を取れませんでした"
+          message={error.message}
+          onRetry={() => refetch()}
+        />
+        <QuestionsLink>質問に答えて診断する</QuestionsLink>
+      </div>
     );
 
   return <DiagnosisView diagnosis={diagnosis} notebook={notebook} />;
@@ -258,6 +270,10 @@ function DiagnosisView({
           })}
         </ul>
       </Block>
+
+      <div className="flex justify-center">
+        <QuestionsLink>もう一度診断する</QuestionsLink>
+      </div>
     </section>
   );
 }
