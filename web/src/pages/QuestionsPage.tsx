@@ -2,6 +2,7 @@ import { ANSWER_TEXT_MAX_LENGTH, type Question } from "@next-commit/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { useCreateDiagnosis, useQuestions } from "@/api";
 import { lineButton } from "@/components/DarkLayout";
+import { RecoverAction } from "@/components/RecoverAction";
 import { WaitingScreen } from "@/components/WaitingScreen";
 import { dropCurtain } from "@/lib/curtain";
 import {
@@ -12,10 +13,10 @@ import {
 } from "@/lib/diagnosisRequest";
 
 const field =
-  "w-full rounded-sm border border-white/30 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-white focus:outline-none";
+  "min-h-11 w-full rounded-sm border border-white/30 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-white focus:outline-none";
 
 const lightButton =
-  "rounded-sm border border-foreground/60 px-5 py-2.5 text-sm font-bold transition-colors hover:bg-foreground/5";
+  "inline-flex min-h-11 items-center justify-center rounded-sm border border-foreground/60 px-5 text-sm font-bold transition-colors hover:bg-foreground/5";
 
 /** 足りない欄の文の色。お祝いの赤とは分ける。 */
 const warning = "text-sm font-bold text-amber-300";
@@ -94,7 +95,7 @@ function QuestionField({
             type="button"
             aria-pressed={value === choice}
             onClick={() => onChange(value === choice ? "" : choice)}
-            className="rounded-sm border border-white/40 px-3 py-2 text-sm transition-colors hover:border-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black"
+            className="min-h-11 rounded-sm border border-white/40 px-3 text-sm transition-colors hover:border-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black"
           >
             {choice}
           </button>
@@ -142,13 +143,11 @@ export function QuestionsPage() {
         >
           <p className="max-w-md font-bold">{create.error.message}</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <button
-              type="button"
+            <RecoverAction
+              error={create.error}
+              onRetry={() => create.variables && create.mutate(create.variables)}
               className={lightButton}
-              onClick={() => create.variables && create.mutate(create.variables)}
-            >
-              もう一度
-            </button>
+            />
             <button
               type="button"
               className={lightButton}

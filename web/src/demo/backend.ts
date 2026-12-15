@@ -5,6 +5,7 @@ import {
   QuestionListSchema,
   SavedPraiseSchema,
 } from "@next-commit/shared";
+import { ApiError } from "../api/errors";
 import freshmanData from "./freshman.json" with { type: "json" };
 import questionsData from "./questions.json" with { type: "json" };
 import sophomoreData from "./sophomore.json" with { type: "json" };
@@ -43,7 +44,7 @@ export function loadDemoQuestions(): QuestionList {
 }
 
 export interface DemoBackend {
-  /** いちばん新しい診断。まだ 1 回も診断していなければ、投げる。 */
+  /** いちばん新しい診断。まだ 1 回も診断していなければ、404 not_found の ApiError を投げる。 */
   latestDiagnosis(): Diagnosis;
   /** 次の診断を走らせる。2 回目まで済んでいれば、いちばん新しい診断をそのまま返す。 */
   runDiagnosis(): Diagnosis;
@@ -64,7 +65,8 @@ export function createDemoBackend(options: DemoOptions): DemoBackend {
   const finished = () => diagnoses.slice(0, done);
   function latest(): Diagnosis {
     const diagnosis = finished().at(-1);
-    if (!diagnosis) throw new Error("まだ診断していません。質問に答えて診断してください。");
+    // 本物の api と同じ。診断がまだ無い人には 404 not_found が返る。
+    if (!diagnosis) throw new ApiError("見つかりませんでした。", 404, "not_found");
     return diagnosis;
   }
 

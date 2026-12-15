@@ -11,7 +11,12 @@ export function EvidenceList({ evidences }: { evidences: Evidence[] }) {
           <li key={evidence.id}>
             根拠（{kindLabels[evidence.kind]}）：
             {url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer" className="underline">
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-my-3 inline-block py-3 underline"
+              >
                 {evidence.title}
               </a>
             ) : (
