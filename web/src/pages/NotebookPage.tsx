@@ -1,16 +1,18 @@
 import type { SavedPraise } from "@next-commit/shared";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { useNotebook } from "@/api";
 import { Backdrop } from "@/components/Backdrop";
+import { CopyButton } from "@/components/CopyButton";
+import { Exhibition, Spotlight, Wall } from "@/components/Exhibition";
 import { Reveal } from "@/components/Reveal";
 import { evidenceUrl, kindLabels } from "@/lib/evidence";
+import { type NotebookView, readView, writeView } from "@/lib/exhibit";
 import {
   countByKind,
   EVIDENCE_KINDS,
   isNewPraise,
   type KindFilter,
   matchesKind,
-  praiseCopyText,
 } from "@/lib/notebook";
 
 const lineButton =
@@ -23,39 +25,6 @@ const TILTS = [
   { tilt: "-1deg", shift: "6px" },
   { tilt: "2deg", shift: "-4px" },
 ];
-
-const COPIED_MS = 2000;
-
-/** 「文をコピー」ボタン。結果を短く出す。 */
-function CopyButton({ saved }: { saved: SavedPraise }) {
-  const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(() => setMessage(""), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [message]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(praiseCopyText(saved));
-      setMessage("コピーしました");
-    } catch {
-      setMessage("コピーできませんでした");
-    }
-  }
-
-  return (
-    <div className="flex items-center gap-3">
-      <button type="button" className={lineButton} onClick={copy}>
-        文をコピー
-      </button>
-      <span aria-live="polite" className="text-xs font-bold">
-        {message}
-      </span>
-    </div>
-  );
-}
 
 /** ほめ言葉 1 つのカード。 */
 function PraiseCard({ saved, number, now }: { saved: SavedPraise; number: number; now: number }) {
@@ -105,18 +74,39 @@ function PraiseCard({ saved, number, now }: { saved: SavedPraise; number: number
           <p className="text-xs text-muted-foreground">
             {new Date(saved.savedAt).toLocaleDateString("ja-JP")} に保存
           </p>
-          <CopyButton saved={saved} />
+          <div className="flex items-center gap-3">
+            <CopyButton saved={saved} className={lineButton} messageClassName="text-xs font-bold" />
+          </div>
         </div>
       </article>
     </Reveal>
   );
 }
 
-/** 話せるネタ帳。保存した数、根拠の種類での絞り込み、壁に貼ったようなカード。 */
+const VIEWS: { view: NotebookView; label: string }[] = [
+  { view: "exhibit", label: "展示で見る" },
+  { view: "list", label: "一覧で見る" },
+];
+
+function readStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** 話せるネタ帳。保存した数と、展示（1 点ずつ）か一覧（根拠で絞れるカード）。 */
 export function NotebookPage() {
   const { data: notebook, isPending, error, refetch } = useNotebook();
   const [filter, setFilter] = useState<KindFilter>("all");
   const [now] = useState(() => Date.now());
+  const [view, setView] = useState<NotebookView>(() => readView(readStorage()));
+
+  function choose(next: NotebookView) {
+    setView(next);
+    writeView(readStorage(), next);
+  }
 
   if (isPending) {
     return (
@@ -143,30 +133,55 @@ export function NotebookPage() {
   const list = notebook.savedPraises;
 
   return (
-    <section className="flex flex-col gap-10">
+    <section className="flex flex-col gap-6">
       <Backdrop />
       <h1 className="sr-only">話せるネタ帳</h1>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-        <p className="text-[min(40vw,15rem)] leading-[0.8] font-black tracking-tighter tabular-nums">
-          {String(list.length).padStart(2, "0")}
-        </p>
-        <div className="flex flex-col gap-1">
-          <p className="text-3xl font-black tracking-tight text-signal">STOCKS</p>
-          <p className="text-xl font-black">話せるネタ</p>
-          <p className="text-sm text-muted-foreground">面接で、根拠つきで話せること</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-end gap-4">
+          {/* 低い窓でも展示と操作が入るように、数字は画面の高さにも合わせる。 */}
+          <p className="text-[min(30vw,18vh,12rem)] leading-[0.8] font-black tracking-tighter tabular-nums">
+            {String(list.length).padStart(2, "0")}
+          </p>
+          <div className="flex flex-col">
+            <p className="text-xl font-black tracking-tight text-signal">EXHIBITS</p>
+            <p className="text-sm font-black">話せるネタ帳</p>
+          </div>
         </div>
+        <fieldset className="flex rounded-sm border-2 border-foreground">
+          <legend className="sr-only">見方を選ぶ</legend>
+          {VIEWS.map((item) => (
+            <button
+              key={item.view}
+              type="button"
+              aria-pressed={view === item.view}
+              onClick={() => choose(item.view)}
+              className="px-4 py-2 text-sm font-bold transition-colors aria-pressed:bg-foreground aria-pressed:text-background"
+            >
+              {item.label}
+            </button>
+          ))}
+        </fieldset>
       </div>
 
       {list.length === 0 ? (
-        <div className="flex flex-col items-start gap-4 border-t-2 border-signal pt-6">
-          <p className="text-xl font-black">診断して、ほめられた点を保存しよう</p>
-          <p className="text-sm text-muted-foreground">
-            診断の結果の「ネタ帳に保存」を押すと、ここに貼られていきます。
+        // まだ何も無いときは、空の額縁 1 つに光を当てる。
+        <div className="relative left-1/2 flex w-screen -translate-x-1/2 flex-col items-center gap-5 px-4 pt-8 pb-10 text-center">
+          <Wall />
+          <Spotlight />
+          <div
+            aria-hidden="true"
+            className="relative h-40 w-56 border-[10px] border-foreground bg-white shadow-[0_18px_40px_rgb(22_22_22/0.22)]"
+          />
+          <p className="relative text-base font-black text-balance">
+            <span className="block">まだ展示はありません。</span>
+            <span className="block">診断で、ほめられた点を見つけよう</span>
           </p>
-          <a href="#/diagnosis" className={lineButton}>
+          <a href="#/diagnosis" className={`relative bg-background ${lineButton}`}>
             診断結果へ行く
           </a>
         </div>
+      ) : view === "exhibit" ? (
+        <Exhibition list={list} now={now} />
       ) : (
         <>
           <fieldset className="flex flex-wrap gap-2">
