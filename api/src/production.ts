@@ -7,7 +7,7 @@ import { type AccessTokenVerifier, createBearerAuth } from "./auth";
 import { createDrizzleGithubLoginResolver, type GithubLoginResolver } from "./auth/github-login";
 import { createSupabaseJwtVerifier } from "./auth/supabase-jwt";
 import { parseAllowedOrigins } from "./cors";
-import { createDb, type Db } from "./db/client";
+import { createDb, type Db, openDb } from "./db/client";
 import { DiagnosisError } from "./diagnosis/errors";
 import { createDiagnosisRunner, type ProductionRunnerDeps } from "./diagnosis/runner";
 import type { ActivitySource } from "./diagnosis/sources";
@@ -244,18 +244,27 @@ export async function runScheduledIngest(
     throw new Error(`取り込みに要る環境変数が足りない: ${missing.join(", ")}`);
   }
 
-  const db = needsDb ? createDb(env) : null;
+  const handle = needsDb ? openDb(env) : null;
+  const db = handle?.db ?? null;
   const store = overrides.store ?? (db ? createDrizzleEventStore(db) : null);
   const runLog = overrides.runLog ?? (db ? createDrizzleIngestRunLog(db, CONNPASS_SOURCE) : null);
-  if (!store || !runLog) throw new Error("取り込みの保存先を作れない");
-  return runConnpassIngest({
-    fetcher:
-      overrides.fetcher ?? createConnpassApiFetcher({ apiKey: env.CONNPASS_API_KEY as string }),
-    store,
-    runLog,
-    now: overrides.now ?? (() => new Date()),
-    sleep:
-      overrides.sleep ?? ((ms) => new Promise<void>((resolve) => timer.setTimeout(resolve, ms))),
-    keywords: DEFAULT_KEYWORDS,
-  });
+  if (!store || !runLog) {
+    await handle?.close();
+    throw new Error("取り込みの保存先を作れない");
+  }
+  try {
+    return await runConnpassIngest({
+      fetcher:
+        overrides.fetcher ?? createConnpassApiFetcher({ apiKey: env.CONNPASS_API_KEY as string }),
+      store,
+      runLog,
+      now: overrides.now ?? (() => new Date()),
+      sleep:
+        overrides.sleep ?? ((ms) => new Promise<void>((resolve) => timer.setTimeout(resolve, ms))),
+      keywords: DEFAULT_KEYWORDS,
+    });
+  } finally {
+    // 取り込みが終わったら、DB の接続を閉じる（Workers は接続を持ち越せない）。
+    await handle?.close();
+  }
 }
