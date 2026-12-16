@@ -104,7 +104,7 @@ export default {
   ): Promise<void> {
     // 取り込みの中で開いた DB の接続は、runScheduledIngest が終わるときに閉じる。
     // 1 回ごとに 1 行のログ（種類・かかった時間・結果の数）。
-    await runLoggedScheduled("connpass_ingest", () => runScheduledIngest(env));
+    await runLoggedScheduled("events_ingest", () => runScheduledIngest(env));
   },
 };
 

@@ -1,0 +1,332 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-16T08:13:50+09:00",
+  "dataAt": "2026-12-16T08:13:31+09:00",
+  "lastRun": {
+    "at": "2026-12-16T07:55:00+09:00",
+    "error": false
+  },
+  "items": [
+    {
+      "id": "aichi-undokai-hackathon-2027",
+      "title": "運動会ハッカソン【未来のAichiの運動会 at STATION Ai】",
+      "kind": "ハッカソン",
+      "format": "会場",
+      "venues": [
+        {
+          "pref": "愛知県",
+          "city": "名古屋市"
+        }
+      ],
+      "difficulty": 2,
+      "url": "https://startupdiversity-colors.pref.aichi.jp/event/colors-futureaichiudk-release",
+      "eventStart": "2027-01-09",
+      "eventEnd": "2027-01-10",
+      "tags": [],
+      "deadline": "2027-01-08",
+      "offTopic": false
+    },
+    {
+      "id": "craftstadium-crasta-night-003",
+      "title": "【強制アウトプット&交流会】クラスタナイト #003 - お正月会",
+      "kind": "技術イベント",
+      "format": "オンライン",
+      "venues": [],
+      "difficulty": 1,
+      "url": "https://www.craftstadium.com/hackathon/crasta-night-002-copy",
+      "eventStart": "2027-01-09",
+      "eventEnd": "2027-01-09",
+      "tags": [],
+      "deadline": "2027-01-08",
+      "offTopic": false
+    },
+    {
+      "id": "asia-student-app-challenge",
+      "title": "Asia Student App Challenge 2026（日本）",
+      "kind": "コンテスト",
+      "format": "併用",
+      "venues": [
+        {
+          "pref": "東京都",
+          "city": "港区"
+        }
+      ],
+      "difficulty": 2,
+      "url": "https://appchallenge.asia/jp/",
+      "eventStart": "2026-12-19",
+      "eventEnd": "2027-01-16",
+      "tags": ["学生限定"],
+      "deadline": "2026-12-10"
+    },
+    {
+      "id": "hack-sonic-6-2027",
+      "title": "HACK SONIC 第6回",
+      "kind": "ハッカソン",
+      "format": "併用",
+      "venues": [
+        {
+          "pref": "東京都",
+          "city": "渋谷区"
+        }
+      ],
+      "difficulty": 3,
+      "url": "https://prtimes.jp/main/html/rd/p/000002754.000000496.html",
+      "eventStart": "2027-03-05",
+      "eventEnd": "2027-03-07",
+      "tags": [],
+      "deadline": "",
+      "offTopic": false
+    },
+    {
+      "id": "web-speed-hackathon-2027",
+      "title": "Web Speed Hackathon 2027",
+      "kind": "ハッカソン",
+      "format": "併用",
+      "venues": [
+        {
+          "pref": "東京都",
+          "city": "渋谷区"
+        }
+      ],
+      "difficulty": 4,
+      "url": "https://www.cyberagent.co.jp/careers/students/career_event/detail/id=33969",
+      "eventStart": "2027-03-27",
+      "eventEnd": "2027-03-28",
+      "tags": ["学生限定"],
+      "deadline": "2027-03-24"
+    },
+    {
+      "id": "recerqa-ai-agent-2027",
+      "title": "第3回 RECERQA AI Agent Tournament 2027",
+      "kind": "ハッカソン",
+      "format": "会場",
+      "venues": [
+        {
+          "pref": "大阪府",
+          "city": ""
+        },
+        {
+          "pref": "東京都",
+          "city": ""
+        },
+        {
+          "pref": "千葉県",
+          "city": "木更津市"
+        }
+      ],
+      "difficulty": 4,
+      "url": "https://ai-agent-tournament.recerqa.com/2027-winter/",
+      "eventStart": "2027-02-12",
+      "eventEnd": "2027-03-14",
+      "tags": ["学生限定"],
+      "deadline": "2027-02-12"
+    },
+    {
+      "id": "nhk-gakusei-robocon-2027",
+      "title": "NHK学生ロボコン2027（ABUアジア・太平洋ロボコン代表選考会）",
+      "kind": "コンテスト",
+      "format": "会場",
+      "venues": [
+        {
+          "pref": "東京都",
+          "city": "大田区"
+        }
+      ],
+      "difficulty": 5,
+      "url": "https://official-robocon.com/robocon_wp/wordpress/wp-content/uploads/2026/10/【発表10月16日】学生ロボコン2027-エントリー応募要項.pdf",
+      "eventStart": "2027-06-12",
+      "eventEnd": "2027-06-13",
+      "tags": ["学生限定"],
+      "deadline": "2026-12-11",
+      "offTopic": false
+    },
+    {
+      "id": "apple-swift-student-challenge-2027",
+      "title": "Swift Student Challenge 2027",
+      "kind": "コンテスト",
+      "format": "オンライン",
+      "venues": [],
+      "difficulty": 3,
+      "url": "https://developer.apple.com/jp/swift-student-challenge/index.html",
+      "tags": ["学生限定", "書類のみ"],
+      "deadline": "2027-02-28",
+      "offTopic": false
+    },
+    {
+      "id": "gikucamp-vol9",
+      "title": "技育CAMP2026 ハッカソン Vol.9",
+      "kind": "ハッカソン",
+      "format": "オンライン",
+      "venues": [],
+      "difficulty": 2,
+      "url": "https://geek.supporterz.jp/geekcamp/",
+      "eventStart": "",
+      "eventEnd": "",
+      "tags": ["学生限定"],
+      "deadline": "",
+      "offTopic": false
+    },
+    {
+      "id": "kotonara-tech-hackathon-2026",
+      "title": "【ことならテックカンファレンス】古都の課題解決！ハッカソン",
+      "kind": "ハッカソン",
+      "format": "会場",
+      "venues": [
+        {
+          "pref": "奈良県",
+          "city": "奈良市"
+        }
+      ],
+      "difficulty": 2,
+      "url": "https://www.craftstadium.com/hackathon/kotonara-tech-canfahack-2026",
+      "eventStart": "2026-11-15",
+      "eventEnd": "2026-12-19",
+      "tags": [],
+      "deadline": "2026-12-18",
+      "offTopic": false
+    },
+    {
+      "id": "fabcafe-undokai-tech-2026",
+      "title": "未来の道具を発明する運動会Tech【未来のAichiの運動会 at STATION Ai】",
+      "kind": "技術イベント",
+      "format": "会場",
+      "venues": [
+        {
+          "pref": "愛知県",
+          "city": "名古屋市"
+        }
+      ],
+      "difficulty": 1,
+      "url": "https://fabcafe.com/jp/events/nagoya/2027/tech/",
+      "eventStart": "2026-12-06",
+      "eventEnd": "2026-12-06",
+      "tags": [],
+      "deadline": "2026-12-05",
+      "offTopic": false
+    },
+    {
+      "id": "wild-hackathon-tokyo",
+      "title": "Wild Hackathon Tokyo 2026",
+      "kind": "ハッカソン",
+      "format": "会場",
+      "venues": [
+        {
+          "pref": "東京都",
+          "city": ""
+        }
+      ],
+      "difficulty": 3,
+      "url": "https://craftstadium.com/hackathon/wild-hackathon-tokyo-2026",
+      "eventStart": "2026-12-13",
+      "deadline": "2026-12-06",
+      "offTopic": true
+    },
+    {
+      "id": "ccs-sirius-hackathon-1",
+      "title": "第1回 Siriusハッカソン（筑波大学 計算科学研究センター）",
+      "kind": "ハッカソン",
+      "format": "併用",
+      "venues": [
+        {
+          "pref": "茨城県",
+          "city": "つくば市"
+        }
+      ],
+      "difficulty": 4,
+      "url": "https://www.ccs.tsukuba.ac.jp/hackathon261216/",
+      "eventStart": "2026-12-16",
+      "eventEnd": "2026-12-18",
+      "tags": [],
+      "deadline": "2026-12-04",
+      "offTopic": false
+    },
+    {
+      "id": "aihack-tokyo-2026-3",
+      "title": "AI HACK 2026（第3回）",
+      "kind": "ハッカソン",
+      "format": "不明",
+      "venues": [
+        {
+          "pref": "東京都",
+          "city": ""
+        }
+      ],
+      "difficulty": 3,
+      "url": "https://aihackathon.jp/",
+      "eventStart": "2026-12-11",
+      "eventEnd": "2026-12-13",
+      "tags": [],
+      "deadline": "2026-12-09",
+      "offTopic": false
+    },
+    {
+      "id": "smalruby-koshien-2026",
+      "title": "スモウルビー甲子園2026",
+      "kind": "コンテスト",
+      "format": "オンライン",
+      "venues": [],
+      "difficulty": 1,
+      "url": "https://smalruby-koshien.netlab.jp",
+      "eventStart": "2027-01-20",
+      "eventEnd": "2027-03-22",
+      "deadline": "2027-01-15",
+      "offTopic": false
+    },
+    {
+      "id": "aiming-winter",
+      "title": "28卒/29卒エンジニア向け冬季インターン（ゲーム開発）",
+      "kind": "インターン",
+      "format": "会場",
+      "venues": [
+        {
+          "pref": "東京都",
+          "city": "渋谷区"
+        }
+      ],
+      "difficulty": 3,
+      "url": "https://hrmos.co/pages/aiming/jobs/2310986028893249538",
+      "eventStart": "2027-01-12",
+      "eventEnd": "2027-03-31",
+      "deadline": "2026-12-31"
+    },
+    {
+      "id": "abs-business-open-2027",
+      "title": "ABS Business Open 2027｜グローバルピッチコンテスト",
+      "kind": "ビジコン",
+      "format": "不明",
+      "venues": [],
+      "difficulty": 3,
+      "url": "https://anniversary-aoba-bbt.com/abs-open/ja/index.html",
+      "eventStart": "2027-03-13",
+      "deadline": "2027-01-31",
+      "offTopic": true
+    },
+    {
+      "id": "dentsu-ikueikai-grant",
+      "title": "学生団体・NPO向け助成事業（大学生中心の育成活動）",
+      "kind": "学術・プログラム",
+      "format": "オンライン",
+      "venues": [],
+      "difficulty": 2,
+      "url": "https://www.dentsu-ikueikai.or.jp",
+      "eventStart": "2027-04-01",
+      "deadline": "2026-11-30",
+      "offTopic": true
+    },
+    {
+      "id": "academic-salon-2",
+      "title": "アカデミック・サロン #2",
+      "kind": "その他",
+      "format": "会場",
+      "venues": [
+        {
+          "pref": "愛知県",
+          "city": "名古屋市"
+        }
+      ],
+      "difficulty": 1,
+      "url": "https://forms.gle/CFMU18qK78sFWSpG8",
+      "eventStart": "2026-12-05"
+    }
+  ]
+}
