@@ -38,8 +38,8 @@
     {
       "id": "ev_event_attendance_1",
       "kind": "event_attendance",
-      "title": "学生向け Web 開発 LT 会（例・前回）",
-      "occurredAt": "2026-11-15T18:30:00+09:00",
+      "title": "学生向け Web 開発 LT 会（例）",
+      "occurredAt": "2026-12-09T18:30:00+09:00",
       "eventId": null,
       "url": null
     },
@@ -54,8 +54,8 @@
     }
   ],
   "level": {
-    "level": 2,
-    "ruleVersion": "example-1",
+    "level": 3,
+    "ruleVersion": "2026-12-12-v2",
     "counts": {
       "githubRepos": 2,
       "githubCommits": 46,
@@ -65,15 +65,20 @@
   },
   "diff": {
     "previousDiagnosisId": "dg_example_active_1",
-    "previousLevel": 1,
+    "previousLevel": 2,
     "levelChange": 1,
     "countsDelta": {
       "githubRepos": 1,
       "githubCommits": 12,
       "articles": 1,
-      "eventsAttended": 0
+      "eventsAttended": 1
     },
-    "newEvidenceIds": ["ev_github_repo_2", "ev_article_1"]
+    "newEvidenceIds": [
+      "ev_github_repo_2",
+      "ev_article_1",
+      "ev_event_attendance_1",
+      "ev_answer_next_month"
+    ]
   },
   "eventCandidates": [
     {
@@ -111,6 +116,10 @@
       {
         "text": "前回から、記事を1本書いています。詰まったところを言葉にできるのは、面接で話せる強みです。",
         "evidenceIds": ["ev_article_1"]
+      },
+      {
+        "text": "LT 会に参加しています。外に出て学ぶ一歩を、前回のあとに踏み出せています。",
+        "evidenceIds": ["ev_event_attendance_1"]
       },
       {
         "text": "todo-app は 34 回の commit を重ね、README もあります。続けて手を入れた跡が、外から見て分かります。",

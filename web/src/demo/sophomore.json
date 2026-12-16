@@ -29,8 +29,8 @@
         }
       ],
       "level": {
-        "level": 1,
-        "ruleVersion": "example-1",
+        "level": 3,
+        "ruleVersion": "2026-12-12-v2",
         "counts": {
           "githubRepos": 1,
           "githubCommits": 34,
@@ -103,7 +103,7 @@
           "occurredAt": "2026-11-28T23:10:00+09:00",
           "repoFullName": "example-sophomore/todo-app",
           "url": "https://github.com/example-sophomore/todo-app",
-          "commitCount": 34,
+          "commitCount": 52,
           "languages": ["TypeScript", "CSS"],
           "hasReadme": true
         },
@@ -114,9 +114,31 @@
           "occurredAt": "2026-12-09T22:40:00+09:00",
           "repoFullName": "example-sophomore/algorithm-practice",
           "url": "https://github.com/example-sophomore/algorithm-practice",
-          "commitCount": 12,
+          "commitCount": 21,
           "languages": ["Python"],
           "hasReadme": false
+        },
+        {
+          "id": "ev_github_repo_3",
+          "kind": "github_repo",
+          "title": "circle-attendance",
+          "occurredAt": "2026-12-14T23:00:00+09:00",
+          "repoFullName": "example-sophomore/circle-attendance",
+          "url": "https://github.com/example-sophomore/circle-attendance",
+          "commitCount": 18,
+          "languages": ["TypeScript"],
+          "hasReadme": true
+        },
+        {
+          "id": "ev_github_repo_4",
+          "kind": "github_repo",
+          "title": "portfolio-site",
+          "occurredAt": "2026-12-15T22:30:00+09:00",
+          "repoFullName": "example-sophomore/portfolio-site",
+          "url": "https://github.com/example-sophomore/portfolio-site",
+          "commitCount": 15,
+          "languages": ["TypeScript", "CSS"],
+          "hasReadme": true
         },
         {
           "id": "ev_article_1",
@@ -146,26 +168,32 @@
         }
       ],
       "level": {
-        "level": 2,
-        "ruleVersion": "example-1",
+        "level": 4,
+        "ruleVersion": "2026-12-12-v2",
         "counts": {
-          "githubRepos": 2,
-          "githubCommits": 46,
+          "githubRepos": 4,
+          "githubCommits": 106,
           "articles": 1,
           "eventsAttended": 1
         }
       },
       "diff": {
         "previousDiagnosisId": "dg_example_active_1",
-        "previousLevel": 1,
+        "previousLevel": 3,
         "levelChange": 1,
         "countsDelta": {
-          "githubRepos": 1,
-          "githubCommits": 12,
+          "githubRepos": 3,
+          "githubCommits": 72,
           "articles": 1,
           "eventsAttended": 0
         },
-        "newEvidenceIds": ["ev_github_repo_2", "ev_article_1"]
+        "newEvidenceIds": [
+          "ev_github_repo_2",
+          "ev_github_repo_3",
+          "ev_github_repo_4",
+          "ev_article_1",
+          "ev_answer_next_month"
+        ]
       },
       "eventCandidates": [
         {
@@ -205,12 +233,17 @@
             "evidenceIds": ["ev_article_1"]
           },
           {
-            "text": "todo-app は 34 回の commit を重ね、README もあります。続けて手を入れた跡が、外から見て分かります。",
-            "evidenceIds": ["ev_github_repo_1"]
+            "text": "リポジトリが 4 つ、commit が合わせて 106 回になりました。todo-app は 52 回まで重ね、続けて手を入れた跡が外から見て分かります。",
+            "evidenceIds": [
+              "ev_github_repo_1",
+              "ev_github_repo_2",
+              "ev_github_repo_3",
+              "ev_github_repo_4"
+            ]
           },
           {
-            "text": "前回のあと、新しく algorithm-practice を始めています。作ることと学ぶことの両方が進んでいます。",
-            "evidenceIds": ["ev_github_repo_2", "ev_article_1"]
+            "text": "やってみたいと書いた出欠アプリを、circle-attendance として実際に作り始めています。言ったことを形にできています。",
+            "evidenceIds": ["ev_github_repo_3", "ev_answer_next_month"]
           }
         ],
         "gaps": [
@@ -223,8 +256,8 @@
         ],
         "nextActions": [
           {
-            "title": "サークルの出欠アプリの画面を1枚だけ作る",
-            "detail": "作りたいものが決まっているので、まず出欠を押す画面だけを作って上げます。"
+            "title": "circle-attendance を、サークルの人に 1 回使ってもらう",
+            "detail": "出欠を押す画面を、実際のメンバーに触ってもらい、感想を 1 つ集めます。"
           },
           {
             "title": "algorithm-practice に README を書く",

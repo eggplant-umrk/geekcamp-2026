@@ -39,13 +39,18 @@ const postPraise = (app: ReturnType<typeof makeApp>["app"], body: unknown) =>
 describe("POST /api/notebook と GET /api/notebook", () => {
   it("保存すると 201 で返り、一覧に出る（根拠の写しつき）", async () => {
     const { app } = makeApp(OWNER);
-    const res = await postPraise(app, { diagnosisId: diagnosis.id, praiseIndex: 2 });
+    // 根拠を 2 つ引用しているほめ言葉を選ぶ（根拠の写しが複数入ることも確かめる）。
+    const praiseIndex = diagnosis.ai.praises.findIndex((p) => p.evidenceIds.length >= 2);
+    expect(praiseIndex).toBeGreaterThanOrEqual(0);
+    const res = await postPraise(app, { diagnosisId: diagnosis.id, praiseIndex });
     expect(res.status).toBe(201);
     const saved = SavedPraiseSchema.parse(await res.json());
     expect(saved.id).toBe("sp_test_1");
     expect(saved.diagnosisId).toBe(diagnosis.id);
-    expect(saved.praise).toEqual(diagnosis.ai.praises[2]);
-    expect(saved.evidences.map((e) => e.id)).toEqual(["ev_github_repo_2", "ev_article_1"]);
+    expect(saved.praise).toEqual(diagnosis.ai.praises[praiseIndex]);
+    expect(saved.evidences.map((e) => e.id)).toEqual(
+      diagnosis.ai.praises[praiseIndex]?.evidenceIds,
+    );
 
     const list = NotebookSchema.parse(await (await app.request("/api/notebook")).json());
     expect(list.savedPraises).toEqual([saved]);
