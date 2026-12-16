@@ -73,7 +73,12 @@
       "articles": 1,
       "eventsAttended": 1
     },
-    "newEvidenceIds": ["ev_github_repo_2", "ev_article_1", "ev_event_attendance_1", "ev_answer_next_month"]
+    "newEvidenceIds": [
+      "ev_github_repo_2",
+      "ev_article_1",
+      "ev_event_attendance_1",
+      "ev_answer_next_month"
+    ]
   },
   "eventCandidates": [
     {

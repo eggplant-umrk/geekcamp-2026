@@ -187,7 +187,13 @@
           "articles": 1,
           "eventsAttended": 0
         },
-        "newEvidenceIds": ["ev_github_repo_2", "ev_github_repo_3", "ev_github_repo_4", "ev_article_1", "ev_answer_next_month"]
+        "newEvidenceIds": [
+          "ev_github_repo_2",
+          "ev_github_repo_3",
+          "ev_github_repo_4",
+          "ev_article_1",
+          "ev_answer_next_month"
+        ]
       },
       "eventCandidates": [
         {
@@ -228,7 +234,12 @@
           },
           {
             "text": "リポジトリが 4 つ、commit が合わせて 106 回になりました。todo-app は 52 回まで重ね、続けて手を入れた跡が外から見て分かります。",
-            "evidenceIds": ["ev_github_repo_1", "ev_github_repo_2", "ev_github_repo_3", "ev_github_repo_4"]
+            "evidenceIds": [
+              "ev_github_repo_1",
+              "ev_github_repo_2",
+              "ev_github_repo_3",
+              "ev_github_repo_4"
+            ]
           },
           {
             "text": "やってみたいと書いた出欠アプリを、circle-attendance として実際に作り始めています。言ったことを形にできています。",
