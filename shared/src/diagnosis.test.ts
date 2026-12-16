@@ -88,7 +88,10 @@ describe("壊した JSON は弾かれる", () => {
     const value = broken(someActivity, (copy) => {
       copy.diff.newEvidenceIds.push("ev_article_99");
     });
-    expect(issuePaths(value)).toEqual(["diff.newEvidenceIds.2"]);
+    // 足した ID は配列の最後に入るので、見本の長さから位置を決める。
+    expect(issuePaths(value)).toEqual([
+      `diff.newEvidenceIds.${someActivity.diff.newEvidenceIds.length}`,
+    ]);
   });
 
   it("差分のレベルの増減が、今回と前回のレベルの差と合わない", () => {
