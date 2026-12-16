@@ -5,6 +5,7 @@ import { App } from "./App";
 import { setAccessTokenProvider, setUnauthorizedHandler } from "./api/client";
 import { apiMode } from "./api/mode";
 import { completeLogin, signOut, tokenStore, watchSessionEnd } from "./auth";
+import { clearDraft } from "./lib/questionDraft";
 import "./index.css";
 
 /** 開発中で、取得先が mock のときだけ、MSW を動かして見本を返す。build したものには入らない。 */
@@ -25,6 +26,7 @@ async function startAuth(): Promise<void> {
   // ログアウト・401・期限切れでログインが終わったら、取っておいた結果を消して、はじめへ戻す。
   watchSessionEnd(tokenStore, () => {
     queryClient.clear();
+    clearDraft();
     if (window.location.hash && window.location.hash !== "#/") window.location.hash = "#/";
   });
   await completeLogin();
