@@ -79,9 +79,12 @@ pnpm dlx shadcn@latest add <部品>
 
   Windows の PowerShell では `$env:VITE_API_MODE="demo"; pnpm --filter web build`。`web/.env.local` に `VITE_API_MODE=demo` と書いてもよい（`.env.local` は commit しない）
 - 2 人の切り替えは URL で行う。`?demo=freshman`（1 年生。何も付けないときもこちら）、`?demo=sophomore`（2 年生）。例：`http://localhost:5173/?demo=sophomore#/diagnosis`。画面の切り替えは今までどおり `#/` の後ろ
-- `&step=0` を付けると「まだ 1 回も診断していない状態」から始まる。質問に答えて診断すると 1 回目（Lv1）、結果の下の「もう一度診断する」からもう一度診断すると 2 回目（Lv2 と赤い演出）になる
-- `&step=1` を付けると「1 回目の診断だけ済んだ、ネタ帳が空の状態」から、付けない（`step=2`）と「2 回目まで済んで、ほめ言葉を 2 つ保存した状態」から始まる。1 回目は `diff` が `null`、2 回目は前回との差分（レベル 1 → 2、増えた根拠）が出る
-- 見本の流れ：1 回目の診断 → 2 回目の診断（差分が出る）→ ネタ帳に保存 → 一覧。この流れを動かす関数（`createDemoBackend` の `runDiagnosis`・`savePraise`）は `src/demo/backend.ts` にある。今の画面にはまだボタンが無いので、画面からは URL の `step` で見る。ボタンをつなぐときは、`src/api/client.ts` の `createDiagnosis`・`savePraise` を使う
+- `step` は「何回目の診断まで済んでいるか」。見本の診断の回数は、1 年生が 3 回（Lv1 → Lv2 → Lv3）、2 年生が 2 回（Lv3 → Lv4）。レベルは、`api/src/level/level.ts` の規則（`LEVEL_RULE_VERSION`）で数えた値（`api/src/level/examples.test.ts` が確かめる）
+  - `&step=0`：まだ 1 回も診断していない状態から始まる。質問に答えて診断すると 1 回目（1 年生は Lv1）、結果の下の「もう一度診断する」で診断するたびに次の回（1 年生は Lv2、Lv3。2 年生は Lv4）になり、上がるたびに赤い演出が出る
+  - `&step=1`・`&step=2`：その回まで済んだ状態から始まる（ネタ帳は空）。2 年生の `step=2` は、最後まで済んだ状態と同じ
+  - 付けない（`step=3` も同じ）：全部済んだ状態から始まる。1 年生は 3 回目（Lv3）、2 年生は 2 回目（Lv4）が最新で、各回のほめ言葉が 1 つずつ（1 年生 3 つ・2 年生 2 つ）保存されている
+  - 1 回目は `diff` が `null`、2 回目以降は前回との差分（1 年生：Lv1 → 2、Lv2 → 3。2 年生：Lv3 → 4。増えた根拠つき）が出る
+- 見本の流れ：1 回目の診断 → 次の診断（差分が出る）→ ネタ帳に保存 → 一覧。この流れを動かす関数（`createDemoBackend` の `runDiagnosis`・`savePraise`）は `src/demo/backend.ts` にある。今の画面にはまだボタンが無いので、画面からは URL の `step` で見る。ボタンをつなぐときは、`src/api/client.ts` の `createDiagnosis`・`savePraise` を使う
 - 見本は `src/demo/*.json`。読み込むときに shared の Zod で確かめる（`pnpm test` でも確かめる）。2 人の `githubLogin` は `api/src/fixtures/` の見本と同じ
 - 質問の一覧（`GET /api/questions` と同じ形）も返せる（`fetchQuestions`）。保存は `savePraise`
 

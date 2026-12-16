@@ -40,7 +40,7 @@
       ],
       "level": {
         "level": 1,
-        "ruleVersion": "example-1",
+        "ruleVersion": "2026-12-12-v2",
         "counts": {
           "githubRepos": 1,
           "githubCommits": 2,
@@ -118,6 +118,141 @@
       "schemaVersion": 1,
       "id": "dg_example_freshman_2",
       "userId": "11111111-1111-4111-8111-111111111111",
+      "createdAt": "2026-12-12T12:00:00+09:00",
+      "evidences": [
+        {
+          "id": "ev_github_repo_1",
+          "kind": "github_repo",
+          "title": "c-kadai",
+          "occurredAt": "2026-11-20T21:30:00+09:00",
+          "repoFullName": "example-freshman/c-kadai",
+          "url": "https://github.com/example-freshman/c-kadai",
+          "commitCount": 6,
+          "languages": ["C"],
+          "hasReadme": true
+        },
+        {
+          "id": "ev_answer_best_work",
+          "kind": "answer",
+          "title": "いちばん力を入れて作ったものは何ですか（GitHub に無くてもよい。一言で）",
+          "occurredAt": "2026-12-07T19:55:00+09:00",
+          "questionId": "q_best_work",
+          "questionText": "いちばん力を入れて作ったものは何ですか（GitHub に無くてもよい。一言で）",
+          "answerText": "C言語の授業で、じゃんけんゲームを最後まで作りました。"
+        },
+        {
+          "id": "ev_answer_event_style",
+          "kind": "answer",
+          "title": "どんな場なら出てみたいですか",
+          "occurredAt": "2026-12-07T19:56:00+09:00",
+          "questionId": "q_event_style",
+          "questionText": "どんな場なら出てみたいですか",
+          "answerText": "まだ分からない"
+        },
+        {
+          "id": "ev_answer_next_month",
+          "kind": "answer",
+          "title": "これから 1 か月で、やってみたいことは何ですか（一言で）",
+          "occurredAt": "2026-12-12T11:50:00+09:00",
+          "questionId": "q_next_month",
+          "questionText": "これから 1 か月で、やってみたいことは何ですか（一言で）",
+          "answerText": "じゃんけんゲームを、友だちに遊んでもらえる形にしたいです。"
+        }
+      ],
+      "level": {
+        "level": 2,
+        "ruleVersion": "2026-12-12-v2",
+        "counts": {
+          "githubRepos": 1,
+          "githubCommits": 6,
+          "articles": 0,
+          "eventsAttended": 0
+        }
+      },
+      "diff": {
+        "previousDiagnosisId": "dg_example_freshman_1",
+        "previousLevel": 1,
+        "levelChange": 1,
+        "countsDelta": {
+          "githubRepos": 0,
+          "githubCommits": 4,
+          "articles": 0,
+          "eventsAttended": 0
+        },
+        "newEvidenceIds": ["ev_answer_next_month"]
+      },
+      "eventCandidates": [
+        {
+          "id": "evt_connpass_100001",
+          "source": "connpass",
+          "sourceEventId": "100001",
+          "title": "はじめての Git・GitHub もくもく会（例）",
+          "url": "https://example.connpass.com/event/100001/",
+          "startsAt": "2026-12-14T19:00:00+09:00",
+          "endsAt": "2026-12-14T21:00:00+09:00",
+          "format": "online",
+          "place": null,
+          "tags": ["初心者歓迎", "Git"],
+          "difficulty": "beginner",
+          "fetchedAt": "2026-12-12T04:00:00+09:00"
+        },
+        {
+          "id": "evt_connpass_100002",
+          "source": "connpass",
+          "sourceEventId": "100002",
+          "title": "学生向け Web 開発 LT 会（例）",
+          "url": "https://example.connpass.com/event/100002/",
+          "startsAt": "2026-12-18T18:30:00+09:00",
+          "endsAt": null,
+          "format": "offline",
+          "place": "東京都（例）",
+          "tags": ["学生", "LT"],
+          "difficulty": "intermediate",
+          "fetchedAt": "2026-12-12T04:00:00+09:00"
+        }
+      ],
+      "ai": {
+        "model": "example-model",
+        "praises": [
+          {
+            "text": "c-kadai に README を書いています。何を作ったかが外から分かるようになり、commit も 6 回まで増えました。",
+            "evidenceIds": ["ev_github_repo_1"]
+          },
+          {
+            "text": "授業のじゃんけんゲームを最後まで作りきり、次はそれを友だちに遊んでもらう形にしたいと考えています。作りきった先を考えられています。",
+            "evidenceIds": ["ev_answer_best_work", "ev_answer_next_month"]
+          }
+        ],
+        "gaps": [
+          {
+            "text": "GitHub に上げているのは c-kadai の 1 つだけです。作りきったじゃんけんゲームは、まだ見える場所にありません。"
+          },
+          {
+            "text": "記事や、勉強会への参加は、まだありません。"
+          }
+        ],
+        "nextActions": [
+          {
+            "title": "じゃんけんゲームを GitHub に上げる",
+            "detail": "作りきったものを、README を付けてもう 1 つ見える場所に置きます。"
+          },
+          {
+            "title": "はじめての勉強会に 1 回参加する",
+            "detail": "オンラインで聞くだけの会から出てみます。"
+          }
+        ],
+        "recommendedEvents": [
+          {
+            "eventId": "evt_connpass_100001",
+            "reason": "はじめて向けで、オンラインなので、最初の 1 回として参加しやすいです。"
+          }
+        ]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "dg_example_freshman_3",
+      "userId": "11111111-1111-4111-8111-111111111111",
       "createdAt": "2026-12-18T12:00:00+09:00",
       "evidences": [
         {
@@ -127,7 +262,7 @@
           "occurredAt": "2026-11-20T21:30:00+09:00",
           "repoFullName": "example-freshman/c-kadai",
           "url": "https://github.com/example-freshman/c-kadai",
-          "commitCount": 3,
+          "commitCount": 6,
           "languages": ["C"],
           "hasReadme": true
         },
@@ -135,7 +270,7 @@
           "id": "ev_github_repo_2",
           "kind": "github_repo",
           "title": "janken-game",
-          "occurredAt": "2026-12-10T21:00:00+09:00",
+          "occurredAt": "2026-12-15T21:00:00+09:00",
           "repoFullName": "example-freshman/janken-game",
           "url": "https://github.com/example-freshman/janken-game",
           "commitCount": 8,
@@ -170,22 +305,22 @@
         }
       ],
       "level": {
-        "level": 2,
-        "ruleVersion": "example-1",
+        "level": 3,
+        "ruleVersion": "2026-12-12-v2",
         "counts": {
           "githubRepos": 2,
-          "githubCommits": 11,
+          "githubCommits": 14,
           "articles": 0,
           "eventsAttended": 1
         }
       },
       "diff": {
-        "previousDiagnosisId": "dg_example_freshman_1",
-        "previousLevel": 1,
+        "previousDiagnosisId": "dg_example_freshman_2",
+        "previousLevel": 2,
         "levelChange": 1,
         "countsDelta": {
           "githubRepos": 1,
-          "githubCommits": 9,
+          "githubCommits": 8,
           "articles": 0,
           "eventsAttended": 1
         },
@@ -219,7 +354,7 @@
             "evidenceIds": ["ev_event_attendance_1"]
           },
           {
-            "text": "c-kadai にも README を書いています。何を作ったかが外から分かるようになりました。",
+            "text": "c-kadai は commit が 6 回になり、README もあります。小さな課題にも手を入れ続けています。",
             "evidenceIds": ["ev_github_repo_1"]
           }
         ],
