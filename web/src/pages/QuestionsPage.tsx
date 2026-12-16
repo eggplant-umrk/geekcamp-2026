@@ -74,7 +74,7 @@ function QuestionField({
   if (question.answerType === "text") {
     return (
       <label className="flex flex-col gap-3">
-        <span className="font-bold">
+        <span className="phrase font-bold">
           {question.text}
           <Tag required={false} />
         </span>
@@ -93,7 +93,7 @@ function QuestionField({
       className="flex flex-col gap-3"
       aria-describedby={missing ? warningId(question.id) : undefined}
     >
-      <legend className="mb-3 font-bold">
+      <legend className="phrase mb-3 font-bold">
         {question.text}
         <Tag required />
       </legend>
@@ -228,7 +228,7 @@ export function QuestionsPage() {
         あなたのことを教えてください
       </h1>
       <label id={fieldId(GITHUB_LOGIN_FIELD)} className="flex flex-col gap-3">
-        <span className="font-bold">
+        <span className="phrase font-bold">
           GitHub の名前
           <Tag required />
         </span>
@@ -263,7 +263,7 @@ export function QuestionsPage() {
         />
       ))}
       <label className="flex flex-col gap-3">
-        <span className="font-bold">
+        <span className="phrase font-bold">
           ほかに興味のあること（「、」で区切る）
           <Tag required={false} />
         </span>

@@ -119,6 +119,12 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* 問いの文の最後の 1 文字だけが次の行に落ちないようにする（見出しと同じ指定）。効かないブラウザでは無視される。 */
+@utility phrase {
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
