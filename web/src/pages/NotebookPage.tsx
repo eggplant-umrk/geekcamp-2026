@@ -46,7 +46,7 @@ function PraiseCard({ saved, number, now }: { saved: SavedPraise; number: number
             </span>
           )}
         </div>
-        <p className="text-lg leading-snug font-black">{saved.praise.text}</p>
+        <p className="text-lg leading-snug font-black text-pretty">{saved.praise.text}</p>
         <ul className="flex flex-col gap-2 text-xs text-muted-foreground">
           {saved.evidences.map((evidence) => {
             const url = evidenceUrl(evidence);
