@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HttpUrlSchema } from "./url";
 
 // 根拠：取り込んだ活動から、コードが作る。AI はこの ID を引用してほめる。
 
@@ -23,7 +24,7 @@ export const GithubRepoEvidenceSchema = z.strictObject({
   kind: z.literal("github_repo"),
   /** owner/name の形。 */
   repoFullName: z.string().regex(/^[^/\s]+\/[^/\s]+$/),
-  url: z.url(),
+  url: HttpUrlSchema,
   commitCount: z.int().min(0),
   languages: z.array(z.string().min(1)),
   hasReadme: z.boolean(),
@@ -34,7 +35,7 @@ export const ArticleEvidenceSchema = z.strictObject({
   ...evidenceBase,
   kind: z.literal("article"),
   site: z.enum(["zenn", "qiita"]),
-  url: z.url(),
+  url: HttpUrlSchema,
   likeCount: z.int().min(0),
 });
 
@@ -44,7 +45,7 @@ export const EventAttendanceEvidenceSchema = z.strictObject({
   kind: z.literal("event_attendance"),
   /** 1日1回のバッチで保存したイベントに当たるものがあれば、その ID。無ければ null。 */
   eventId: z.string().min(1).nullable(),
-  url: z.url().nullable(),
+  url: HttpUrlSchema.nullable(),
 });
 
 /** 質問への回答。 */

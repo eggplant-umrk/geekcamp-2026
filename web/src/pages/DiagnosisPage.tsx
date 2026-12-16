@@ -13,6 +13,7 @@ import { isEventLinkable } from "@/lib/eventLink";
 import { formatEventStart } from "@/lib/eventTime";
 import { levelUpRepeatFor, shouldShowLevelUp } from "@/lib/levelUp";
 import { NO_RECOMMENDED_EVENTS_MESSAGE, pickRecommendedEvents } from "@/lib/recommendedEvents";
+import { safeHttpUrl } from "@/lib/safeUrl";
 
 /** 線で囲んだだけのボタン（塗りも影も付けない）。 */
 // 指で押しやすいように、狭い画面では高さを 44px 以上にする。
@@ -223,29 +224,33 @@ function DiagnosisView({
           <p className="text-base text-muted-foreground">{NO_RECOMMENDED_EVENTS_MESSAGE}</p>
         ) : (
           <ul className="flex flex-col">
-            {recommendedEvents.map(({ event, reason }) => (
-              <Reveal
-                as="li"
-                key={event.id}
-                className="border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
-              >
-                {isEventLinkable(apiMode) ? (
-                  <a
-                    href={event.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="-my-3 inline-block py-3 text-base font-bold underline underline-offset-4 sm:text-lg"
-                  >
-                    {event.title}
-                  </a>
-                ) : (
-                  <span className="text-base font-bold sm:text-lg">{event.title}</span>
-                )}
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {formatEventStart(event.startsAt)} ／ {reason}
-                </p>
-              </Reveal>
-            ))}
+            {recommendedEvents.map(({ event, reason }) => {
+              // http と https だけをリンクにする（それ以外は文字だけで出す）。
+              const href = isEventLinkable(apiMode) ? safeHttpUrl(event.url) : null;
+              return (
+                <Reveal
+                  as="li"
+                  key={event.id}
+                  className="border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
+                >
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="-my-3 inline-block py-3 text-base font-bold underline underline-offset-4 sm:text-lg"
+                    >
+                      {event.title}
+                    </a>
+                  ) : (
+                    <span className="text-base font-bold sm:text-lg">{event.title}</span>
+                  )}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {formatEventStart(event.startsAt)} ／ {reason}
+                  </p>
+                </Reveal>
+              );
+            })}
           </ul>
         )}
       </Block>

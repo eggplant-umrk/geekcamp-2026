@@ -8,7 +8,8 @@ const ZennResponseSchema = z.object({
     z.object({
       slug: z.string().min(1),
       title: z.string().min(1),
-      path: z.string().min(1),
+      // zenn.dev の後ろにつなぐので、「/」で始まり、次が英数字のものだけ（「/」で始まらないと host が変わる。例：zenn.devevil.example）。
+      path: z.string().regex(/^\/[A-Za-z0-9_-][^\s]*$/),
       liked_count: z.int().min(0),
       published_at: z.string().min(1),
     }),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DateTimeSchema } from "./evidence";
+import { HttpUrlSchema } from "./url";
 
 // イベント：1日1回のバッチで取って保存したもの。利用者の操作でそのつど取りに行かない。
 
@@ -16,7 +17,7 @@ export const EventSchema = z.strictObject({
   /** 取ってきた先での ID。 */
   sourceEventId: z.string().min(1),
   title: z.string().min(1),
-  url: z.url(),
+  url: HttpUrlSchema,
   startsAt: DateTimeSchema,
   endsAt: DateTimeSchema.nullable(),
   /** 開き方。 */
