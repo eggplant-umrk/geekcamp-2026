@@ -44,11 +44,14 @@ export interface GithubFetchOptions {
 // commit は、本人が持つ公開リポジトリの既定の枝の、全部の数を数える（Q28 の答え。2026/12/16、梅澤）。
 // 作者が本人のものだけに絞る（Q14）と、AI（Claude Code など）が作った commit が 0 に見えるため、絞らない。
 // 取るのはもともと本人が持つリポジトリ（ownerAffiliations: [OWNER]）だけなので、チームの人の commit はほとんど入らない。
+// fork は取る側で除く（isFork: false）。あとで捨てる形だと、新しい 50 件が全部 fork の人は根拠が 0 件になるため。
+// 根拠にする所（evidence/github.ts）でも、念のため fork を除く。
 export const REPOSITORIES_QUERY = `query UserRepositories($login: String!) {
   user(login: $login) {
     login
     repositories(
       first: 50
+      isFork: false
       privacy: PUBLIC
       ownerAffiliations: [OWNER]
       orderBy: { field: PUSHED_AT, direction: DESC }
