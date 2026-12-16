@@ -1,6 +1,13 @@
 import { useState, useSyncExternalStore } from "react";
 import { apiMode } from "@/api/mode";
-import { decideLoginAction, isSignedIn, loginFailed, startGithubLogin, tokenStore } from "@/auth";
+import {
+  decideLoginAction,
+  isSignedIn,
+  loginFailed,
+  sessionExpired,
+  startGithubLogin,
+  tokenStore,
+} from "@/auth";
 import { lineButton } from "@/components/DarkLayout";
 
 /** はじめの画面（暗い入口）。本物のモード（api）では GitHub ログインへ進む。見本では質問へ進むだけ。 */
@@ -36,7 +43,12 @@ export function StartPage() {
       </button>
       {apiMode === "api" ? (
         <p role="status" className="text-xs text-white/40">
-          {error ?? (loginFailed() ? "ログインできませんでした。もう一度ためしてください。" : "")}
+          {error ??
+            (loginFailed()
+              ? "ログインできませんでした。もう一度ためしてください。"
+              : sessionExpired()
+                ? "ログインが切れました。もう一度ログインしてください。"
+                : "")}
         </p>
       ) : apiMode === "demo" ? (
         <p className="text-xs text-white/40">見本のデータで動きます</p>

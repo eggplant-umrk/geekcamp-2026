@@ -124,6 +124,33 @@ export interface TokenResult {
   accessToken: string;
   /** 切れる時刻（UNIX 秒）。 */
   expiresAt: number;
+  /** ログインを延ばすための鍵。これで新しいアクセストークンをもらう。無いこともある。 */
+  refreshToken?: string;
+}
+
+/** 切れる何秒前から、ログインを延ばすか（アクセストークンは 1 時間ほどで切れる）。 */
+export const REFRESH_MARGIN_SECONDS = 300;
+
+/** Supabase の /auth/v1/token の返事を、TokenResult にする。足りなければ決まった文の Error。 */
+async function tokenFromResponse(response: Response, nowSeconds: number): Promise<TokenResult> {
+  if (!response.ok) throw new Error(LOGIN_FAILED_MESSAGE);
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new Error(LOGIN_FAILED_MESSAGE);
+  }
+  const record = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+  const accessToken = record.access_token;
+  if (typeof accessToken !== "string" || accessToken === "") throw new Error(LOGIN_FAILED_MESSAGE);
+  const expiresAt =
+    typeof record.expires_at === "number"
+      ? record.expires_at
+      : nowSeconds + (typeof record.expires_in === "number" ? record.expires_in : 3600);
+  const refreshToken = record.refresh_token;
+  return typeof refreshToken === "string" && refreshToken !== ""
+    ? { accessToken, expiresAt, refreshToken }
+    : { accessToken, expiresAt };
 }
 
 /**
@@ -147,26 +174,45 @@ export async function exchangeCode(
   } catch {
     throw new Error(LOGIN_FAILED_MESSAGE);
   }
-  if (!response.ok) throw new Error(LOGIN_FAILED_MESSAGE);
-  let body: unknown;
+  return tokenFromResponse(response, nowSeconds);
+}
+
+/**
+ * ログインを延ばす（POST /auth/v1/token?grant_type=refresh_token）。新しいアクセストークンをもらう。
+ * 失敗したときは、返事の本文を使わず、決まった文の Error を投げる。
+ */
+export async function refreshSession(
+  config: AuthConfig,
+  refreshToken: string,
+  fetchImpl: FetchLike,
+  nowSeconds: number,
+): Promise<TokenResult> {
+  let response: Response;
   try {
-    body = await response.json();
+    response = await fetchImpl(`${config.supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: { apikey: config.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
   } catch {
     throw new Error(LOGIN_FAILED_MESSAGE);
   }
-  const record = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-  const accessToken = record.access_token;
-  if (typeof accessToken !== "string" || accessToken === "") throw new Error(LOGIN_FAILED_MESSAGE);
-  const expiresAt =
-    typeof record.expires_at === "number"
-      ? record.expires_at
-      : nowSeconds + (typeof record.expires_in === "number" ? record.expires_in : 3600);
-  return { accessToken, expiresAt };
+  return tokenFromResponse(response, nowSeconds);
 }
 
-/** 今のトークンを持つ入れ物。メモリに持ち、sessionStorage にも写す（再読み込みで消えないように）。 */
+/** sessionStorage に写す形（延ばす鍵は入れない）。 */
+function persisted(result: TokenResult): string {
+  return JSON.stringify({ accessToken: result.accessToken, expiresAt: result.expiresAt });
+}
+
+/**
+ * 今のトークンを持つ入れ物。メモリに持ち、アクセストークンは sessionStorage にも写す（再読み込みで消えないように）。
+ * 延ばす鍵（refreshToken）はメモリにだけ持ち、sessionStorage には写さない（長く使える鍵なので、盗まれたときの被害を小さくする。Q26）。
+ * そのため、読み込み直すと延ばせなくなり、アクセストークンが切れたら、もう一度ログインしてもらう。
+ */
 export function createTokenStore(storage: StorageLike | null, nowSeconds: () => number) {
   let current: TokenResult | null = null;
+  let refreshing: Promise<string | null> | null = null;
   const listeners = new Set<() => void>();
 
   function notify() {
@@ -211,23 +257,69 @@ export function createTokenStore(storage: StorageLike | null, nowSeconds: () => 
     /** トークンを受け取って置く。 */
     set(result: TokenResult) {
       current = result;
-      if (storage) safe(() => storage.setItem(SESSION_KEY, JSON.stringify(result)));
+      if (storage) safe(() => storage.setItem(SESSION_KEY, persisted(result)));
       notify();
     },
-    /** 今のトークン。期限が切れていたら捨てて null（リフレッシュはせず、もう一度ログインしてもらう）。 */
+    /**
+     * 今のトークン（延ばさない）。期限が切れていたら null。
+     * 延ばす鍵が無ければ、捨てる（もう一度ログインしてもらう）。鍵があれば、getFresh で延ばせるので捨てない。
+     */
     get(): string | null {
       const session = load();
       if (!session) return null;
       if (session.expiresAt - EXPIRY_MARGIN_SECONDS <= nowSeconds()) {
-        clear();
+        if (!session.refreshToken) clear();
         return null;
       }
       return session.accessToken;
     },
-    /** 有効なトークンがあるか。捨てない（画面の描画中に呼んでよい）。 */
+    /**
+     * 今のトークン。切れそう（REFRESH_MARGIN_SECONDS 秒前）なら、延ばす鍵で延ばしてから返す。
+     * 延ばせなかったとき：今のトークンがまだ使えればそれを返す。使えなければ捨てて null。
+     * 同時に何度呼ばれても、延ばすのは 1 回だけ。
+     */
+    async getFresh(
+      refresh: (refreshToken: string) => Promise<TokenResult>,
+    ): Promise<string | null> {
+      const session = load();
+      if (!session) return null;
+      if (session.expiresAt - REFRESH_MARGIN_SECONDS > nowSeconds()) return session.accessToken;
+      const refreshToken = session.refreshToken;
+      if (!refreshToken) return this.get();
+      refreshing ??= refresh(refreshToken)
+        .then((result) => {
+          // 延ばしている間にログアウト・401・ログインし直しがあれば、そちらを勝たせる（ログインを戻さない）。
+          if (current !== session) return current?.accessToken ?? null;
+          // 新しい鍵が返らなければ、今の鍵を使い続ける。
+          const next = { ...result, refreshToken: result.refreshToken ?? refreshToken };
+          current = next;
+          if (storage) safe(() => storage.setItem(SESSION_KEY, persisted(next)));
+          notify();
+          return next.accessToken;
+        })
+        .catch(() => {
+          // すでに捨てられた・置きかわっていれば、何もしない。
+          if (current !== session) return current?.accessToken ?? null;
+          if (session.expiresAt - EXPIRY_MARGIN_SECONDS > nowSeconds()) return session.accessToken;
+          clear();
+          return null;
+        })
+        .finally(() => {
+          refreshing = null;
+        });
+      return refreshing;
+    },
+    /** ログインしているか（使えるトークンか、延ばす鍵がある）。捨てない（画面の描画中に呼んでよい）。 */
     has(): boolean {
       const session = load();
-      return session !== null && session.expiresAt - EXPIRY_MARGIN_SECONDS > nowSeconds();
+      if (session === null) return false;
+      return (
+        session.expiresAt - EXPIRY_MARGIN_SECONDS > nowSeconds() || Boolean(session.refreshToken)
+      );
+    },
+    /** 期限にかかわらず、ログインの記録があるか（切れたことを知らせるかどうかに使う）。 */
+    exists(): boolean {
+      return load() !== null;
     },
     /** ログアウト。トークンを捨てる。 */
     clear,
@@ -240,6 +332,23 @@ export function createTokenStore(storage: StorageLike | null, nowSeconds: () => 
 }
 
 export type TokenStore = ReturnType<typeof createTokenStore>;
+
+/**
+ * 今のトークンを取る（切れそうなら延ばす）。ログインの記録があるのに延ばせなければ「切れた」の印を付ける。
+ * 印は、捨てる通知（watchSessionEnd）より先に立てる。そうしないと、はじめの画面の一言が次の描き直しまで出ない。
+ * 延ばしている間に本人がログアウトしたときは、印を立て直さない（signOut が外した印を残す）。
+ */
+export async function getTokenMarkingExpiry(
+  store: TokenStore,
+  refresh: (refreshToken: string) => Promise<TokenResult>,
+  setExpired: (expired: boolean) => void,
+): Promise<string | null> {
+  const had = store.exists();
+  if (had) setExpired(true);
+  const token = await store.getFresh(refresh);
+  if (token !== null) setExpired(false);
+  return token;
+}
 
 /**
  * ログインしていた状態から、していない状態に変わったとき（ログアウト・401・期限切れ）に onEnd を呼ぶ。

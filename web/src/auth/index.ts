@@ -4,6 +4,8 @@ import {
   type CompleteResult,
   completeLoginFromUrl,
   createTokenStore,
+  getTokenMarkingExpiry,
+  refreshSession,
   type StorageLike,
 } from "./supabaseAuth";
 
@@ -52,10 +54,48 @@ export async function completeLogin(): Promise<CompleteResult> {
     fetchImpl: (input, init) => fetch(input, init),
     nowSeconds,
   });
+  if (lastResult === "signed-in") expired = false;
   return lastResult;
 }
 
+/** ログインが、本人のログアウトではなく、切れて終わったか（はじめの画面で一言出すために使う）。 */
+let expired = false;
+
+/** ログインが切れて終わったか。 */
+export const sessionExpired = (): boolean => expired;
+
+/**
+ * API に付けるトークン。切れそうなら延ばしてから返す。延ばせなければ null（ログインが終わる）。
+ */
+export async function getAccessToken(): Promise<string | null> {
+  const config = authConfig;
+  if (!config) return tokenStore.get();
+  // 期限が切れていても、ログインの記録があれば「切れた」と知らせる（印は、捨てる通知より先に立てる）。
+  return getTokenMarkingExpiry(
+    tokenStore,
+    (refreshToken) =>
+      refreshSession(config, refreshToken, (input, init) => fetch(input, init), nowSeconds()),
+    (value) => {
+      expired = value;
+    },
+  );
+}
+
+/** ログインが続いているかを確かめる（切れそうなら延ばす）。質問の画面に入るときなどに使う。 */
+export async function ensureSession(): Promise<boolean> {
+  return (await getAccessToken()) !== null;
+}
+
 /** ログアウト。トークンを捨てる。 */
-export const signOut = (): void => tokenStore.clear();
+export const signOut = (): void => {
+  expired = false;
+  tokenStore.clear();
+};
+
+/** 401 を受け取ったとき。ログインが切れたものとして、トークンを捨てる。 */
+export const expireSession = (): void => {
+  expired = true;
+  tokenStore.clear();
+};
 
 export { decideLoginAction, LOGIN_FAILED_MESSAGE, watchSessionEnd } from "./supabaseAuth";
