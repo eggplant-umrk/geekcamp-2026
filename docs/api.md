@@ -13,7 +13,7 @@
   Authorization: Bearer <Supabase のアクセストークン>
   ```
 
-  トークンが無い・形が違う・確かめに落ちたときは 401。（要確認：画面側でのトークンの取り方・更新の仕方は、まだ決まっていない）
+  トークンが無い・形が違う・確かめに落ちたときは 401。画面（`VITE_API_MODE=api`）は、Supabase の GitHub ログインを PKCE の流れで行い（`web/src/auth/`、Q26）、アクセストークンをメモリと sessionStorage に置いて、`Authorization: Bearer` で送る。期限が切れた・401 を受けたときは、トークンを捨ててもう一度ログインしてもらう（リフレッシュはしない）。（要確認：本物の Supabase での動き）
 - 送る body は JSON（`Content-Type: application/json`）。大きさの上限は 16KB（超えると 413）。
 - ルートの `pnpm dev` は画面（web）だけを立てる（MSW の見本）。api の見本の app は `api/src/local.ts`（`buildApp`。テストと手元用）で、ログインの代わりに見本の利用者に固定される。本物の Bearer を試せるのは本番の入り口だけ。（要確認：手元で本物のトークンを使う手順）
 

@@ -58,8 +58,19 @@ async function parseResponse<T>(
   response: Response,
   schema: { parse: (value: unknown) => T },
 ): Promise<T> {
-  if (!response.ok) throw await readApiError(response);
+  if (!response.ok) {
+    if (response.status === 401) unauthorizedHandler?.();
+    throw await readApiError(response);
+  }
   return schema.parse(await response.json());
+}
+
+// 401（ログインが無い・切れた）のときに呼ぶ関数。画面側が、古いトークンを捨てるために渡す。
+let unauthorizedHandler: (() => void) | undefined;
+
+/** 401 を受け取ったときに呼ぶ関数を登録する。 */
+export function setUnauthorizedHandler(handler: (() => void) | undefined): void {
+  unauthorizedHandler = handler;
 }
 
 /** ログインのトークンを返す関数。取り方は画面の担当が決める。無ければ null。 */

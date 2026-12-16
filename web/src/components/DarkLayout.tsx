@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect } from "react";
+import { LogoutLink } from "./LogoutLink";
 import { Particles } from "./Particles";
 
 /** 暗い入口・質問・待ち時間の土台。明るい画面の移動リンクは出さない。 */
@@ -14,6 +15,9 @@ export function DarkLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#0b0b0d] text-white [color-scheme:dark]">
       <Particles />
+      <div className="absolute top-3 right-4 z-10">
+        <LogoutLink className="min-h-11 text-white/55 hover:text-white" />
+      </div>
       <main className="relative mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-5 py-10">
         {children}
       </main>

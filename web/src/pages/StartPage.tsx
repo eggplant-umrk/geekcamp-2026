@@ -1,7 +1,26 @@
+import { useState, useSyncExternalStore } from "react";
+import { apiMode } from "@/api/mode";
+import { decideLoginAction, isSignedIn, loginFailed, startGithubLogin, tokenStore } from "@/auth";
 import { lineButton } from "@/components/DarkLayout";
 
-/** はじめの画面（暗い入口）。ログインがつながるまでは、ボタンは質問の画面へ進むだけ。 */
+/** はじめの画面（暗い入口）。本物のモード（api）では GitHub ログインへ進む。見本では質問へ進むだけ。 */
 export function StartPage() {
+  const [error, setError] = useState<string | null>(null);
+  // ログインの状態が変わったら（401 で捨てたときなど）、表示を取り直す。
+  useSyncExternalStore(tokenStore.subscribe, isSignedIn);
+
+  async function onLogin() {
+    if (decideLoginAction(apiMode, isSignedIn()) === "questions") {
+      window.location.hash = "#/questions";
+      return;
+    }
+    try {
+      await startGithubLogin();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "ログインできませんでした。");
+    }
+  }
+
   return (
     <section className="flex flex-col items-center gap-10 text-center">
       <h1 className="text-[min(13vw,5rem)] leading-none font-black tracking-tight [text-shadow:0_0_24px_rgb(255_255_255/0.55)]">
@@ -12,16 +31,16 @@ export function StartPage() {
         <br />
         ほめる点と、次にやることを見つけます。
       </p>
-      <button
-        type="button"
-        className={lineButton}
-        onClick={() => {
-          window.location.hash = "#/questions";
-        }}
-      >
+      <button type="button" className={lineButton} onClick={onLogin}>
         GitHub でログイン
       </button>
-      <p className="text-xs text-white/40">（ログインは準備中です。押すと質問へ進みます）</p>
+      {apiMode === "api" ? (
+        <p role="status" className="text-xs text-white/40">
+          {error ?? (loginFailed() ? "ログインできませんでした。もう一度ためしてください。" : "")}
+        </p>
+      ) : (
+        <p className="text-xs text-white/40">（ログインは準備中です。押すと質問へ進みます）</p>
+      )}
     </section>
   );
 }
