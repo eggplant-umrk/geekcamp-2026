@@ -33,10 +33,7 @@
       "compositePrimaryKeys": {
         "ai_usage_user_id_day_pk": {
           "name": "ai_usage_user_id_day_pk",
-          "columns": [
-            "user_id",
-            "day"
-          ]
+          "columns": ["user_id", "day"]
         }
       },
       "uniqueConstraints": {},
@@ -153,10 +150,7 @@
       "compositePrimaryKeys": {
         "diagnosis_requests_user_id_hour_jst_pk": {
           "name": "diagnosis_requests_user_id_hour_jst_pk",
-          "columns": [
-            "user_id",
-            "hour_jst"
-          ]
+          "columns": ["user_id", "hour_jst"]
         }
       },
       "uniqueConstraints": {},
@@ -233,10 +227,7 @@
       "uniqueConstraints": {
         "events_source_source_event_id_unique": {
           "name": "events_source_source_event_id_unique",
-          "columns": [
-            "source",
-            "source_event_id"
-          ],
+          "columns": ["source", "source_event_id"],
           "nullsNotDistinct": false
         }
       },
@@ -340,13 +331,9 @@
         "saved_praises_diagnosis_id_diagnoses_id_fk": {
           "name": "saved_praises_diagnosis_id_diagnoses_id_fk",
           "tableFrom": "saved_praises",
-          "columnsFrom": [
-            "diagnosis_id"
-          ],
+          "columnsFrom": ["diagnosis_id"],
           "tableTo": "diagnoses",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
         }

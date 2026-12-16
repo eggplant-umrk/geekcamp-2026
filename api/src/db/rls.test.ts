@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import { is } from "drizzle-orm";
+import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "./schema";
 
@@ -16,15 +17,8 @@ const allSql = readdirSync(drizzleDir)
   .join("\n");
 
 const tableNames = Object.values(schema)
-  .filter((value): value is PgTable => {
-    try {
-      getTableConfig(value as PgTable);
-      return true;
-    } catch {
-      return false;
-    }
-  })
-  .map((table) => getTableConfig(table).name)
+  .filter((value) => is(value, PgTable))
+  .map((table) => getTableConfig(table as PgTable).name)
   .sort();
 
 describe("表の RLS と権限", () => {
