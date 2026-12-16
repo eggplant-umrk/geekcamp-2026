@@ -33,7 +33,7 @@
   - app を作る：0.31 ms
   - 作る ＋ GET /api/questions：0.86 ms
   - 見本の診断 1 回（作る ＋ POST /api/diagnoses）：1.18 ms
-  - 本物の Workers の CPU の時間は測っていない（12/18 に出したあと、Cloudflare の画面の Metrics で見る）
+  - 本物の Workers の CPU の時間は測っていない（12/16 の 18 時に出したあと、Cloudflare の画面の Metrics で見る。`docs/deploy-steps.md` の 7 の 4）
 - 1 回の診断で使う外への通信：Supabase の鍵（JWKS）・GitHub・Claude（作り直しを入れて 2 回まで）・DB（3 本まで）。50 と 6 の枠に収まる
 
 ## 上限（1人1日の回数・出力トークン・支出）
