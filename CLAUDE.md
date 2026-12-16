@@ -24,6 +24,10 @@
 - PR の本文に「AI で作った部分」は書かなくてよい
 - GPG 署名は今の設定のままにする（付けたり外したりしない）
 - 頼まれていないファイルを commit に入れない。入れる前に `git status` で確かめる
+- Worker（api）は、main に入っても自動では本番に出ない。api に関わる PR をマージしたら、リーダーが手元で最新の `main` を取り込み、`api/` のフォルダで `pnpm exec wrangler deploy` を打ってよい。PR ごとの許可は要らない（2026/12/16、梅澤の了承済み）
+  - 出したあと、本番の `/api/health` と `/api/questions` を確かめ、報告に Version ID と確かめた結果を書く
+  - health が 200 でなければ、すぐ止めて梅澤に知らせる（画面を見本のモードに戻すかは梅澤が決める）
+  - してよいのは `wrangler deploy` だけ。ほかの wrangler の操作は「4. 先に梅澤に聞くこと」のとおり
 
 ## 3. 秘密の値
 
@@ -37,6 +41,8 @@
 
 - お金がかかること
 - アカウントの操作（Cloudflare・Supabase・Vercel・Claude など）、API キーの作成、デプロイ
+  - ただし、api に関わる PR をマージしたあとの `pnpm exec wrangler deploy`（Worker を出す）は、リーダーが聞かずにしてよい（2026/12/16、梅澤の了承済み。「2. Git と GitHub」）
+  - `wrangler secret put`・`wrangler login`・`wrangler rollback`・Cloudflare の設定の変更・Worker を消すことは、今までどおり先に聞く
 - 消すこと（ファイル、ブランチ、データ）。ただし、main にマージ済みのブランチ（手元もリモートも）は聞かずに消してよい（2026/12/13、梅澤の了承済み）
 - 外への公開
 - ログイン
