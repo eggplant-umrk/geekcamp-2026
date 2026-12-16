@@ -6,6 +6,8 @@
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+# wrangler dev が作る手元の作業用のフォルダ（api/.wrangler）
+.wrangler/
 
 # 依存パッケージ・ビルド結果
 node_modules/
