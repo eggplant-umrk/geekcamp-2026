@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { Curtain } from "./components/Curtain";
 import { DarkLayout } from "./components/DarkLayout";
+import { LogoutLink } from "./components/LogoutLink";
 import { DiagnosisPage } from "./pages/DiagnosisPage";
 import { NotebookPage } from "./pages/NotebookPage";
 import { QuestionsPage } from "./pages/QuestionsPage";
@@ -81,6 +82,7 @@ export function App() {
               );
             })}
           </nav>
+          <LogoutLink className="text-background/55 hover:text-background" />
         </div>
       </header>
       {/* 診断の結果は「Lv」を 24px 上へ寄せるので、帯に重ならないように上の余白を広くとる。 */}

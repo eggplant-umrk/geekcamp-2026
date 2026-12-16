@@ -83,7 +83,13 @@
       - Authorization callback URL に、さっきの Callback URL を貼る
       - Homepage URL は、本番の URL（`https://nobishiro-m79.pages.dev`。`docs/project-facts.md`）を入れる
    4. GitHub に出る Client ID と、作った Client secret を、Supabase の GitHub の欄に入れる
-   5. Supabase の URL Configuration の Site URL と Redirect URLs に、画面の URL（手元は `http://localhost:5173`、本番は `https://nobishiro-m79.pages.dev`）を入れる（要確認）
+   5. Supabase の Authentication → URL Configuration（画面の名前は（要確認））に、画面の URL を入れる。画面は PKCE の流れで、戻りは `?code=...`（クエリ）。# は付かないので、入れるのは末尾が `/` の URL だけ
+      - Redirect URLs：`http://localhost:5173/`（手元）と `https://nobishiro-m79.pages.dev/`（本番）。画面が戻り先に送る値は「今の画面の origin + `/`」で、この 2 つと文字が合っていないと Supabase は Site URL に戻してしまう（要確認）
+      - Site URL：本番の `https://nobishiro-m79.pages.dev`。Redirect URLs に無い戻り先のときの行き先になる。手元の URL（`http://localhost:5173`）は Site URL にせず、Redirect URLs にだけ入れる
+   6. 画面（`web/`）に入れる公開の値を、`web/.env.local`（手元）と Cloudflare Pages の環境変数（本番。値は梅澤が入れる）に置く。どちらも画面に入っても困らない値
+      - `VITE_SUPABASE_URL`：2 の `SUPABASE_URL` と同じ Project URL
+      - `VITE_SUPABASE_ANON_KEY`：Project Settings → API の公開用のキー（anon / publishable。画面の名前は（要確認））。`service_role` は絶対に入れない
+      - 名前は `web/.env.example` にある（値は書かない）。`VITE_API_MODE=api` のときだけ使う
 5. 12/15 23:15〜0:15 は保守なので、この作業を避ける
 
 ### 2-4. connpass【アカウント】

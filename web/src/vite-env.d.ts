@@ -6,6 +6,10 @@ interface ImportMetaEnv {
   readonly VITE_API_MODE?: string;
   /** 本物の api/ の置き場所。VITE_API_MODE=api のときに使う。 */
   readonly VITE_API_BASE_URL?: string;
+  /** Supabase の Project URL（公開してよい値）。VITE_API_MODE=api のログインに使う。 */
+  readonly VITE_SUPABASE_URL?: string;
+  /** Supabase の公開用のキー（anon / publishable。公開してよい値）。service_role は入れない。 */
+  readonly VITE_SUPABASE_ANON_KEY?: string;
 }
 
 interface ImportMeta {

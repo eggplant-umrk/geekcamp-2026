@@ -64,6 +64,7 @@ pnpm dlx shadcn@latest add <部品>
 - `.env.local` は commit しない。秘密の値は書かない
 - `pnpm dev` を立て直すと切り替わる。`api` のときは MSW を動かさない
 - `api` のときの取得（`src/api/client.api.test.ts`）は、本物の api/ の app にネット無しでつないで確かめている。`GET /api/diagnoses/latest`・`GET /api/notebook` が shared の Zod を通ること、`POST /api/diagnoses` が 201 で診断を返すこと、道が `endpoints.ts` と同じことを見る
+- ログイン（`api` のときだけ）：はじめの画面の「GitHub でログイン」が Supabase の GitHub ログイン（PKCE。`src/auth/`）へ進み、戻ったらトークンを受け取って質問の画面へ進む。`web/.env.local` に `VITE_SUPABASE_URL` と `VITE_SUPABASE_ANON_KEY`（公開してよい値だけ。`service_role` は入れない）が要る。ログアウトは、ログイン中だけ出る小さな下線の文字（暗い画面は右上、明るい画面は黒い帯の右）。手順は `docs/setup-keys.md` の 2-3、選んだ理由は `docs/questions-for-user.md` の Q26
 - api/ を手元で立てる道具はまだ無い（`docs/questions-for-user.md` の Q12）
 
 ## デモの見本モード（発表で本番が落ちたとき）
