@@ -3,14 +3,17 @@ import { useCallback, useState } from "react";
 import { useLatestDiagnosis, useNotebook, useSavePraise } from "@/api";
 import { apiMode } from "@/api/mode";
 import { Backdrop } from "@/components/Backdrop";
+import { Challenges } from "@/components/Challenges";
 import { DiagnosisError, outlineAction } from "@/components/DiagnosisError";
+import { EventTicket } from "@/components/EventTicket";
 import { EvidenceList } from "@/components/EvidenceList";
+import { GrowthBreakdown } from "@/components/GrowthBreakdown";
+import { LevelScale } from "@/components/LevelScale";
 import { LevelUpSplash } from "@/components/LevelUpSplash";
 import { RecoverAction } from "@/components/RecoverAction";
 import { Reveal } from "@/components/Reveal";
 import { Button } from "@/components/ui/button";
 import { isEventLinkable } from "@/lib/eventLink";
-import { formatEventStart } from "@/lib/eventTime";
 import { levelUpRepeatFor, shouldShowLevelUp } from "@/lib/levelUp";
 
 /** 線で囲んだだけのボタン（塗りも影も付けない）。 */
@@ -46,6 +49,8 @@ function PraiseItem({
   if (!praise) return null;
 
   const evidenceById = new Map(diagnosis.evidences.map((evidence) => [evidence.id, evidence]));
+  // 前回には無かった根拠には「NEW」を付ける。
+  const newEvidenceIds = new Set(diagnosis.diff?.newEvidenceIds ?? []);
   const saved = alreadySaved || save.isSuccess;
 
   return (
@@ -54,7 +59,10 @@ function PraiseItem({
         {String(praiseIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
       </p>
       <p className="text-lg leading-snug font-bold sm:text-xl">{praise.text}</p>
-      <EvidenceList evidences={praise.evidenceIds.flatMap((id) => evidenceById.get(id) ?? [])} />
+      <EvidenceList
+        evidences={praise.evidenceIds.flatMap((id) => evidenceById.get(id) ?? [])}
+        newEvidenceIds={newEvidenceIds}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
@@ -170,6 +178,12 @@ function DiagnosisView({
         )}
       </p>
 
+      {/* 伸びの内訳（増えた数）と、レベルのものさし。 */}
+      <div className="-mt-6 flex flex-col gap-8">
+        <GrowthBreakdown diff={diff} start={playing} />
+        <LevelScale current={level} previous={diff?.previousLevel ?? null} />
+      </div>
+
       <Block title="ほめた点">
         {diagnosis.ai.praises.map((praise, index) => (
           <PraiseItem
@@ -183,23 +197,14 @@ function DiagnosisView({
       </Block>
 
       <Block title="次にやること">
-        <ol className="flex flex-col">
-          {diagnosis.ai.nextActions.map((action, index) => (
-            <Reveal
-              as="li"
-              key={action.title}
-              className="flex gap-4 border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
-            >
-              <span className="text-sm font-bold tracking-widest text-signal-text tabular-nums">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <p className="text-base font-bold sm:text-lg">{action.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{action.detail}</p>
-              </div>
-            </Reveal>
-          ))}
-        </ol>
+        <Challenges
+          diagnosisId={diagnosis.id}
+          actions={diagnosis.ai.nextActions}
+          storage={readStorage()}
+          repeat={levelUpRepeatFor(apiMode)}
+        >
+          <QuestionsLink>もう一度診断する</QuestionsLink>
+        </Challenges>
       </Block>
 
       <Block title="足りない所">
@@ -217,40 +222,22 @@ function DiagnosisView({
       </Block>
 
       <Block title="おすすめのイベント">
-        <ul className="flex flex-col">
+        <ul className="flex flex-col gap-4">
           {diagnosis.ai.recommendedEvents.map((recommended) => {
             const event = eventById.get(recommended.eventId);
             if (!event) return null;
             return (
-              <Reveal
-                as="li"
-                key={event.id}
-                className="border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
-              >
-                {isEventLinkable(apiMode) ? (
-                  <a
-                    href={event.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="-my-3 inline-block py-3 text-base font-bold underline underline-offset-4 sm:text-lg"
-                  >
-                    {event.title}
-                  </a>
-                ) : (
-                  <span className="text-base font-bold sm:text-lg">{event.title}</span>
-                )}
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {formatEventStart(event.startsAt)} ／ {recommended.reason}
-                </p>
+              <Reveal as="li" key={event.id}>
+                <EventTicket
+                  event={event}
+                  reason={recommended.reason}
+                  linkable={isEventLinkable(apiMode)}
+                />
               </Reveal>
             );
           })}
         </ul>
       </Block>
-
-      <div className="flex justify-center">
-        <QuestionsLink>もう一度診断する</QuestionsLink>
-      </div>
     </section>
   );
 }
