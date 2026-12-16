@@ -1,6 +1,7 @@
 import { ANSWER_TEXT_MAX_LENGTH, type Question } from "@next-commit/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { useCreateDiagnosis, useQuestions } from "@/api";
+import { currentSearch } from "@/api/mode";
 import { lineButton } from "@/components/DarkLayout";
 import { RecoverAction } from "@/components/RecoverAction";
 import { WaitingScreen } from "@/components/WaitingScreen";
@@ -11,6 +12,7 @@ import {
   GITHUB_LOGIN_FIELD,
   type QuestionForm,
 } from "@/lib/diagnosisRequest";
+import { loadDraft, saveDraft } from "@/lib/questionDraft";
 
 const field =
   "min-h-11 w-full rounded-sm border border-white/30 bg-black/40 px-3 py-2 text-base text-white placeholder:text-white/30 focus:border-white focus:outline-none";
@@ -117,15 +119,19 @@ function QuestionField({
 export function QuestionsPage() {
   const questions = useQuestions();
   const create = useCreateDiagnosis();
-  const [form, setForm] = useState<QuestionForm>({
-    githubLogin: "",
-    extraInterests: "",
-    answers: {},
-  });
+  // 結果の画面から戻ってきたときは、前に入れた内容を初めの値にする（メモリだけ。直して送り直せる）。
+  const [form, setForm] = useState<QuestionForm>(
+    () => loadDraft(currentSearch()) ?? { githubLogin: "", extraInterests: "", answers: {} },
+  );
   const [waiting, setWaiting] = useState(false);
   const [problem, setProblem] = useState("");
   // 一度「診断する」を押すまでは、足りない欄の文を出さない。
   const [tried, setTried] = useState(false);
+
+  // 入力のたびに覚える（送る前に離れても、最後の入力が残る）。
+  useEffect(() => {
+    saveDraft(form, currentSearch());
+  }, [form]);
 
   // 結果の画面の下から戻ってきても、先頭から出す。
   // scrollTo は値を返すブラウザがあるので、後片付けと取り違えないように波かっこで包む。
