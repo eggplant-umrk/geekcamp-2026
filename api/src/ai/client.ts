@@ -13,5 +13,7 @@ export function createAnthropicClient(env: AnthropicEnv): Anthropic {
     // キーの値は文に入れない。環境変数の名前だけ書く。
     throw new Error("ANTHROPIC_API_KEY が設定されていないので、Claude の client を作れない");
   }
-  return new Anthropic({ apiKey, maxRetries: 1, timeout: ANTHROPIC_TIMEOUT_MS });
+  // SDK の自動の再試行は使わない（0）。再試行は数えずに Claude を呼ぶので、1 日の回数の上限を超えてしまう。
+  // 作り直しは praise.ts が、回数を数えてから 1 回だけする。
+  return new Anthropic({ apiKey, maxRetries: 0, timeout: ANTHROPIC_TIMEOUT_MS });
 }
