@@ -212,7 +212,7 @@ function DiagnosisView({
               key={gap.text}
               className="border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
             >
-              <span className="text-base">{gap.text}</span>
+              <span className="block text-base text-pretty">{gap.text}</span>
             </Reveal>
           ))}
         </ul>
