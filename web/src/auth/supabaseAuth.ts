@@ -437,3 +437,11 @@ export function decideLoginAction(
   if (mode !== "api") return "questions";
   return signedIn ? "questions" : "github";
 }
+
+/**
+ * はじめの画面のボタンの文。本物のモード（api）でログインしているときは「診断を始める」（押すと質問へ）。
+ * それ以外（ログインしていない・見本）は、今までどおり「GitHub でログイン」。
+ */
+export function startButtonLabel(mode: "mock" | "api" | "demo", signedIn: boolean): string {
+  return mode === "api" && signedIn ? "診断を始める" : "GitHub でログイン";
+}
