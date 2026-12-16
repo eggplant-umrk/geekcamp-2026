@@ -4,7 +4,11 @@ import { HttpUrlSchema } from "./url";
 
 // イベント：1日1回のバッチで取って保存したもの。利用者の操作でそのつど取りに行かない。
 
-/** イベントの ID。コードが付ける（例：evt_connpass_12345）。 */
+/** イベントの取得元。connpass と、チャレンジ掲示板（公開の items.json）。 */
+export const EventSourceNameSchema = z.enum(["connpass", "challenge_board"]);
+export type EventSourceName = z.infer<typeof EventSourceNameSchema>;
+
+/** イベントの ID。コードが付ける（例：evt_connpass_12345、evt_board_aichi_startup_battle）。 */
 export const EventIdSchema = z.string().regex(/^evt_[a-z0-9_]+$/, "イベント ID は evt_ で始める");
 export type EventId = z.infer<typeof EventIdSchema>;
 
@@ -13,7 +17,7 @@ export const EventDifficultySchema = z.enum(["beginner", "intermediate", "advanc
 
 export const EventSchema = z.strictObject({
   id: EventIdSchema,
-  source: z.literal("connpass"),
+  source: EventSourceNameSchema,
   /** 取ってきた先での ID。 */
   sourceEventId: z.string().min(1),
   title: z.string().min(1),

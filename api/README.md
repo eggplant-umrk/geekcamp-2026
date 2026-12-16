@@ -28,6 +28,16 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - `rows.ts`：DB の行 ⇔ `shared/` の形をつなぐ純粋な関数。行から戻すときは、必ず `shared/` の Schema で確かめる
 - `drizzle.ts`：上の 2 つの Drizzle の実装（`createDrizzleDiagnosisStore`・`createDrizzleEventStore`）。db は引数で受け取る。接続や環境変数は扱わない。本番の入り口（`production.ts`）が使う
 
+## イベントの毎日の取り込み（`src/ingest/`）
+
+- 取得元は環境変数 `EVENTS_SOURCE` で選ぶ：`challenge_board`（無ければこれ）か `connpass`。どちらか一方だけが動く。知らない値は投げる。どちらも Cron（`index.ts` の `scheduled`、1 日 1 回）の中だけで読み、利用者の操作では読まない。`wrangler.jsonc` と、Cron の時刻は変えていない
+- チャレンジ掲示板（`src/ingest/challenge-board.ts`・`src/events/challenge-board.ts`）：`https://challenge-board-friends.vercel.app/items.json`（`CHALLENGE_BOARD_EVENTS_URL` で変える。秘密ではなく、コードの既定値で動く）を 1 回 GET する。返事は 2,000,000 文字まで・10 秒で時間切れ・保存は 200 件まで（`docs/numbers.md`）。最上位の形（`version: 1` と `items` の配列）が違えば投げて、DB は変えない。1 件の形が合わない件だけ飛ばして数える。取る kind・入れない件・対応表は `docs/decisions.md` と Q35・Q36。前回の実行日は `ingest_runs` の `challenge_board`
+- 終わったイベントを消す作りは、connpass にも掲示板にも無い（Q37）
+- health の「要る 5 つ」には、`EVENTS_SOURCE`・`CHALLENGE_BOARD_EVENTS_URL` を足していない
+- **出し方**：main に入っても、Worker は自動では本番に出ない。梅澤が `wrangler deploy` を打つまでは古いまま。なので、本番で初めて取り込まれるのは、出し直したあとの朝 5 時（日本時間）になる
+- **朝 5 時より前に手元で試す方法**（試すのは梅澤。手元の DB に書く）：`api/.dev.vars` に `DATABASE_URL` などを置いたうえで、api のフォルダで `pnpm exec wrangler dev --test-scheduled --port 8788` を立て、別の画面で `curl "http://localhost:8788/__scheduled?cron=0+20+*+*+*"` を打つと、Cron が 1 回動く（cron の値は `wrangler.jsonc` の `0 20 * * *` に合わせる）。**`.dev.vars` の `DATABASE_URL` が本物の DB なら、本物の events に書き込む**ので、先に何を指しているか確かめる。同じ日の 2 回目は skipped になる（`ingest_runs`）。8787 は手元の api が使うので、別のポートにする
+- 古い画面と新しい api、新しい画面と古い api：Event の `source` を広げたので、古い画面に `challenge_board` のイベントが届くと読めない可能性がある。Pages（画面）が先、Worker があとで出せば、その組み合わせは起きない
+
 ## connpass の毎日の取り込み（`src/ingest/connpass.ts`）
 
 - `runConnpassIngest`：Cloudflare の Cron Triggers から呼ぶ（`index.ts` の `scheduled`）。1 日 1 回（日本時間の日付で、今日もう走っていたら何も取らずに skipped）

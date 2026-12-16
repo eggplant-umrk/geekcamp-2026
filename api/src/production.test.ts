@@ -4,8 +4,10 @@ import activityExample from "../../shared/examples/some-activity.json";
 import { createFakeAccessTokenVerifier } from "./auth";
 import { createFakeGithubLoginResolver } from "./auth/github-login";
 import type { Db } from "./db/client";
+import boardFixture from "./fixtures/challenge-board-items.json";
 import connpassFixture from "./fixtures/connpass-events.json";
 import worker from "./index";
+import type { BoardFetcher } from "./ingest/challenge-board";
 import type { ConnpassFetcher } from "./ingest/connpass";
 import { createMemoryIngestRunLog } from "./ingest/connpass";
 import {
@@ -152,7 +154,7 @@ describe("scheduled（毎日の取り込み）", () => {
     const store = createMemoryEventStore();
     const sleeps: number[] = [];
     const result = await runScheduledIngest(
-      {},
+      { EVENTS_SOURCE: "connpass" },
       {
         fetcher,
         store,
@@ -173,11 +175,77 @@ describe("scheduled（毎日の取り込み）", () => {
 
   it("env が空なら、足りない名前だけを書いて投げる", async () => {
     const control = { scheduledTime: 0, cron: "0 20 * * *" };
-    await expect(worker.scheduled(control, {})).rejects.toThrow(/CONNPASS_API_KEY, DATABASE_URL/);
-    const error = await runScheduledIngest({ CONNPASS_API_KEY: "secret-value" }, {}).catch(
-      (e: unknown) => e,
+    // 既定（EVENTS_SOURCE なし）は掲示板。キーは要らず、DATABASE_URL だけが足りない
+    await expect(worker.scheduled(control, {})).rejects.toThrow(/DATABASE_URL/);
+    await expect(worker.scheduled(control, { EVENTS_SOURCE: "connpass" })).rejects.toThrow(
+      /CONNPASS_API_KEY, DATABASE_URL/,
     );
+    const error = await runScheduledIngest(
+      { EVENTS_SOURCE: "connpass", CONNPASS_API_KEY: "secret-value" },
+      {},
+    ).catch((e: unknown) => e);
     expect((error as Error).message).toContain("DATABASE_URL");
     expect((error as Error).message).not.toContain("secret-value");
+  });
+
+  describe("EVENTS_SOURCE の切り替え（どちらか一方だけが動く）", () => {
+    const overrides = () => ({
+      store: createMemoryEventStore(),
+      runLog: createMemoryIngestRunLog(),
+      now: () => new Date("2026-12-15T20:00:00Z"),
+      sleep: async () => {},
+    });
+
+    function spies() {
+      const calls = { board: 0, connpass: 0 };
+      const boardFetcher: BoardFetcher = {
+        async fetchItems() {
+          calls.board += 1;
+          return boardFixture;
+        },
+      };
+      const fetcher: ConnpassFetcher = {
+        async fetchPage() {
+          calls.connpass += 1;
+          return connpassFixture;
+        },
+      };
+      return { calls, boardFetcher, fetcher };
+    }
+
+    it("無ければ掲示板（connpass は読まない）", async () => {
+      const { calls, boardFetcher, fetcher } = spies();
+      const o = overrides();
+      const result = await runScheduledIngest({}, { ...o, boardFetcher, fetcher });
+      expect(result.status).toBe("done");
+      expect(calls).toEqual({ board: 1, connpass: 0 });
+      expect((await o.store.listEvents()).every((e) => e.source === "challenge_board")).toBe(true);
+    });
+
+    it("challenge_board を選ぶと掲示板だけ", async () => {
+      const { calls, boardFetcher, fetcher } = spies();
+      await runScheduledIngest(
+        { EVENTS_SOURCE: "challenge_board" },
+        { ...overrides(), boardFetcher, fetcher },
+      );
+      expect(calls).toEqual({ board: 1, connpass: 0 });
+    });
+
+    it("connpass を選ぶと connpass だけ（掲示板は読まない）", async () => {
+      const { calls, boardFetcher, fetcher } = spies();
+      const o = overrides();
+      await runScheduledIngest({ EVENTS_SOURCE: "connpass" }, { ...o, boardFetcher, fetcher });
+      expect(calls.board).toBe(0);
+      expect(calls.connpass).toBeGreaterThan(0);
+      expect((await o.store.listEvents()).every((e) => e.source === "connpass")).toBe(true);
+    });
+
+    it("知らない値は、その値を書かずに投げる", async () => {
+      const error = await runScheduledIngest({ EVENTS_SOURCE: "zzz-secret" }, overrides()).catch(
+        (e: unknown) => e,
+      );
+      expect((error as Error).message).toContain("EVENTS_SOURCE");
+      expect((error as Error).message).not.toContain("zzz-secret");
+    });
   });
 });

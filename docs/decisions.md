@@ -2,6 +2,19 @@
 
 決めたことと、その理由を残す。新しいものを上に足す。
 
+## 2026/12/16　おすすめのイベントの取得元を、チャレンジ掲示板にした
+
+- 決めた人：梅澤（取得元の選び方）。細かい決めごとは仮で、Q35〜Q37 に選ぶ形で書いた
+- 決めたこと：connpass のキーが無く、毎朝の取り込みが失敗して events の表が空なので、梅澤の別のサイト「チャレンジ掲示板」の公開 JSON（`https://challenge-board-friends.vercel.app/items.json`）を、毎朝の Cron で読んで events に入れる。取得元は環境変数 `EVENTS_SOURCE`（`challenge_board` か `connpass`。無ければ `challenge_board`）で選び、どちらか一方だけが動く。URL は `CHALLENGE_BOARD_EVENTS_URL`（秘密ではない。無ければコードの既定値）。`api/wrangler.jsonc` と Cron の時刻は変えていない。Event の `source` は `connpass | challenge_board` に広げた
+- 入れる件：ハッカソン・コンテスト・技術イベントのうち、`offTopic` でない・締切が今日以降（または無い）・http(s) の url がある・eventStart がある・まだ終わっていない件（Q35）。形が合わない件だけ飛ばし、最上位の形が違えば取り込み全体を失敗にする（DB は変えない）。件数の上限・大きさの上限・時間切れは `docs/numbers.md`
+- connpass の決まりに合うか：
+  - 「1 日 1 回のバッチで取ったものだけを見せる。利用者の操作のたびに取りに行かない」（`docs/project-facts.md`）：合う。Cron の 1 回だけで読む
+  - 「キーはサーバーの側だけ」：掲示板は公開の JSON でキーが要らない。新しい秘密の値は作っていない。合う
+  - 「取りに行くのは 1 か所だけ」：docs/ と api/src を探したが、この文言の決まりは見つからなかった。取りに行く入り口は `runScheduledIngest` の 1 か所で、`EVENTS_SOURCE` で 1 つだけ動くので、この考えには合う
+  - 「終わったイベントは 30 日で消す」：見つからなかった。connpass の取り込みにも消す作りは無い。Q37 に書いた（消す作りは足していない）
+  - 合わない所：無い。ただし、掲示板は connpass から取った件を載せていない（掲示板の側の決め）ので、`source` が違うイベントが混ざることは無い
+- 組み合わせ：`source` を広げたので、古い画面に `challenge_board` のイベントが届くと読めない可能性がある。Pages（画面）が先に出て、Worker があとなら、その組み合わせは起きない。Worker は main に入っても自動では出ず、梅澤が `wrangler deploy` するまで古いまま
+
 ## 2026/12/17　記事の本数・イベントの参加回数は、質問で聞いて数える
 
 - 決めた人：梅澤

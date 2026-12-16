@@ -67,6 +67,11 @@
 - 利用者の操作のたびに、connpass API をそのつど呼ばない
 - 参加履歴は API から取らず、質問で聞く
 
+## イベントの取得元
+
+- 今の取得元は、チャレンジ掲示板の公開 JSON（`https://challenge-board-friends.vercel.app/items.json`。ログイン不要・秘密ではない）。毎朝の Cron（UTC 20:00 = 日本時間 5:00）で 1 回だけ読む。環境変数 `EVENTS_SOURCE`（`challenge_board` か `connpass`。無ければ `challenge_board`）で選び、URL は `CHALLENGE_BOARD_EVENTS_URL` で変えられる（Q32 の続き。`docs/decisions.md`）
+- connpass は、キーを入れて `EVENTS_SOURCE=connpass` にすれば動く（今はキー無し）
+
 ## 秘密の置き場所の一覧
 
 中身はここに書かない。

@@ -13,6 +13,13 @@ import { createDiagnosisRunner, type ProductionRunnerDeps } from "./diagnosis/ru
 import type { ActivitySource } from "./diagnosis/sources";
 import { reportFailure } from "./failure-log";
 import {
+  BOARD_SOURCE,
+  type BoardFetcher,
+  type BoardIngestResult,
+  createBoardFetcher,
+  runBoardIngest,
+} from "./ingest/challenge-board";
+import {
   type ConnpassFetcher,
   createConnpassApiFetcher,
   DEFAULT_KEYWORDS,
@@ -46,6 +53,10 @@ export interface ProductionEnv {
   DATABASE_URL?: string;
   /** connpass API のキー（毎日の取り込みだけが使う）。 */
   CONNPASS_API_KEY?: string;
+  /** 毎日の取り込みの取得元。challenge_board か connpass。無ければ challenge_board。 */
+  EVENTS_SOURCE?: string;
+  /** チャレンジ掲示板の JSON の URL（秘密ではない）。無ければ、コードの既定の URL。 */
+  CHALLENGE_BOARD_EVENTS_URL?: string;
   /** 画面の置き場所の Origin（Cloudflare Pages の URL）。カンマで複数も可。値は秘密ではないが、他と同じく secret で入れる。 */
   ALLOWED_ORIGIN?: string;
 }
@@ -210,6 +221,8 @@ export function createProductionApp(
 /** scheduled の差し替え口（テスト用）。 */
 export interface ScheduledOverrides {
   fetcher?: ConnpassFetcher;
+  /** 掲示板の取得（EVENTS_SOURCE が challenge_board のとき）。 */
+  boardFetcher?: BoardFetcher;
   store?: EventStore;
   runLog?: IngestRunLog;
   now?: () => Date;
@@ -224,18 +237,34 @@ const timer = globalThis as unknown as {
 /** 取り込みの記録で使う source の名前。 */
 export const CONNPASS_SOURCE = "connpass";
 
+/** 取り込みの取得元。 */
+export type EventsSource = "challenge_board" | "connpass";
+
+/** EVENTS_SOURCE を読む。無い・空は challenge_board。知らない値は、値を書かずに投げる。 */
+export function resolveEventsSource(env: ProductionEnv): EventsSource {
+  const value = (env.EVENTS_SOURCE ?? "").trim();
+  if (value === "" || value === "challenge_board") return "challenge_board";
+  if (value === "connpass") return "connpass";
+  throw new Error("EVENTS_SOURCE は challenge_board か connpass にしてください");
+}
+
+/** 取り込みの結果。connpass の結果か、掲示板の結果（件数の内訳つき）。 */
+export type ScheduledIngestResult = IngestResult | BoardIngestResult;
+
 /**
- * 毎日の connpass の取り込み。本物の取得（CONNPASS_API_KEY）と DB の保存で動かす。
+ * 毎日の取り込み。EVENTS_SOURCE で選んだ 1 つだけが動く（もう一方は読まない）。
+ * challenge_board（既定）：掲示板の公開 JSON を 1 回読む。キーは要らない。
+ * connpass：本物の取得（CONNPASS_API_KEY）。12 秒の待ちは、Workers では setTimeout で待つ。
  * 環境変数が欠けていたら、値を含まない文で投げる（Cron の失敗として見える）。
- * 12 秒の待ちは、Workers では setTimeout で待つ。
  */
 export async function runScheduledIngest(
   env: ProductionEnv,
   overrides: ScheduledOverrides = {},
-): Promise<IngestResult> {
+): Promise<ScheduledIngestResult> {
+  const source = resolveEventsSource(env);
   // 差し替えが全部そろっているテストでは、環境変数は要らない。
   const needsDb = !(overrides.store && overrides.runLog);
-  const needsKey = !overrides.fetcher;
+  const needsKey = source === "connpass" && !overrides.fetcher;
   const names: (keyof ProductionEnv)[] = [];
   if (needsKey) names.push("CONNPASS_API_KEY");
   if (needsDb) names.push("DATABASE_URL");
@@ -247,18 +276,32 @@ export async function runScheduledIngest(
   const handle = needsDb ? openDb(env) : null;
   const db = handle?.db ?? null;
   const store = overrides.store ?? (db ? createDrizzleEventStore(db) : null);
-  const runLog = overrides.runLog ?? (db ? createDrizzleIngestRunLog(db, CONNPASS_SOURCE) : null);
+  const runLogSource = source === "connpass" ? CONNPASS_SOURCE : BOARD_SOURCE;
+  const runLog = overrides.runLog ?? (db ? createDrizzleIngestRunLog(db, runLogSource) : null);
   if (!store || !runLog) {
     await handle?.close();
     throw new Error("取り込みの保存先を作れない");
   }
+  const now = overrides.now ?? (() => new Date());
   try {
+    if (source === "challenge_board") {
+      return await runBoardIngest({
+        fetcher:
+          overrides.boardFetcher ??
+          createBoardFetcher(
+            env.CHALLENGE_BOARD_EVENTS_URL ? { url: env.CHALLENGE_BOARD_EVENTS_URL } : {},
+          ),
+        store,
+        runLog,
+        now,
+      });
+    }
     return await runConnpassIngest({
       fetcher:
         overrides.fetcher ?? createConnpassApiFetcher({ apiKey: env.CONNPASS_API_KEY as string }),
       store,
       runLog,
-      now: overrides.now ?? (() => new Date()),
+      now,
       sleep:
         overrides.sleep ?? ((ms) => new Promise<void>((resolve) => timer.setTimeout(resolve, ms))),
       keywords: DEFAULT_KEYWORDS,
