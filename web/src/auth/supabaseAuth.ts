@@ -288,6 +288,8 @@ export function createTokenStore(storage: StorageLike | null, nowSeconds: () => 
       if (!refreshToken) return this.get();
       refreshing ??= refresh(refreshToken)
         .then((result) => {
+          // 延ばしている間にログアウト・401・ログインし直しがあれば、そちらを勝たせる（ログインを戻さない）。
+          if (current !== session) return current?.accessToken ?? null;
           // 新しい鍵が返らなければ、今の鍵を使い続ける。
           const next = { ...result, refreshToken: result.refreshToken ?? refreshToken };
           current = next;
@@ -296,6 +298,8 @@ export function createTokenStore(storage: StorageLike | null, nowSeconds: () => 
           return next.accessToken;
         })
         .catch(() => {
+          // すでに捨てられた・置きかわっていれば、何もしない。
+          if (current !== session) return current?.accessToken ?? null;
           if (session.expiresAt - EXPIRY_MARGIN_SECONDS > nowSeconds()) return session.accessToken;
           clear();
           return null;
@@ -328,6 +332,23 @@ export function createTokenStore(storage: StorageLike | null, nowSeconds: () => 
 }
 
 export type TokenStore = ReturnType<typeof createTokenStore>;
+
+/**
+ * 今のトークンを取る（切れそうなら延ばす）。ログインの記録があるのに延ばせなければ「切れた」の印を付ける。
+ * 印は、捨てる通知（watchSessionEnd）より先に立てる。そうしないと、はじめの画面の一言が次の描き直しまで出ない。
+ * 延ばしている間に本人がログアウトしたときは、印を立て直さない（signOut が外した印を残す）。
+ */
+export async function getTokenMarkingExpiry(
+  store: TokenStore,
+  refresh: (refreshToken: string) => Promise<TokenResult>,
+  setExpired: (expired: boolean) => void,
+): Promise<string | null> {
+  const had = store.exists();
+  if (had) setExpired(true);
+  const token = await store.getFresh(refresh);
+  if (token !== null) setExpired(false);
+  return token;
+}
 
 /**
  * ログインしていた状態から、していない状態に変わったとき（ログアウト・401・期限切れ）に onEnd を呼ぶ。

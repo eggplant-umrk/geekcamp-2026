@@ -4,6 +4,7 @@ import {
   type CompleteResult,
   completeLoginFromUrl,
   createTokenStore,
+  getTokenMarkingExpiry,
   refreshSession,
   type StorageLike,
 } from "./supabaseAuth";
@@ -69,13 +70,15 @@ export const sessionExpired = (): boolean => expired;
 export async function getAccessToken(): Promise<string | null> {
   const config = authConfig;
   if (!config) return tokenStore.get();
-  // 期限が切れていても、ログインの記録があれば「切れた」と知らせる。
-  const had = tokenStore.exists();
-  const token = await tokenStore.getFresh((refreshToken) =>
-    refreshSession(config, refreshToken, (input, init) => fetch(input, init), nowSeconds()),
+  // 期限が切れていても、ログインの記録があれば「切れた」と知らせる（印は、捨てる通知より先に立てる）。
+  return getTokenMarkingExpiry(
+    tokenStore,
+    (refreshToken) =>
+      refreshSession(config, refreshToken, (input, init) => fetch(input, init), nowSeconds()),
+    (value) => {
+      expired = value;
+    },
   );
-  if (token === null && had) expired = true;
-  return token;
 }
 
 /** ログインが続いているかを確かめる（切れそうなら延ばす）。質問の画面に入るときなどに使う。 */

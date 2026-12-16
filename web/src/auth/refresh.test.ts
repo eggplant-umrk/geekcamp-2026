@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createTokenStore,
   exchangeCode,
+  getTokenMarkingExpiry,
   LOGIN_FAILED_MESSAGE,
   REFRESH_MARGIN_SECONDS,
   refreshSession,
@@ -182,5 +183,100 @@ describe("getFresh（切れそうなら延ばす）", () => {
     now = 5000;
     expect(store.has()).toBe(false);
     expect(await store.getFresh(async () => ({ accessToken: NEW, expiresAt: 9999 }))).toBeNull();
+  });
+});
+
+describe("延ばしている最中のログアウト", () => {
+  const session: TokenResult = { accessToken: OLD, expiresAt: 1100, refreshToken: REFRESH };
+
+  it("延ばしの途中で clear したら、返事が届いてもログインは戻らず、sessionStorage にも戻らない", async () => {
+    const storage = memoryStorage();
+    const store = createTokenStore(storage, () => 5000);
+    store.set(session);
+    let release: (value: TokenResult) => void = () => {};
+    const pending = store.getFresh(
+      () =>
+        new Promise<TokenResult>((resolve) => {
+          release = resolve;
+        }),
+    );
+    store.clear();
+    release({ accessToken: NEW, expiresAt: 8600 });
+    expect(await pending).toBeNull();
+    expect(store.has()).toBe(false);
+    expect(storage.data.has(SESSION_KEY)).toBe(false);
+  });
+
+  it("延ばしの途中で clear したら、延ばしが失敗しても何も起きない（通知は 1 回だけ）", async () => {
+    const store = createTokenStore(null, () => 5000);
+    store.set(session);
+    let ended = 0;
+    watchSessionEnd(store, () => ended++);
+    let fail: (error: Error) => void = () => {};
+    const pending = store.getFresh(
+      () =>
+        new Promise<TokenResult>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    store.clear();
+    fail(new Error("x"));
+    expect(await pending).toBeNull();
+    expect(ended).toBe(1);
+  });
+});
+
+describe("getTokenMarkingExpiry（切れたことの印）", () => {
+  const session: TokenResult = { accessToken: OLD, expiresAt: 1100, refreshToken: REFRESH };
+
+  it("延ばせずに切れたとき、捨てる通知が飛ぶ時点で、印はもう立っている", async () => {
+    const store = createTokenStore(null, () => 5000);
+    store.set(session);
+    let expired = false;
+    let seenAtEnd: boolean | null = null;
+    watchSessionEnd(store, () => {
+      seenAtEnd = expired;
+    });
+    const token = await getTokenMarkingExpiry(
+      store,
+      async () => {
+        throw new Error("x");
+      },
+      (value) => {
+        expired = value;
+      },
+    );
+    expect(token).toBeNull();
+    expect(seenAtEnd).toBe(true);
+    expect(expired).toBe(true);
+  });
+
+  it("延ばせたときは、印を外す", async () => {
+    const store = createTokenStore(null, () => 5000);
+    store.set(session);
+    let expired = false;
+    const token = await getTokenMarkingExpiry(
+      store,
+      async () => ({ accessToken: NEW, expiresAt: 8600 }),
+      (value) => {
+        expired = value;
+      },
+    );
+    expect(token).toBe(NEW);
+    expect(expired).toBe(false);
+  });
+
+  it("ログインの記録が無ければ、印は付けない", async () => {
+    const store = createTokenStore(null, () => 5000);
+    let expired = false;
+    const token = await getTokenMarkingExpiry(
+      store,
+      async () => ({ accessToken: NEW, expiresAt: 8600 }),
+      (value) => {
+        expired = value;
+      },
+    );
+    expect(token).toBeNull();
+    expect(expired).toBe(false);
   });
 });
