@@ -32,4 +32,16 @@ export const QUESTIONS: readonly Question[] = [
     text: "これから 1 か月で、やってみたいことは何ですか（一言で）",
     answerType: "text",
   },
+  {
+    id: "q_events_count",
+    text: "これまでに出た勉強会・ハッカソンなどのイベントは、何回くらいですか",
+    answerType: "choice",
+    choices: ["0 回", "1〜2 回", "3〜5 回", "6 回以上"],
+  },
+  {
+    id: "q_articles_count",
+    text: "書いた記事（Zenn・Qiita・ブログなど）は、何本くらいですか",
+    answerType: "choice",
+    choices: ["0 本", "1〜2 本", "3〜5 本", "6 本以上"],
+  },
 ];

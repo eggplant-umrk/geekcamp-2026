@@ -41,6 +41,8 @@ const JSON_KEYS = [
   "newEvidenceIds",
   "github_repo",
   "event_attendance",
+  "self_report",
+  "events_attended",
   "recommendedEvents",
   "nextActions",
 ];

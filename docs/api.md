@@ -77,10 +77,24 @@
         "id": "q_next_month",
         "text": "これから 1 か月で、やってみたいことは何ですか（一言で）",
         "answerType": "text"
+      },
+      {
+        "id": "q_events_count",
+        "text": "これまでに出た勉強会・ハッカソンなどのイベントは、何回くらいですか",
+        "answerType": "choice",
+        "choices": ["0 回", "1〜2 回", "3〜5 回", "6 回以上"]
+      },
+      {
+        "id": "q_articles_count",
+        "text": "書いた記事（Zenn・Qiita・ブログなど）は、何本くらいですか",
+        "answerType": "choice",
+        "choices": ["0 本", "1〜2 本", "3〜5 本", "6 本以上"]
       }
     ]
   }
   ```
+
+  `q_events_count`・`q_articles_count` の答えは、`answer` の根拠にはならず、`self_report` の根拠（ID は `ev_self_events_attended`・`ev_self_articles`）になる。選んだ幅のいちばん小さい数（`1〜2 回` なら 1、`6 回以上` なら 6）が、レベルのもとの `eventsAttended`・`articles` に入る。本物の記事・イベントの根拠と両方あるときは、大きい方を使う。答えが無いときは 0。
 
   `answerType` が `text` なら自由に書く問い、`choice` なら `choices` の中から 1 つ選ぶ問い。
   （要確認：上は shared の例。本物の問いの文は `api/src/questions/questions.ts` を見る）

@@ -15,6 +15,15 @@
   - 合わない所：無い。ただし、掲示板は connpass から取った件を載せていない（掲示板の側の決め）ので、`source` が違うイベントが混ざることは無い
 - 組み合わせ：`source` を広げたので、古い画面に `challenge_board` のイベントが届くと読めない可能性がある。Pages（画面）が先に出て、Worker があとなら、その組み合わせは起きない。Worker は main に入っても自動では出ず、梅澤が `wrangler deploy` するまで古いまま
 
+## 2026/12/17　記事の本数・イベントの参加回数は、質問で聞いて数える
+
+- 決めた人：梅澤
+- 決めたこと：本番は Zenn・Qiita を取らず、参加したイベントを取る仕組みも無いので、レベルのもとの数（`articles`・`eventsAttended`）がいつも 0 になっていた。質問を 2 つ足して（`q_events_count`・`q_articles_count`。選ぶ形・必須。今の 5 問のあと）、本人に聞く。Zenn・Qiita を取るのは今回はしない
+- 数え方：選んだ幅のいちばん小さい数（`1〜2 回` なら 1、`6 回以上` なら 6、`0 回` なら 0）。幅と数の対応はコード（`api/src/questions/answers.ts` の `SELF_REPORT_QUESTIONS`）で持つ。本物の記事・イベントの根拠（`article`・`event_attendance`）と両方あるときは、大きい方を使う（二重に数えない）。答えが無いときは 0
+- 根拠：新しい種類 `self_report`（`metric`・`count` など）を `shared/src/evidence.ts` に足した。根拠 ID は `ev_self_events_attended`・`ev_self_articles`。この 2 問の答えは `answer` の根拠にはしない（同じ答えが 2 つの根拠で二重に出ないよう、`self_report` だけにする）
+- AI：`self_report` は「本人の答えでは、〜」と書かせる。答えていないことを「0 だ」「足りない」とは書かせない
+- 版：`LEVEL_RULE_VERSION` を `2026-12-17-v4` に上げた（数え方が変わったため）。規則の表は変えない。版が違う前回とは差を出さない
+
 ## 2026/12/16　connpass のキーが無いまま、毎日の Cron を残して本番に出す（Q32）
 
 - 決めた人：梅澤
