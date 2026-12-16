@@ -76,7 +76,7 @@
    - 直接の接続ではなく、プーラーの方を使う（コードは `prepare: false` で、プーラーのトランザクションモード向け）
    - 形：`postgresql://postgres.<プロジェクトの ID>:<パスワード>@aws-<番号>-<地域>.pooler.supabase.com:6543/postgres`。ポートは 6543（プーラー）。ユーザー名は `postgres` だけでなく `postgres.<プロジェクトの ID>`
    - パスワードは、プロジェクトを作るときに決めたもの。接続文字列の `[YOUR-PASSWORD]` の所（角かっこも含めて）だけを置きかえる。行の値全体をパスワードにしない（2026/12/16 に一度そうなった）
-   - パスワードは英字と数字だけで作る。`%` などの記号が入ると、URL の中で別の文字に読みかえられ、認証に失敗する（2026/12/16、`28P01 password authentication failed` になった）。記号を使うなら、パスワードを `encodeURIComponent` で読みかえてから入れる
+   - パスワードは英字と数字だけで作る。2026/12/16 に、パスワードに `%` が入っていたとき `28P01 password authentication failed` になり、英字と数字だけで作り直したらつながった（`%` が URL の中で別の文字に読みかえられたためと思われる）。記号を使うときの入れ方は（要確認）
    - 入れる名前：`DATABASE_URL`
 4. GitHub ログインを使えるようにする
    1. Supabase：Authentication → Sign In / Providers → GitHub（画面の名前は（要確認））
@@ -112,7 +112,7 @@
      pnpm exec drizzle-kit migrate
      ```
    - Windows でも、Git Bash なら上の bash の例のまま流せた（2026/12/16）。PowerShell の書き方は（要確認）。値をコマンドに直接打たない
-   - この読み方は `.dev.vars` をシェルの文として読む。値に `#`・空白・`&`・`$`・`;`・`` ` ``・`'`・`"` が入ると、途中で切れたり、別のコマンドとして動いたりする。DB のパスワードは、英字と数字だけで作る（Supabase の画面で作り直せる）。記号を使うときは、パスワードを `encodeURIComponent` で読みかえて入れる（上の 2-3 の 3）。`%` などの記号は、シェルでは切れなくても URL で別の文字になる
+   - この読み方は `.dev.vars` をシェルの文として読む。値に `#`・空白・`&`・`$`・`;`・`` ` ``・`'`・`"` が入ると、途中で切れたり、別のコマンドとして動いたりする。DB のパスワードは、英字と数字だけで作る（Supabase の画面で作り直せる）。それができないときの読み方は（要確認）。`%` などは、シェルでは切れなくても URL の中で別の文字になることがある（上の 2-3 の 3）
 3. 3 つ流れる。0000・0001・0002 の順に流れる。すでに 0000・0001 を流してあるときは、0002 だけが足される（同じコマンドでよい）
 4. 確かめ：Supabase の Table Editor（または SQL Editor で `select table_name from information_schema.tables where table_schema = 'public';`）に、次の 6 つが出る
    - `ai_usage`、`diagnoses`、`events`、`saved_praises`、`ingest_runs`、`diagnosis_requests`
