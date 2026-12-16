@@ -100,3 +100,60 @@ describe("validatePraiseOutput と文の中身", () => {
     expect(validatePraiseOutput(body, input, "m").ok).toBe(false);
   });
 });
+
+describe("弾くもの（作り直しに回す）", () => {
+  it("文に URL があれば弾く（題名の中の URL でも）", () => {
+    for (const text of [
+      "詳しくは https://evil.example/x を見てください。",
+      "http://example.com もよいです。",
+      "www.example.com で公開しています。",
+    ]) {
+      const checked = validatePraiseOutput(withPraise(text), input, "m");
+      expect(checked.ok).toBe(false);
+      if (!checked.ok) expect(checked.problems).toContain("文に URL が入っている");
+    }
+  });
+
+  it("URL ではない「www」や「http」の語は弾かない", () => {
+    for (const text of ["HTTP の仕組みを学びました。", "awww.と叫びたくなる作品です。"]) {
+      expect(validatePraiseOutput(withPraise(text), input, "m").ok).toBe(true);
+    }
+  });
+
+  it("空白だけの文は弾く", () => {
+    const checked = validatePraiseOutput(withPraise("   "), input, "m");
+    expect(checked).toMatchObject({ ok: false, problems: ["空白だけの文がある"] });
+  });
+
+  it("同じイベントを 2 回おすすめしたら弾く", () => {
+    const eventId = input.eventCandidates[0]?.id ?? "";
+    const body = {
+      ...goodBody,
+      recommendedEvents: [
+        { eventId, reason: "よい" },
+        { eventId, reason: "とてもよい" },
+      ],
+    };
+    const checked = validatePraiseOutput(body, input, "m");
+    expect(checked.ok).toBe(false);
+    if (!checked.ok) expect(checked.problems).toContain("同じイベントを 2 回選んでいる");
+  });
+
+  it("長すぎる文・多すぎる項目は、形の確かめで弾く", () => {
+    expect(validatePraiseOutput(withPraise("あ".repeat(301)), input, "m").ok).toBe(false);
+    const many = { ...goodBody, praises: Array.from({ length: 6 }, () => goodBody.praises[0]) };
+    expect(validatePraiseOutput(many, input, "m").ok).toBe(false);
+    const eventId = input.eventCandidates[0]?.id ?? "";
+    const events = {
+      ...goodBody,
+      recommendedEvents: Array.from({ length: 4 }, () => ({ eventId, reason: "よい" })),
+    };
+    expect(validatePraiseOutput(events, input, "m").ok).toBe(false);
+  });
+
+  it("問題の文に、AI の文の中身は入らない", () => {
+    const secret = "ひみつの文 https://evil.example";
+    const checked = validatePraiseOutput(withPraise(secret), input, "m");
+    expect(JSON.stringify(checked)).not.toContain("evil.example");
+  });
+});
