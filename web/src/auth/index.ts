@@ -1,8 +1,8 @@
 import { authConfig } from "./config";
 import {
   beginLogin,
-  completeLoginFromUrl,
   type CompleteResult,
+  completeLoginFromUrl,
   createTokenStore,
   type StorageLike,
 } from "./supabaseAuth";
