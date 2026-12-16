@@ -5,6 +5,7 @@ import {
   isSignedIn,
   loginFailed,
   sessionExpired,
+  startButtonLabel,
   startGithubLogin,
   tokenStore,
 } from "@/auth";
@@ -14,7 +15,7 @@ import { lineButton } from "@/components/DarkLayout";
 export function StartPage() {
   const [error, setError] = useState<string | null>(null);
   // ログインの状態が変わったら（401 で捨てたときなど）、表示を取り直す。
-  useSyncExternalStore(tokenStore.subscribe, isSignedIn);
+  const signedIn = useSyncExternalStore(tokenStore.subscribe, isSignedIn);
 
   async function onLogin() {
     if (decideLoginAction(apiMode, isSignedIn()) === "questions") {
@@ -39,7 +40,7 @@ export function StartPage() {
         ほめる点と、次にやることを見つけます。
       </p>
       <button type="button" className={lineButton} onClick={onLogin}>
-        GitHub でログイン
+        {startButtonLabel(apiMode, signedIn)}
       </button>
       {apiMode === "api" ? (
         <p role="status" className="text-xs text-white/40">

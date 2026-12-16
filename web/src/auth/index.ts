@@ -98,4 +98,9 @@ export const expireSession = (): void => {
   tokenStore.clear();
 };
 
-export { decideLoginAction, LOGIN_FAILED_MESSAGE, watchSessionEnd } from "./supabaseAuth";
+export {
+  decideLoginAction,
+  LOGIN_FAILED_MESSAGE,
+  startButtonLabel,
+  watchSessionEnd,
+} from "./supabaseAuth";

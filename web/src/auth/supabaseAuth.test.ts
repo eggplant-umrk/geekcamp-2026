@@ -18,6 +18,7 @@ import {
   parseAuthReturn,
   SESSION_KEY,
   type StorageLike,
+  startButtonLabel,
   VERIFIER_KEY,
   watchSessionEnd,
 } from "./supabaseAuth";
@@ -316,5 +317,13 @@ describe("Authorization と見本モード", () => {
     expect(decideLoginAction("demo", false)).toBe("questions");
     expect(decideLoginAction("api", false)).toBe("github");
     expect(decideLoginAction("api", true)).toBe("questions");
+  });
+
+  it("はじめの画面のボタン：本物のモードでログインしているときだけ「診断を始める」", () => {
+    expect(startButtonLabel("api", true)).toBe("診断を始める");
+    expect(startButtonLabel("api", false)).toBe("GitHub でログイン");
+    expect(startButtonLabel("mock", false)).toBe("GitHub でログイン");
+    expect(startButtonLabel("demo", false)).toBe("GitHub でログイン");
+    expect(startButtonLabel("demo", true)).toBe("GitHub でログイン");
   });
 });
