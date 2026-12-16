@@ -19,6 +19,7 @@ import {
   SESSION_KEY,
   type StorageLike,
   VERIFIER_KEY,
+  watchSessionEnd,
 } from "./supabaseAuth";
 
 // 本物の Supabase にはつながない。偽の fetch・偽の storage・偽の history で確かめる。
@@ -210,6 +211,23 @@ describe("completeLoginFromUrl", () => {
     }
   });
 
+  it("?error= で戻ったときも、置いてあった verifier を消す", async () => {
+    const storage = memoryStorage({ [VERIFIER_KEY]: "v" });
+    const history = fakeHistory();
+    const result = await completeLoginFromUrl({
+      config,
+      location: { pathname: "/", search: "?error=access_denied", hash: "#/" },
+      history,
+      storage,
+      store: createTokenStore(storage, () => 0),
+      fetchImpl: okFetch,
+      nowSeconds: () => 0,
+    });
+    expect(result).toBe("failed");
+    expect(storage.data.has(VERIFIER_KEY)).toBe(false);
+    expect(history.urls).toEqual(["/#/"]);
+  });
+
   it("戻りでなければ何もしない（URL も触らない）", async () => {
     const history = fakeHistory();
     const result = await completeLoginFromUrl({
@@ -247,6 +265,23 @@ describe("トークンの入れ物", () => {
     expect(store.has()).toBe(false);
     expect(store.get()).toBeNull();
     expect(storage.data.has(SESSION_KEY)).toBe(false);
+  });
+
+  it("ログアウト・期限切れ（401 の clear も同じ）のときだけ終了の関数が呼ばれる", () => {
+    let now = 100;
+    const store = createTokenStore(null, () => now);
+    let ended = 0;
+    watchSessionEnd(store, () => ended++);
+    store.set({ accessToken: FAKE_TOKEN, expiresAt: 1000 });
+    expect(ended).toBe(0); // ログインしたときは呼ばない
+    store.clear();
+    expect(ended).toBe(1);
+    store.clear(); // すでにログインしていないので、数えない
+    expect(ended).toBe(1);
+    store.set({ accessToken: FAKE_TOKEN, expiresAt: 200 });
+    now = 175;
+    expect(store.get()).toBeNull(); // 期限切れで捨てる
+    expect(ended).toBe(2);
   });
 
   it("clear で購読している関数が呼ばれる", () => {

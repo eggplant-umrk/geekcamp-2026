@@ -14,7 +14,7 @@
   - パッケージ：要らない（`fetch`・Web Crypto・`history.replaceState` だけ）
   - # の URL：ぶつからない。戻りは `?code=...`（クエリ）で、# には入らない。コードは `/auth/v1/token?grant_type=pkce` でトークンに換える
   - 置き場：`code_verifier` はログインの往復のあいだだけ sessionStorage。アクセストークンはメモリと sessionStorage。タブを閉じると消える。再読み込みでは残る。XSS が起きると、そのタブの分は読まれる（localStorage より範囲は狭い）。リフレッシュトークンは受け取っても保存しない
-  - 期限：切れる 30 秒前から「無い」とみなして捨てる。API が 401 を返したときも捨てて、「はじめへ戻る」を出す。もう一度ログインしてもらう（Supabase のトークンの既定の期限は 1 時間。要確認）
+  - 期限：切れる 30 秒前から「無い」とみなして捨てる。API が 401 を返したときも捨てる。捨てた（ログアウト・401・期限切れ）ときは、取っておいた API の結果を消して、はじめの画面（`#/`）へ戻す。もう一度ログインしてもらう（Supabase のトークンの既定の期限は 1 時間。要確認）
   - 12/18：間に合う（作って、テストまで済んだ）
   - 要確認：Supabase が PKCE のときに出す `/auth/v1/authorize` の引数（`code_challenge`・`code_challenge_method=s256`）と、`/auth/v1/token?grant_type=pkce` の本体（`auth_code`・`code_verifier`）。本物では確かめていない
 - B：暗黙の流れ（implicit）。戻りが `#access_token=...`

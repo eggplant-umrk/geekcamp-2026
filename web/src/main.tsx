@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { setAccessTokenProvider, setUnauthorizedHandler } from "./api/client";
 import { apiMode } from "./api/mode";
-import { completeLogin, signOut, tokenStore } from "./auth";
+import { completeLogin, signOut, tokenStore, watchSessionEnd } from "./auth";
 import "./index.css";
 
 /** 開発中で、取得先が mock のときだけ、MSW を動かして見本を返す。build したものには入らない。 */
@@ -14,16 +14,21 @@ async function startMocks(): Promise<void> {
   await worker.start({ onUnhandledFrame: "bypass" });
 }
 
+const queryClient = new QueryClient();
+
 /** 本物のモードのときだけ、ログインのトークンを client に渡し、戻ってきた URL を処理する。 */
 async function startAuth(): Promise<void> {
   if (apiMode !== "api") return;
   setAccessTokenProvider(() => tokenStore.get());
-  // 401 は、古いトークンを捨てる（画面は「はじめへ戻る」を出す）。
+  // 401 は、古いトークンを捨てる。捨てたあとの動きは下の watchSessionEnd が行う。
   setUnauthorizedHandler(signOut);
+  // ログアウト・401・期限切れでログインが終わったら、取っておいた結果を消して、はじめへ戻す。
+  watchSessionEnd(tokenStore, () => {
+    queryClient.clear();
+    if (window.location.hash && window.location.hash !== "#/") window.location.hash = "#/";
+  });
   await completeLogin();
 }
-
-const queryClient = new QueryClient();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html に #root が無い");

@@ -58,4 +58,4 @@ export async function completeLogin(): Promise<CompleteResult> {
 /** ログアウト。トークンを捨てる。 */
 export const signOut = (): void => tokenStore.clear();
 
-export { decideLoginAction, LOGIN_FAILED_MESSAGE } from "./supabaseAuth";
+export { decideLoginAction, LOGIN_FAILED_MESSAGE, watchSessionEnd } from "./supabaseAuth";

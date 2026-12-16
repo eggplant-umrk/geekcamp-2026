@@ -44,9 +44,13 @@ export function base64UrlEncode(bytes: Uint8Array): string {
 
 /** code_verifier を作る（32 バイトの乱数 → 43 文字）。 */
 export function createCodeVerifier(
-  getRandomValues: (array: Uint8Array) => Uint8Array = (array) => crypto.getRandomValues(array),
+  fillRandom: (array: Uint8Array<ArrayBuffer>) => void = (array) => {
+    crypto.getRandomValues(array);
+  },
 ): string {
-  return base64UrlEncode(getRandomValues(new Uint8Array(32)));
+  const bytes = new Uint8Array(new ArrayBuffer(32));
+  fillRandom(bytes);
+  return base64UrlEncode(bytes);
 }
 
 /** code_challenge を作る（verifier の SHA-256 を base64url にしたもの）。 */
@@ -237,6 +241,19 @@ export function createTokenStore(storage: StorageLike | null, nowSeconds: () => 
 
 export type TokenStore = ReturnType<typeof createTokenStore>;
 
+/**
+ * ログインしていた状態から、していない状態に変わったとき（ログアウト・401・期限切れ）に onEnd を呼ぶ。
+ * 呼び出し側は、取っておいた API の結果を消し、はじめの画面へ戻す。
+ */
+export function watchSessionEnd(store: TokenStore, onEnd: () => void): () => void {
+  let wasSignedIn = store.has();
+  return store.subscribe(() => {
+    const now = store.has();
+    if (wasSignedIn && !now) onEnd();
+    wasSignedIn = now;
+  });
+}
+
 /** 戻ってきたあとの処理の結果。 */
 export type CompleteResult = "none" | "signed-in" | "failed";
 
@@ -263,8 +280,7 @@ export async function completeLoginFromUrl(options: {
   const clean = cleanedUrl(location);
   replaceUrl(history, clean);
 
-  if (ret.kind !== "code") return ret.kind === "error" ? "failed" : "none";
-
+  // 戻ってきたら、code か error かにかかわらず、置いてあった verifier は捨てる。
   let verifier: string | null = null;
   if (storage) {
     try {
@@ -274,6 +290,7 @@ export async function completeLoginFromUrl(options: {
       verifier = null;
     }
   }
+  if (ret.kind !== "code") return ret.kind === "error" ? "failed" : "none";
   if (!config || !verifier) return "failed";
 
   try {
