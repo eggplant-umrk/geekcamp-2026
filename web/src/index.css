@@ -36,6 +36,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-signal: var(--signal);
+  --color-signal-text: var(--signal-text);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -49,6 +50,8 @@
 :root {
   --radius: 0.25rem;
   --signal: #e8322f;
+  /* 小さい文字用の赤。生成りの背景（#f2efe6）との明るさの差が 4.5 以上（4.52）。 */
+  --signal-text: #d02a28;
   --background: #f2efe6;
   --foreground: #161616;
   --card: #f2efe6;
@@ -119,6 +122,13 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  /* 見出しの最後の 1 文字だけが次の行に落ちないようにする。効かないブラウザでは無視される。 */
+  h1,
+  h2,
+  h3 {
+    word-break: auto-phrase;
+    text-wrap: balance;
   }
   body {
     @apply bg-background text-foreground;

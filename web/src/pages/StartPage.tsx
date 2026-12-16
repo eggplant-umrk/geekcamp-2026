@@ -38,9 +38,9 @@ export function StartPage() {
         <p role="status" className="text-xs text-white/40">
           {error ?? (loginFailed() ? "ログインできませんでした。もう一度ためしてください。" : "")}
         </p>
-      ) : (
-        <p className="text-xs text-white/40">（ログインは準備中です。押すと質問へ進みます）</p>
-      )}
+      ) : apiMode === "demo" ? (
+        <p className="text-xs text-white/40">見本のデータで動きます</p>
+      ) : null}
     </section>
   );
 }

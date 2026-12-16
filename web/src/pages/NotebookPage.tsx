@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { Exhibition, Spotlight, Wall } from "@/components/Exhibition";
 import { RecoverAction } from "@/components/RecoverAction";
 import { Reveal } from "@/components/Reveal";
-import { evidenceUrl, kindLabels } from "@/lib/evidence";
+import { evidenceLabel, evidenceUrl, kindLabels } from "@/lib/evidence";
 import { type NotebookView, readView, writeView } from "@/lib/exhibit";
 import {
   countByKind,
@@ -62,10 +62,10 @@ function PraiseCard({ saved, number, now }: { saved: SavedPraise; number: number
                     rel="noopener noreferrer"
                     className="-my-3.5 inline-block py-4 break-all underline"
                   >
-                    {evidence.title}
+                    {evidenceLabel(evidence)}
                   </a>
                 ) : (
-                  <span className="py-0.5">{evidence.title}</span>
+                  <span className="py-0.5">{evidenceLabel(evidence)}</span>
                 )}
               </li>
             );

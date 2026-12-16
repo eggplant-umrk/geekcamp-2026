@@ -1,7 +1,7 @@
 import type { SavedPraise } from "@next-commit/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyButton } from "@/components/CopyButton";
-import { evidenceUrl, kindLabels } from "@/lib/evidence";
+import { evidenceLabel, evidenceUrl, kindLabels } from "@/lib/evidence";
 import { clampIndex, nearestIndex } from "@/lib/exhibit";
 import { isNewPraise } from "@/lib/notebook";
 
@@ -62,7 +62,7 @@ function Work({
         }`}
       >
         <div className="flex items-center justify-between">
-          <span className="text-sm font-black tracking-widest text-signal tabular-nums">
+          <span className="text-sm font-black tracking-widest text-signal-text tabular-nums">
             No.{String(number).padStart(2, "0")}
           </span>
           {isNewPraise(saved.savedAt, now) && (
@@ -86,10 +86,10 @@ function Work({
                   rel="noopener noreferrer"
                   className="-my-4 inline-block py-4 underline"
                 >
-                  {evidence.title}
+                  {evidenceLabel(evidence)}
                 </a>
               ) : (
-                evidence.title
+                evidenceLabel(evidence)
               )}
               」
             </p>
