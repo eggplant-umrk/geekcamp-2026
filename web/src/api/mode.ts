@@ -10,8 +10,22 @@ export function parseApiMode(value: string | undefined): ApiMode {
   return "mock";
 }
 
-/** 今の取得先。 */
-export const apiMode: ApiMode = parseApiMode(import.meta.env.VITE_API_MODE);
+/**
+ * build の取得先と URL の ?～ から、今の取得先を決める。
+ * 本物（api）で build していても、URL に ?demo= があれば見本（demo）にする。
+ * 発表は本番の画面の ?demo=freshman&step=… と ?demo=sophomore で行うので、本物に切り替えても見本が動くようにするため。
+ * mock（手元の MSW）と demo の build は、今までどおり。
+ */
+export function resolveApiMode(buildMode: ApiMode, search: string): ApiMode {
+  if (buildMode === "api" && new URLSearchParams(search).has("demo")) return "demo";
+  return buildMode;
+}
+
+/** 今の取得先。?～ が変わるとページは読み込み直されるので、読み込んだときに 1 回だけ決める。 */
+export const apiMode: ApiMode = resolveApiMode(
+  parseApiMode(import.meta.env.VITE_API_MODE),
+  currentSearch(),
+);
 
 /** API の置き場所。mock と demo のときは空（外へは問い合わせない）。 */
 export const apiBaseUrl: string =

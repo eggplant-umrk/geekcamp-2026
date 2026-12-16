@@ -79,6 +79,7 @@ pnpm dlx shadcn@latest add <部品>
   ```
 
   Windows の PowerShell では `$env:VITE_API_MODE="demo"; pnpm --filter web build`。`web/.env.local` に `VITE_API_MODE=demo` と書いてもよい（`.env.local` は commit しない）
+- 本物（`VITE_API_MODE=api`）で build した画面でも、URL に `?demo=` を付けると、この見本で動く（外へは問い合わせない。ログインも要らない）。本番の画面を本物に切り替えたあとも、発表は `?demo=freshman&step=0〜3`・`?demo=sophomore` で行える。`?demo=` を付けないときは本物（GitHub でログイン）
 - 2 人の切り替えは URL で行う。`?demo=freshman`（1 年生。何も付けないときもこちら）、`?demo=sophomore`（2 年生）。例：`http://localhost:5173/?demo=sophomore#/diagnosis`。画面の切り替えは今までどおり `#/` の後ろ
 - `step` は「何回目の診断まで済んでいるか」。見本の診断の回数は、1 年生が 3 回（Lv1 → Lv2 → Lv3）、2 年生が 2 回（Lv3 → Lv4）。レベルは、`api/src/level/level.ts` の規則（`LEVEL_RULE_VERSION`）で数えた値（`api/src/level/examples.test.ts` が確かめる）
   - `&step=0`：まだ 1 回も診断していない状態から始まる。質問に答えて診断すると 1 回目（1 年生は Lv1）、結果の下の「もう一度診断する」で診断するたびに次の回（1 年生は Lv2、Lv3。2 年生は Lv4）になり、上がるたびに赤い演出が出る
