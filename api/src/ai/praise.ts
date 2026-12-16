@@ -4,7 +4,7 @@ import { type AiOutput, AiOutputSchema, type Event, type Evidence } from "@next-
 import { z } from "zod";
 import { type FailureReason, safeStatus } from "../failure-log";
 import { buildSystemPrompt, buildUserPrompt } from "./prompt";
-import { findTextNotices, type TextNotice } from "./text-checks";
+import { findTextNotices, findTextProblems, type TextNotice } from "./text-checks";
 
 // AI のほめ文を作る。Claude の答えは、形・根拠 ID・イベント ID をコードで確かめてから返す。
 
@@ -121,6 +121,7 @@ export function validatePraiseOutput(
       problems.push(`実在しないイベント ID: ${recommended.eventId}`);
     }
   }
+  problems.push(...findTextProblems(parsed.data));
   if (problems.length > 0) return { ok: false, problems };
   return {
     ok: true,

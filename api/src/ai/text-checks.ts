@@ -4,7 +4,8 @@ import type { AiOutput, Event, Evidence } from "@next-commit/shared";
 type AiPraiseBody = Omit<AiOutput, "model">;
 
 // AI の文の中身を、コードで見る（形と ID の確かめは praise.ts の validatePraiseOutput）。
-// ここで見つけたものは弾かない（作り直しに回さない）。ログに 1 行残すだけ（2026/12/16、梅澤）。
+// 言い方の決まり違い（findTextNotices）は弾かない（作り直しに回さない）。ログに 1 行残すだけ（2026/12/16、梅澤）。
+// 守りのための確かめ（findTextProblems：URL・空白だけの文・同じイベントの重なり）は弾く。
 // 防ぐのは prompt の決まりの役目。ここは、決まりが守られているかを数えるためのもの。
 
 /**
@@ -50,6 +51,36 @@ function withoutTitles(text: string, titles: string[]): string {
   return titles.reduce((rest, title) => rest.split(title).join(" "), text);
 }
 
+/** AI が書いた文を全部（ほめる点・足りないところ・次にやること・イベントの理由）。 */
+function allTexts(body: AiPraiseBody): string[] {
+  return [
+    ...body.praises.map((praise) => praise.text),
+    ...body.gaps.map((gap) => gap.text),
+    ...body.nextActions.flatMap((action) => [action.title, action.detail]),
+    ...body.recommendedEvents.map((recommended) => recommended.reason),
+  ];
+}
+
+/** URL の形（http://・https://・www.）。題名の中にあっても弾く（URL を画面に出さない）。 */
+const URL_PATTERN = /https?:\/\/|(?<![A-Za-z0-9_-])www\./i;
+
+/**
+ * 弾くもの（作り直しに回す）。言い方の決まり違い（下の notices）とは違い、守りのための確かめ。
+ * - URL を含む文（外から来た文の指示で、知らないサイトへ誘う文を出さない）
+ * - 空白だけの文
+ * - 同じイベントを 2 回以上おすすめする
+ * 返すのは問題の種類の文だけ（AI の文の中身は入れない）。
+ */
+export function findTextProblems(body: AiPraiseBody): string[] {
+  const texts = allTexts(body);
+  const problems: string[] = [];
+  if (texts.some((text) => URL_PATTERN.test(text))) problems.push("文に URL が入っている");
+  if (texts.some((text) => text.trim() === "")) problems.push("空白だけの文がある");
+  const eventIds = body.recommendedEvents.map((recommended) => recommended.eventId);
+  if (new Set(eventIds).size !== eventIds.length) problems.push("同じイベントを 2 回選んでいる");
+  return problems;
+}
+
 /** ログに出す種類。failure-log.ts の決まった形（type は notice）。 */
 export type TextNotice = "praise_level_mention" | "praise_json_key";
 
@@ -70,12 +101,7 @@ export function findTextNotices(
   });
   if (levelMentioned) notices.push("praise_level_mention");
 
-  const texts = [
-    ...body.praises.map((praise) => praise.text),
-    ...body.gaps.map((gap) => gap.text),
-    ...body.nextActions.flatMap((action) => [action.title, action.detail]),
-    ...body.recommendedEvents.map((recommended) => recommended.reason),
-  ];
+  const texts = allTexts(body);
   // 全体に g が付いた正規表現は lastIndex を持つので、test ではなく matchAll の有無で見る。
   const hasJsonKey = texts.some(
     (text) => [...withoutTitles(text, titles).matchAll(JSON_KEY_PATTERN)].length > 0,
