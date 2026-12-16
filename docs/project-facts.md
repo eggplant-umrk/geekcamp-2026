@@ -10,7 +10,7 @@
 | 作業フォルダ（梅澤の PC） | `C:\Users\v25025vv\work\geekcamp-2026` |
 | リポジトリ | https://github.com/eggplant-umrk/geekcamp-2026 （非公開。2026/12/4 に確認） |
 | 本番の URL（画面） | https://nobishiro-m79.pages.dev （Cloudflare Pages。2026/12/13 に決まった） |
-| 本番の URL（API） | 未定（12/18 に梅澤が Worker を出したときに決まる。`docs/deploy-steps.md` の 3） |
+| 本番の URL（API） | 未定（12/16 の 18 時に梅澤が Worker を出したときに決まる。`docs/deploy-steps.md` の 3） |
 | 技術構成の図 | `docs/architecture/stack.png`（もとは `docs/architecture/stack.html`） |
 
 ## Cloudflare Pages の設定に使う値
