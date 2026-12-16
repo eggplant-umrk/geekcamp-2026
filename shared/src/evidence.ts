@@ -59,10 +59,29 @@ export const AnswerEvidenceSchema = z.strictObject({
 
 export type AnswerEvidence = z.infer<typeof AnswerEvidenceSchema>;
 
+/**
+ * 本人の申告（質問の答えから、コードが数にしたもの）。
+ * 本番は Zenn・Qiita とイベント参加を取らないので、記事の本数・イベントの参加回数は質問で聞く。
+ * 選んだ幅のいちばん小さい数を count にする（例：「1〜2 回」なら 1）。
+ */
+export const SelfReportEvidenceSchema = z.strictObject({
+  ...evidenceBase,
+  kind: z.literal("self_report"),
+  metric: z.enum(["events_attended", "articles"]),
+  /** 選んだ幅のいちばん小さい数。 */
+  count: z.int().min(0),
+  questionId: z.string().min(1),
+  questionText: z.string().min(1),
+  answerText: z.string().min(1),
+});
+
+export type SelfReportEvidence = z.infer<typeof SelfReportEvidenceSchema>;
+
 export const EvidenceSchema = z.discriminatedUnion("kind", [
   GithubRepoEvidenceSchema,
   ArticleEvidenceSchema,
   EventAttendanceEvidenceSchema,
   AnswerEvidenceSchema,
+  SelfReportEvidenceSchema,
 ]);
 export type Evidence = z.infer<typeof EvidenceSchema>;

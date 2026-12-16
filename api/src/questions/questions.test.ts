@@ -37,19 +37,21 @@ const post = (app: ReturnType<typeof makeApp>, body: Record<string, unknown>) =>
   });
 
 describe("GET /api/questions", () => {
-  it("問いの一覧が shared の形で、5 つ、ID が重ならない", async () => {
+  it("問いの一覧が shared の形で、7 つ、ID が重ならない", async () => {
     const res = await makeApp().request("/api/questions");
     expect(res.status).toBe(200);
     const list = QuestionListSchema.parse(await res.json());
-    expect(list.questions).toHaveLength(5);
+    expect(list.questions).toHaveLength(7);
     expect(list.questions.map((q) => q.id)).toEqual([
       "q_interest_area",
       "q_learn_style",
       "q_best_work",
       "q_event_style",
       "q_next_month",
+      "q_events_count",
+      "q_articles_count",
     ]);
-    expect(new Set(list.questions.map((q) => q.id)).size).toBe(5);
+    expect(new Set(list.questions.map((q) => q.id)).size).toBe(7);
   });
 });
 

@@ -14,8 +14,9 @@ import { DiagnosisDiffSchema, LevelResultSchema } from "@next-commit/shared";
  * 版が違う前回とは、差分を出さない（computeDiff）。数え方が違う数を引き算すると、意味の無い差になるため。
  * - 2026-12-12-v2：梅澤が決めた規則（Q10）
  * - 2026-12-16-v3：commit を、本人のリポジトリの作者を問わない全部の数にした（Q28、PR #67）。fork を問い合わせで除いた（PR #70）。規則の表は v2 と同じ
+ * - 2026-12-17-v4：記事の本数・イベントの参加回数を、質問の答え（self_report）からも数えるようにした。本物の記事・イベントの数と答えの数は、大きい方を使う。規則の表は v3 と同じ
  */
-export const LEVEL_RULE_VERSION = "2026-12-16-v3";
+export const LEVEL_RULE_VERSION = "2026-12-17-v4";
 
 /** 1 以上の数がある種類（リポジトリ・記事・イベント）がいくつあるか。 */
 function activeKinds(counts: ActivityCounts): number {
@@ -56,8 +57,15 @@ export function countActivity(evidences: Evidence[]): ActivityCounts {
     articles: 0,
     eventsAttended: 0,
   };
+  // 本人の申告は、本物の記事・イベントの数と二重にしない（大きい方を使う）。答えが無ければ 0。
+  let reportedArticles = 0;
+  let reportedEvents = 0;
   for (const evidence of evidences) {
-    if (evidence.kind === "github_repo") {
+    if (evidence.kind === "self_report") {
+      if (evidence.metric === "articles")
+        reportedArticles = Math.max(reportedArticles, evidence.count);
+      else reportedEvents = Math.max(reportedEvents, evidence.count);
+    } else if (evidence.kind === "github_repo") {
       counts.githubRepos += 1;
       counts.githubCommits += evidence.commitCount;
     } else if (evidence.kind === "article") {
@@ -66,6 +74,8 @@ export function countActivity(evidences: Evidence[]): ActivityCounts {
       counts.eventsAttended += 1;
     }
   }
+  counts.articles = Math.max(counts.articles, reportedArticles);
+  counts.eventsAttended = Math.max(counts.eventsAttended, reportedEvents);
   return counts;
 }
 

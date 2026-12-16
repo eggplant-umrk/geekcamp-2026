@@ -104,3 +104,44 @@ describe("診断を作る入力", () => {
     );
   });
 });
+
+describe("新旧の api の組み合わせ", () => {
+  const countChoices = (id: string, texts: string[]): Question => ({
+    id,
+    text: id,
+    answerType: "choice",
+    choices: texts,
+  });
+
+  it("古い api（問いが 5 つ）のときは、新しい 2 問の答えを送らない", () => {
+    const old = [...questions];
+    const result = buildDiagnosisRequest(
+      {
+        ...form,
+        // 画面に前の答えが残っていても、api が返した問いに無い問いは送らない。
+        answers: { q_interest_area: "Web", q_events_count: "1〜2 回", q_articles_count: "0 本" },
+      },
+      old,
+    );
+    expect(result.ok && result.request.answers?.map((a) => a.questionId)).toEqual([
+      "q_interest_area",
+    ]);
+  });
+
+  it("新しい api（問いが 7 つ）のときは、新しい 2 問も必須で、選べば送る", () => {
+    const next = [
+      ...questions,
+      countChoices("q_events_count", ["0 回", "1〜2 回"]),
+      countChoices("q_articles_count", ["0 本", "1〜2 本"]),
+    ];
+    expect(findMissing(form, next)).toEqual(["q_events_count", "q_articles_count"]);
+    const result = buildDiagnosisRequest(
+      {
+        ...form,
+        answers: { ...form.answers, q_events_count: "1〜2 回", q_articles_count: "0 本" },
+      },
+      next,
+    );
+    expect(result.ok && result.request.answers).toHaveLength(3);
+  });
+});

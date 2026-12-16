@@ -7,12 +7,15 @@ export const kindLabels: Record<Evidence["kind"], string> = {
   article: "記事",
   event_attendance: "イベント参加",
   answer: "質問への回答",
+  self_report: "本人の答え",
 };
 
 /** 根拠の url。無い種類（質問への回答など）は null。 */
 export function evidenceUrl(evidence: Evidence): string | null {
   // http と https だけをリンクにする（それ以外は文字だけで出す）。
-  return evidence.kind === "answer" ? null : safeHttpUrl(evidence.url);
+  return evidence.kind === "answer" || evidence.kind === "self_report"
+    ? null
+    : safeHttpUrl(evidence.url);
 }
 
 /**
@@ -20,7 +23,7 @@ export function evidenceUrl(evidence: Evidence): string | null {
  * 根拠のデータそのものは変えない。削ると空になるときは、もとの文を返す。
  */
 export function evidenceLabel(evidence: Evidence): string {
-  if (evidence.kind !== "answer") return evidence.title;
+  if (evidence.kind !== "answer" && evidence.kind !== "self_report") return evidence.title;
   const short = evidence.title.replace(/[（(][^）)]*[）)]/g, "").trim();
   return short === "" ? evidence.title : short;
 }

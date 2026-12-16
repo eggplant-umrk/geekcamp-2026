@@ -1,4 +1,4 @@
-import type { Answer, AnswerEvidence, Question } from "@next-commit/shared";
+import type { Answer, AnswerEvidence, Question, SelfReportEvidence } from "@next-commit/shared";
 
 /** 答えの根拠 ID。問いの ID から決まるので、毎回同じになる。 */
 export function answerEvidenceId(questionId: string): string {
@@ -25,15 +25,52 @@ export function checkAnswers(answers: readonly Answer[], questions: readonly Que
   return problems;
 }
 
-/** 答えを answer の根拠にする。checkAnswers を通った答えだけを渡す。 */
+/**
+ * 本人の申告として数える問い。選んだ幅のいちばん小さい数を数にする（AI にはさせない）。
+ * 同じ問いの答えは、answer の根拠にはせず、self_report の根拠だけにする（二重に出さないため）。
+ */
+export const SELF_REPORT_QUESTIONS: Readonly<
+  Record<string, { metric: SelfReportEvidence["metric"]; counts: Readonly<Record<string, number>> }>
+> = {
+  q_events_count: {
+    metric: "events_attended",
+    counts: { "0 回": 0, "1〜2 回": 1, "3〜5 回": 3, "6 回以上": 6 },
+  },
+  q_articles_count: {
+    metric: "articles",
+    counts: { "0 本": 0, "1〜2 本": 1, "3〜5 本": 3, "6 本以上": 6 },
+  },
+};
+
+/** 本人の申告の根拠 ID。answer の根拠（ev_answer_…）とぶつからない。 */
+export function selfReportEvidenceId(metric: SelfReportEvidence["metric"]): string {
+  return `ev_self_${metric}`;
+}
+
+/** 答えを根拠にする。checkAnswers を通った答えだけを渡す。申告の問いは self_report、ほかは answer。 */
 export function answersToEvidences(
   answers: readonly Answer[],
   questions: readonly Question[],
   answeredAt: string,
-): AnswerEvidence[] {
+): (AnswerEvidence | SelfReportEvidence)[] {
   return answers.map((answer) => {
     const question = questions.find((q) => q.id === answer.questionId);
     if (!question) throw new Error(`知らない問いの ID: ${answer.questionId}`);
+    const selfReport = SELF_REPORT_QUESTIONS[question.id];
+    const count = selfReport?.counts[answer.answerText];
+    if (selfReport && count !== undefined) {
+      return {
+        id: selfReportEvidenceId(selfReport.metric),
+        kind: "self_report" as const,
+        title: question.text,
+        occurredAt: answeredAt,
+        metric: selfReport.metric,
+        count,
+        questionId: question.id,
+        questionText: question.text,
+        answerText: answer.answerText,
+      };
+    }
     return {
       id: answerEvidenceId(answer.questionId),
       kind: "answer" as const,
