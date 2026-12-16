@@ -55,7 +55,7 @@
   ],
   "level": {
     "level": 3,
-    "ruleVersion": "2026-12-16-v3",
+    "ruleVersion": "2026-12-17-v4",
     "counts": {
       "githubRepos": 2,
       "githubCommits": 46,

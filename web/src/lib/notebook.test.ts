@@ -35,7 +35,13 @@ function saved(evidences: SavedPraise["evidences"]): SavedPraise {
 
 describe("話せるネタ帳の計算", () => {
   it("種類は shared の根拠の形から決まる", () => {
-    expect(EVIDENCE_KINDS).toEqual(["github_repo", "article", "event_attendance", "answer"]);
+    expect(EVIDENCE_KINDS).toEqual([
+      "github_repo",
+      "article",
+      "event_attendance",
+      "answer",
+      "self_report",
+    ]);
   });
 
   it("種類ごとに、ほめ言葉の数を数える", () => {
