@@ -18,6 +18,33 @@ describe("githubResponseToEvidences", () => {
     );
   });
 
+  it("返事に fork が混ざっても、根拠にならず、commit の数にも入らない", () => {
+    const base = sophomore.data.user.repositories.nodes[0] as Record<string, unknown>;
+    const fork = (i: number) => ({
+      ...base,
+      name: `big-fork-${i}`,
+      nameWithOwner: `example-sophomore/big-fork-${i}`,
+      isFork: true,
+      defaultBranchRef: { target: { history: { totalCount: 5000 } } },
+    });
+    const own = { ...base, name: "own", nameWithOwner: "example-sophomore/own", isFork: false };
+    const response = {
+      data: {
+        user: {
+          ...sophomore.data.user,
+          repositories: { nodes: [...Array.from({ length: 50 }, (_, i) => fork(i)), own] },
+        },
+      },
+    };
+    const evidences = githubResponseToEvidences(response);
+    expect(evidences.map((e) => e.title)).toEqual(["own"]);
+    const commits = evidences.reduce(
+      (sum, e) => sum + (e.kind === "github_repo" ? e.commitCount : 0),
+      0,
+    );
+    expect(commits).toBeLessThan(5000);
+  });
+
   it("ID は ^ev_[a-z0-9_]+$ に合う", () => {
     for (const evidence of githubResponseToEvidences(sophomore)) {
       expect(evidence.id).toMatch(/^ev_[a-z0-9_]+$/);

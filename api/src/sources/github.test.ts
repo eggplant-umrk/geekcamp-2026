@@ -49,6 +49,8 @@ describe("fetchGithubRepositories", () => {
     const only = calls[0];
     expect(only?.body.query).toContain("history {");
     expect(only?.body.query).not.toContain("author");
+    // fork は取る側で除く（新しい 50 件が全部 fork でも、本人のリポジトリが取れる）。
+    expect(only?.body.query).toContain("isFork: false");
     expect(only?.body.variables).toEqual({ login: "eggplant-umrk" });
   });
 
