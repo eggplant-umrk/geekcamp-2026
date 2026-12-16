@@ -1,5 +1,5 @@
 import type { Evidence } from "@next-commit/shared";
-import { evidenceUrl, kindLabels } from "@/lib/evidence";
+import { evidenceLabel, evidenceUrl, kindLabels } from "@/lib/evidence";
 
 /** ほめ言葉の根拠を並べる。url があれば、新しいタブで開けるリンクにする。 */
 export function EvidenceList({ evidences }: { evidences: Evidence[] }) {
@@ -17,10 +17,10 @@ export function EvidenceList({ evidences }: { evidences: Evidence[] }) {
                 rel="noopener noreferrer"
                 className="-my-3 inline-block py-3 underline"
               >
-                {evidence.title}
+                {evidenceLabel(evidence)}
               </a>
             ) : (
-              evidence.title
+              evidenceLabel(evidence)
             )}
           </li>
         );

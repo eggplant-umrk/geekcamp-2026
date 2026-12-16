@@ -12,3 +12,13 @@ export const kindLabels: Record<Evidence["kind"], string> = {
 export function evidenceUrl(evidence: Evidence): string | null {
   return evidence.kind === "answer" ? null : evidence.url;
 }
+
+/**
+ * 根拠の、画面に出す題。質問への回答は、問いの文の後ろの（…）や（…）の説明を削って短くする。
+ * 根拠のデータそのものは変えない。削ると空になるときは、もとの文を返す。
+ */
+export function evidenceLabel(evidence: Evidence): string {
+  if (evidence.kind !== "answer") return evidence.title;
+  const short = evidence.title.replace(/[（(][^）)]*[）)]/g, "").trim();
+  return short === "" ? evidence.title : short;
+}

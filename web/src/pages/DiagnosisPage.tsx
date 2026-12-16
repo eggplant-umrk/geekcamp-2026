@@ -9,11 +9,16 @@ import { LevelUpSplash } from "@/components/LevelUpSplash";
 import { RecoverAction } from "@/components/RecoverAction";
 import { Reveal } from "@/components/Reveal";
 import { Button } from "@/components/ui/button";
+import { isEventLinkable } from "@/lib/eventLink";
+import { formatEventStart } from "@/lib/eventTime";
 import { levelUpRepeatFor, shouldShowLevelUp } from "@/lib/levelUp";
 
 /** 線で囲んだだけのボタン（塗りも影も付けない）。 */
 // 指で押しやすいように、狭い画面では高さを 44px 以上にする。
 const quietButton = "min-h-11 bg-transparent shadow-none hover:bg-foreground/5 sm:min-h-0";
+
+/** 「ネタ帳に保存」ボタン。見た目はそのまま、押せる高さを 44px にする（広い画面でも）。 */
+const saveButton = "min-h-11 bg-transparent shadow-none hover:bg-foreground/5";
 
 /** 質問の画面へ戻るボタン。 */
 function QuestionsLink({ children }: { children: string }) {
@@ -45,7 +50,7 @@ function PraiseItem({
 
   return (
     <Reveal className="flex flex-col gap-3 border-t border-signal/40 py-6 first:border-t-0 first:pt-0">
-      <p className="text-sm font-bold tracking-widest text-signal tabular-nums">
+      <p className="text-sm font-bold tracking-widest text-signal-text tabular-nums">
         {String(praiseIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
       </p>
       <p className="text-lg leading-snug font-bold sm:text-xl">{praise.text}</p>
@@ -54,7 +59,7 @@ function PraiseItem({
         <Button
           variant="outline"
           size="sm"
-          className={quietButton}
+          className={saveButton}
           disabled={saved || save.isPending}
           onClick={() => save.mutate({ diagnosisId: diagnosis.id, praiseIndex })}
         >
@@ -150,7 +155,7 @@ function DiagnosisView({
         {diff ? (
           <>
             <span className="text-base font-bold text-foreground/70">
-              Lv{diff.previousLevel} → 前回から
+              前回 Lv{diff.previousLevel} から
             </span>
             <span
               className={`inline-block origin-bottom-left text-6xl font-black leading-none tracking-tighter text-signal ${
@@ -185,7 +190,7 @@ function DiagnosisView({
               key={action.title}
               className="flex gap-4 border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
             >
-              <span className="text-sm font-bold tracking-widest text-signal tabular-nums">
+              <span className="text-sm font-bold tracking-widest text-signal-text tabular-nums">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <div>
@@ -222,16 +227,20 @@ function DiagnosisView({
                 key={event.id}
                 className="border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
               >
-                <a
-                  href={event.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="-my-3 inline-block py-3 text-base font-bold underline underline-offset-4 sm:text-lg"
-                >
-                  {event.title}
-                </a>
+                {isEventLinkable(apiMode) ? (
+                  <a
+                    href={event.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="-my-3 inline-block py-3 text-base font-bold underline underline-offset-4 sm:text-lg"
+                  >
+                    {event.title}
+                  </a>
+                ) : (
+                  <span className="text-base font-bold sm:text-lg">{event.title}</span>
+                )}
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {new Date(event.startsAt).toLocaleString("ja-JP")} ／ {recommended.reason}
+                  {formatEventStart(event.startsAt)} ／ {recommended.reason}
                 </p>
               </Reveal>
             );
