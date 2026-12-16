@@ -41,7 +41,7 @@
 
 - お金がかかること
 - アカウントの操作（Cloudflare・Supabase・Vercel・Claude など）、API キーの作成、デプロイ
-  - ただし、api に関わる PR をマージしたあとの `pnpm exec wrangler deploy`（Worker を出す）は、聞かずにしてよい（2026/12/16、梅澤の了承済み。「2. Git と GitHub」）
+  - ただし、api に関わる PR をマージしたあとの `pnpm exec wrangler deploy`（Worker を出す）は、リーダーが聞かずにしてよい（2026/12/16、梅澤の了承済み。「2. Git と GitHub」）
   - `wrangler secret put`・`wrangler login`・`wrangler rollback`・Cloudflare の設定の変更・Worker を消すことは、今までどおり先に聞く
 - 消すこと（ファイル、ブランチ、データ）。ただし、main にマージ済みのブランチ（手元もリモートも）は聞かずに消してよい（2026/12/13、梅澤の了承済み）
 - 外への公開
