@@ -20,6 +20,15 @@ describe("zennToEvidences", () => {
     expect(() => zennToEvidences({ articles: [{ slug: "a" }] })).toThrow();
     expect(() => zennToEvidences(null)).toThrow();
   });
+
+  it("path が「/」で始まらない形などは例外にする（zenn.dev の後ろにつなぐと、別の host になりうる）", () => {
+    const first = zenn.articles[0] as Record<string, unknown>;
+    for (const path of ["//evil.example/x", "/@evil.example/x", "evil.example/x", "/ space"]) {
+      expect(() => zennToEvidences({ articles: [{ ...first, path }] })).toThrow();
+    }
+    // 「/」で始まらないと、host が zenn.dev ではなくなる。
+    expect(new URL(`https://zenn.dev${"evil.example/x"}`).host).toBe("zenn.devevil.example");
+  });
 });
 
 describe("qiitaToEvidences", () => {
