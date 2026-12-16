@@ -172,6 +172,9 @@ curl.exe -s -o NUL -D - -X OPTIONS -H "Origin: https://nobishiro-m79.pages.dev" 
 
 ### Worker を前の版に戻す
 
+- **はじめて出した日（12/18）は使わない。** 3 のデプロイと 4 の `secret put` のたびに版が増えるので、1 つ前の版は「秘密の値が 1 つ欠けた版」になり、戻すと 503 になる。はじめての日に困ったら、上の「画面を見本のモードに戻す」だけをする
+- 2 回目より後のデプロイで、新しい版が悪いときに使う
+
 ```powershell
 pnpm exec wrangler rollback
 ```
