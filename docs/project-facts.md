@@ -10,7 +10,7 @@
 | 作業フォルダ（梅澤の PC） | `C:\Users\v25025vv\work\geekcamp-2026` |
 | リポジトリ | https://github.com/eggplant-umrk/geekcamp-2026 （非公開。2026/12/4 に確認） |
 | 本番の URL（画面） | https://nobishiro-m79.pages.dev （Cloudflare Pages。2026/12/13 に決まった） |
-| 本番の URL（API） | 未定（12/16 の 18 時に梅澤が Worker を出したときに決まる。`docs/deploy-steps.md` の 3） |
+| 本番の URL（API） | https://nobishiro-api.v25025vv.workers.dev （Cloudflare Workers。2026/12/16 の 18 時に梅澤が出した。`docs/deploy-steps.md` の 3） |
 | 技術構成の図 | `docs/architecture/stack.png`（もとは `docs/architecture/stack.html`） |
 
 ## Cloudflare Pages の設定に使う値
@@ -25,11 +25,13 @@
 | build のコマンド（Build command） | `pnpm --filter web build` |
 | 出力フォルダ（Build output directory） | `web/dist` |
 | Node.js の版 | 24（`package.json` の engines に合わせる。Pages の環境変数 `NODE_VERSION` で指定する） |
-| 環境変数 | `NODE_VERSION=24`、`VITE_API_MODE=demo` |
+| 環境変数 | `NODE_VERSION=24`、`VITE_API_MODE=api`、`VITE_API_BASE_URL`（上の「本番の URL（API）」）、`VITE_SUPABASE_URL`、`VITE_SUPABASE_ANON_KEY`（公開用のキー。値はここに書かない）。2026/12/16 に `demo` から切り替えた |
 
 - 出力フォルダは、2026/12/6 に手元で `pnpm --filter web build` を流して `web/dist` に出ることを確かめた
-- 今は `VITE_API_MODE=demo`（発表用の見本モード。外へ一切問い合わせず、見本の 2 人で 3 画面を見せる。`web/README.md`）。MSW の見本は build に入らない
-- 本物の API につなぐときは `VITE_API_MODE=api` にし、API の置き場所を環境変数 `VITE_API_BASE_URL` で渡す（秘密の値ではない。本番の API の URL は今は未定）
+- 2026/12/16 から、本番は本物のモード（`VITE_API_MODE=api`）。GitHub でログインし、本物の API（上の Worker）で診断する。12/16 に梅澤と相談役が、本番で本物の診断が 1 回通ることを確かめた
+- 発表の見本は、本物のモードのままでも `?demo=freshman`（`&step=0`〜`3`）と `?demo=sophomore` で、今までどおり見本のデータで動く（外へ問い合わせない。PR #81）。12/16 に本番で、freshman が Lv2→3、sophomore が Lv3→4 になることを確かめた
+- `main` に入れたものは、Pages がすぐ作り直して本番に出る。MSW の見本は build に入らない
+- 見本のモードに戻すときは `docs/deploy-steps.md` の 9
 
 ## 正式な表記
 
@@ -78,12 +80,12 @@
 | Langfuse のキー | `.env` と、デプロイ先の環境変数 | 未作成 |
 | Sentry の送り先 | `.env` と、デプロイ先の環境変数 | 未作成 |
 | connpass API のキー | `.env` と、デプロイ先の環境変数 | 未作成 |
-| `ANTHROPIC_API_KEY`（Claude のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret（`wrangler secret put`） | 名前を決めた。値は未作成 |
-| `GITHUB_TOKEN`（GitHub のトークン） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
-| `SUPABASE_URL`（ログインの確かめ） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
-| `DATABASE_URL`（Postgres の接続文字列） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
-| `CONNPASS_API_KEY`（connpass のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。値は未作成 |
-| `ALLOWED_ORIGIN`（画面の置き場所。CORS） | 手元は `api/.dev.vars`（localhost）、本番は Cloudflare の secret（Cloudflare Pages の URL） | 名前を決めた。Pages の URL は決まった（このファイルの「本番の URL（画面）」）が、secret の値はまだ入れていない |
+| `ANTHROPIC_API_KEY`（Claude のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret（`wrangler secret put`） | 手元と本番に入れた（本番は 2026/12/16、梅澤。値は見ていない） |
+| `GITHUB_TOKEN`（GitHub のトークン） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 手元と本番に入れた（本番は 2026/12/16、梅澤。値は見ていない） |
+| `SUPABASE_URL`（ログインの確かめ） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 手元と本番に入れた（本番は 2026/12/16、梅澤） |
+| `DATABASE_URL`（Postgres の接続文字列） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 手元と本番に入れた（本番は 2026/12/16、梅澤。値は見ていない） |
+| `CONNPASS_API_KEY`（connpass のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。まだ入れていない（取り込みをどうするか決まっていない。Q32） |
+| `ALLOWED_ORIGIN`（画面の置き場所。CORS） | 手元は `api/.dev.vars`（localhost）、本番は Cloudflare の secret（Cloudflare Pages の URL） | 本番に入れた（2026/12/16、梅澤。値は「本番の URL（画面）」） |
 
 - `.env` は `.gitignore` に入っていて、GitHub に上がらない
 - 環境変数の名前は、作るときに決めてここに足す。api/（Workers）の名前は上の 6 つ。`api/.dev.vars` も `.gitignore` に入っている（例は `api/.dev.vars.example`、名前だけ）

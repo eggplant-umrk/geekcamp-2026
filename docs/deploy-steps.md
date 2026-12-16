@@ -2,6 +2,7 @@
 
 api を Cloudflare Workers に出し、画面（Cloudflare Pages）を本物のモードに切り替える。
 出す日は **12/16 の 18 時**（後輩が触る 12/18 より前に出して、確かめておく）。
+**2026/12/16 の 18 時に、この手順で出した（梅澤と相談役）。** Worker の URL は `docs/project-facts.md` の「本番の URL（API）」。下の画面の名前は、そのときの実際の画面に合わせて直した
 **デプロイ・ログイン・秘密の値を入れるのは、梅澤がする。** 上から順に、1 行ずつ貼って押す。
 
 - 秘密の値（キー・トークン・接続文字列）は、聞かれた所に貼るだけ。コマンドの行に付けない。チャットにも貼らない
@@ -125,7 +126,7 @@ curl.exe -s -o NUL -D - -X OPTIONS -H "Origin: https://nobishiro-m79.pages.dev" 
 
 ## 6. 画面（Pages）を本物のモードに切り替える（入れる 4 つ・押す 1 回）
 
-1. Cloudflare の画面で、Workers & Pages → Pages のプロジェクト（名前は `nobishiro` か `nobishiro-m79`。要確認）→ Settings → Variables and Secrets を開く（要確認）
+1. Cloudflare の画面で、Workers & Pages → Pages のプロジェクト（名前は `nobishiro` か `nobishiro-m79`。要確認）→ Settings →「Variables and secrets」を開く
 2. 「Production」の環境変数を、次のとおりにする（どれも画面に入る公開の値。秘密の値ではない）
 
 | 名前 | 値 | 今 |
@@ -136,9 +137,11 @@ curl.exe -s -o NUL -D - -X OPTIONS -H "Origin: https://nobishiro-m79.pages.dev" 
 | `VITE_SUPABASE_ANON_KEY` | 手元の `web/.env.local` と同じ値（`sb_publishable_` で始まる公開用のキー） | 新しく足す |
 | `NODE_VERSION` | `24` | そのまま |
 
+- 足すときは、「Variables and secrets」の「Add」を押して開く窓で、名前と値を入れ、**窓の中の「Save」を押す**（押さないと入らない）
+
 - `sb_secret_` で始まるキーや service_role のキーは、**入れない**（画面に埋め込まれて公開されるため）
 - 1 と 2 は、相談役がブラウザで、値を入れて保存する手前まで進めてもよい。そのときは、梅澤が画面の値を確かめてから「Save」を押す
-3. 環境変数は、次に作り直したときに効く。Deployments → いちばん上の Production の行 → 右の「…」→「Retry deployment」を押す（要確認）
+3. 環境変数は、次に作り直したときに効く。Deployments → いちばん上の Production の行の「Details」→「Manage deployment」→「Retry deployment」を押す
 4. 作り直しが「Success」になるまで待つ（数分）
 
 ## 7. 画面を確かめる
@@ -152,8 +155,8 @@ curl.exe -s -o NUL -D - -X OPTIONS -H "Origin: https://nobishiro-m79.pages.dev" 
 3. 本物の診断を 1 回流す（相談役が画面から。お金がかかる 1 回）
    - GitHub でログイン →「診断を始める」→ 質問に答える →「診断する」→ 結果が出る
 4. 本物の診断 1 回の CPU の時間を見る（無料のプランは 1 回 10 ms まで。`docs/numbers.md` の「本番（Cloudflare）」）
-   - Cloudflare の画面で、Workers & Pages → `nobishiro-api` → Metrics（または Observability）を開く（要確認）
-   - 「CPU Time」（CPU の時間）の表で、診断を流した時刻の値（中央値と、いちばん大きい値）を見る。表に出るまで数分かかることがある
+   - Cloudflare の画面で、Workers & Pages → `nobishiro-api` → Metrics を開く
+   - 「CPU time P99」（CPU の時間の、遅い方から 1% の値）で、診断を流した時刻の値を見る。表に出るまで時間がかかることがある（12/16 は、出したその日のうちには数が出なかった）
    - 見た値は、リーダーに知らせる（`docs/numbers.md` に実測として書く）。10 ms を大きく超えていたら、8 の「1102」の行のとおりにする
 
 ## 8. うまくいかないとき
@@ -170,8 +173,8 @@ curl.exe -s -o NUL -D - -X OPTIONS -H "Origin: https://nobishiro-m79.pages.dev" 
 
 ### 画面（Pages）を見本のモードに戻す（いちばん早い。発表の前に困ったらこれ）
 
-1. Settings → Variables and Secrets の Production で、`VITE_API_MODE` を `demo` に戻す（ほかの 3 つは残してよい）
-2. Deployments → いちばん上の Production の行 →「…」→「Retry deployment」
+1. Settings →「Variables and secrets」の Production で、`VITE_API_MODE` を `demo` に戻す（ほかの 3 つは残してよい）。窓の中の「Save」を押す
+2. Deployments → いちばん上の Production の行の「Details」→「Manage deployment」→「Retry deployment」
 3. https://nobishiro-m79.pages.dev/ に「見本のデータで動きます」が出れば戻った
 
 - もっと早く戻すなら：Deployments で、切り替える前の Production の行 →「…」→「Rollback to this deployment」（要確認）
