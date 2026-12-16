@@ -98,6 +98,17 @@ describe("computeDiff", () => {
     expect(computeDiff({ level: withRepo, evidences: freshmanEvidences }, null)).toBeNull();
   });
 
+  it("前回と規則の版が違う（数え方が違う）ときは null（意味の無い差を出さない）", () => {
+    const oldVersion = { ...empty, ruleVersion: "2026-12-12-v2" };
+    expect(oldVersion.ruleVersion).not.toBe(LEVEL_RULE_VERSION);
+    expect(
+      computeDiff(
+        { level: withRepo, evidences: freshmanEvidences },
+        { diagnosisId: "dg_prev", level: oldVersion, evidenceIds: [] },
+      ),
+    ).toBeNull();
+  });
+
   it("数が減ったら負の数になり、前回にある ID は新しくない", () => {
     const sophomoreEvidences = githubResponseToEvidences(sophomore);
     const before = computeLevel(countActivity(sophomoreEvidences));

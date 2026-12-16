@@ -9,8 +9,13 @@ import type {
 } from "@next-commit/shared";
 import { DiagnosisDiffSchema, LevelResultSchema } from "@next-commit/shared";
 
-/** 規則の版。規則を変えたら上げる。 */
-export const LEVEL_RULE_VERSION = "2026-12-12-v2";
+/**
+ * 規則の版。規則か、数え方（レベルに使う数の取り方）を変えたら上げる。
+ * 版が違う前回とは、差分を出さない（computeDiff）。数え方が違う数を引き算すると、意味の無い差になるため。
+ * - 2026-12-12-v2：梅澤が決めた規則（Q10）
+ * - 2026-12-16-v3：commit を、本人のリポジトリの作者を問わない全部の数にした（Q28、PR #67）。fork を問い合わせで除いた（PR #70）。規則の表は v2 と同じ
+ */
+export const LEVEL_RULE_VERSION = "2026-12-16-v3";
 
 /** 1 以上の数がある種類（リポジトリ・記事・イベント）がいくつあるか。 */
 function activeKinds(counts: ActivityCounts): number {
@@ -70,12 +75,13 @@ export function computeLevel(counts: ActivityCounts): LevelResult {
   return LevelResultSchema.parse({ level, ruleVersion: LEVEL_RULE_VERSION, counts });
 }
 
-/** 前回との差分。前回が無ければ null。 */
+/** 前回との差分。前回が無い・前回と規則の版が違うときは null（初めての診断と同じ扱い）。 */
 export function computeDiff(
   current: { level: LevelResult; evidences: Evidence[] },
   previous: { diagnosisId: string; level: LevelResult; evidenceIds: string[] } | null,
 ): DiagnosisDiff | null {
   if (previous === null) return null;
+  if (previous.level.ruleVersion !== current.level.ruleVersion) return null;
   const now = current.level.counts;
   const before = previous.level.counts;
   const previousIds = new Set(previous.evidenceIds);
