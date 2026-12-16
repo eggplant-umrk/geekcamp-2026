@@ -117,7 +117,7 @@
 4. 確かめ：Supabase の Table Editor（または SQL Editor で `select table_name from information_schema.tables where table_schema = 'public';`）に、次の 6 つが出る
    - `ai_usage`、`diagnoses`、`events`、`saved_praises`、`ingest_runs`、`diagnosis_requests`
    - drizzle の記録の表（`drizzle` スキーマの `__drizzle_migrations`）も増える。3 つ流したあとは 3 行
-   - DB から `auth.identities` を読めること（`select count(*) from auth.identities;`。数だけを見る。中身は出さない）。問い合わせそのものが失敗する（権限が無いなど）と、本番の診断が 500 になる（`api/src/auth/github-login.ts` の問い合わせの例外が `onError` まで上がる）。読めても本人の行が無いときは 403 `forbidden_login`
+   - DB から `auth.identities` を読めること（`select count(*) from auth.identities;`。数だけを見る。中身は出さない）。問い合わせそのものが失敗する（権限が無いなど）と、本番の診断が 500 になる（`api/src/auth/github-login.ts` の問い合わせの例外が `onError` まで上がる）。読めても本人の行が無いときは 403 `forbidden_login`（コードを読んで書いた。動かしては確かめていない）
    - 2026/12/16 に、本物の DB で 0000・0001・0002 を流し、表 6 つ・記録 3 行・`auth.identities` を読めることを確かめた
 5. 12/15 23:15〜0:15 は避ける
 
