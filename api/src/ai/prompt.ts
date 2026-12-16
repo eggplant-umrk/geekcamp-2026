@@ -30,22 +30,50 @@ export function buildSystemPrompt(): string {
   ].join("\n");
 }
 
-/** ユーザーの文。入力は JSON にして渡す。 */
+/**
+ * AI に渡す JSON の中身。ほめる文を書くのに使わない項目は落とす（入力のトークンを減らす）。
+ * - 根拠：url・repoFullName（title と同じ名前）・questionId（id と同じもの）を落とす
+ * - レベル：ruleVersion を落とす。差分：previousDiagnosisId を落とす
+ * - イベント：source・sourceEventId・url・fetchedAt を落とす
+ * 根拠 ID とイベント ID は残す（答えの ID の実在は、落とす前の入力で確かめる）。
+ */
+export function buildPromptPayload(input: PraisePromptInput) {
+  return {
+    evidences: input.evidences.map((evidence) => {
+      if (evidence.kind === "github_repo") {
+        const { url: _url, repoFullName: _repoFullName, ...rest } = evidence;
+        return rest;
+      }
+      if (evidence.kind === "answer") {
+        const { questionId: _questionId, ...rest } = evidence;
+        return rest;
+      }
+      const { url: _url, ...rest } = evidence;
+      return rest;
+    }),
+    level: { level: input.level.level, counts: input.level.counts },
+    diff: input.diff
+      ? (({ previousDiagnosisId: _previousDiagnosisId, ...rest }) => rest)(input.diff)
+      : null,
+    eventCandidates: input.eventCandidates.map(
+      ({
+        source: _source,
+        sourceEventId: _sourceEventId,
+        url: _url,
+        fetchedAt: _fetchedAt,
+        ...rest
+      }) => rest,
+    ),
+  };
+}
+
+/** ユーザーの文。入力は JSON にして渡す（字下げなし。字下げの空白もトークンになるため）。 */
 export function buildUserPrompt(input: PraisePromptInput, previousProblems?: string[]): string {
   const lines = [
     "次の JSON は、コードが作った根拠・レベル・前回との差分・イベントの候補です。",
     "これだけをもとに、ほめる文と次にやることを、ツールに入れて返してください。",
     "",
-    JSON.stringify(
-      {
-        evidences: input.evidences,
-        level: input.level,
-        diff: input.diff,
-        eventCandidates: input.eventCandidates,
-      },
-      null,
-      2,
-    ),
+    JSON.stringify(buildPromptPayload(input)),
   ];
   if (previousProblems && previousProblems.length > 0) {
     lines.push(
