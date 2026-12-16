@@ -14,6 +14,23 @@
   - 見本の入力（shared/examples/some-activity.json）：2848 → 2237（同上）
 - 出力：まだ測っていない（本物の診断を流したあと、Console の使用量で見る）
 
+## 本番（Cloudflare）
+
+- Workers の無料のプランの枠（Cloudflare の docs の Limits・Pricing の表。2026/12/16 に読んだ）
+  - 1 日のリクエスト：100,000 回（UTC 0 時に戻る。超えるとエラー 1027）
+  - 1 回のリクエストの CPU の時間：10 ms（ときどき超える程度なら止まらない。毎回超えるとエラー 1102）
+  - Worker の大きさ：64 MiB（圧縮前。圧縮後の上限は無い）
+  - Cron Triggers：アカウントで 5 つ
+  - 1 回の呼び出しの外への通信（subrequest）：50
+  - 同時に開ける外への接続（DB の TCP も含む）：6
+- api の大きさ（`wrangler deploy --dry-run`。2026/12/16）：2644.23 KiB（gzip 458.27 KiB）
+- 1 回あたりの時間（手元の PC で、何回も回した平均。Claude・GitHub・DB は偽物で、待ち時間は入らない。2026/12/16）
+  - app を作る：0.31 ms
+  - 作る ＋ GET /api/questions：0.86 ms
+  - 見本の診断 1 回（作る ＋ POST /api/diagnoses）：1.18 ms
+  - 本物の Workers の CPU の時間は測っていない（12/18 に出したあと、Cloudflare の画面の Metrics で見る）
+- 1 回の診断で使う外への通信：Supabase の鍵（JWKS）・GitHub・Claude（作り直しを入れて 2 回まで）・DB（3 本まで）。50 と 6 の枠に収まる
+
 ## 上限（1人1日の回数・出力トークン・支出）
 
 - 1 人 1 日の呼び出し回数：10 回（作り直しも数える）（仮。2026/12/13）
