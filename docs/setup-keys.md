@@ -102,7 +102,9 @@
 
 ## 3. DB の表を作る（マイグレーション）
 
-`api/drizzle/` に 3 つある。0000 が `ai_usage`・`diagnoses`・`events`・`saved_praises`、0001 が `ingest_runs`、0002 が `diagnosis_requests`（1 人 1 時間あたりの診断の要求の回数。これが無いと本番の診断が 500 になる）。
+`api/drizzle/` に 4 つある。0000 が `ai_usage`・`diagnoses`・`events`・`saved_praises`、0001 が `ingest_runs`、0002 が `diagnosis_requests`（1 人 1 時間あたりの診断の要求の回数。これが無いと本番の診断が 500 になる）、0003 が 6 つの表の RLS と権限（画面の公開用のキー〈anon〉とログインした人の鍵〈authenticated〉で、表を直接読み書きできないようにする。api は RLS を通らない postgres の役割で入るので、動きは変わらない）。
+
+表を足すときは、同じように RLS を付け、anon と authenticated の権限を外す（付け忘れると `api/src/db/rls.test.ts` が落ちる）。
 
 1. `api/.dev.vars` に `DATABASE_URL` を入れておく
 2. `drizzle-kit` は `.dev.vars` を自分では読まない（`drizzle.config.ts` は環境変数 `DATABASE_URL` を読む）。そこで、値を打たずに、その場だけ環境変数にする
@@ -113,10 +115,11 @@
      ```
    - Windows でも、Git Bash なら上の bash の例のまま流せた（2026/12/16）。PowerShell の書き方は（要確認）。値をコマンドに直接打たない
    - この読み方は `.dev.vars` をシェルの文として読む。値に `#`・空白・`&`・`$`・`;`・`` ` ``・`'`・`"` が入ると、途中で切れたり、別のコマンドとして動いたりする。DB のパスワードは、英字と数字だけで作る（Supabase の画面で作り直せる）。それができないときの読み方は（要確認）。`%` は、シェルで切れなくても、つながらない原因になったかもしれない（確かめていない。上の 2-3 の 3）
-3. 3 つ流れる。0000・0001・0002 の順に流れる。すでに 0000・0001 を流してあるときは、0002 だけが足される（同じコマンドでよい）
+3. 0000 から順に流れる。すでに流してあるものは飛ばし、足りないものだけが足される（同じコマンドでよい）
 4. 確かめ：Supabase の Table Editor（または SQL Editor で `select table_name from information_schema.tables where table_schema = 'public';`）に、次の 6 つが出る
    - `ai_usage`、`diagnoses`、`events`、`saved_praises`、`ingest_runs`、`diagnosis_requests`
-   - drizzle の記録の表（`drizzle` スキーマの `__drizzle_migrations`）も増える。3 つ流したあとは 3 行
+   - drizzle の記録の表（`drizzle` スキーマの `__drizzle_migrations`）も増える。4 つ流したあとは 4 行
+   - 0003 のあと：public の 6 つの表に RLS が付き（`pg_class.relrowsecurity`）、`anon`・`authenticated` の表の権限が 0 件（`information_schema.role_table_grants`）
    - DB から `auth.identities` を読めること（`select count(*) from auth.identities;`。数だけを見る。中身は出さない）。問い合わせそのものが失敗する（権限が無いなど）と、本番の診断が 500 になる（`api/src/auth/github-login.ts` の問い合わせの例外が `onError` まで上がる）。読めても本人の行が無いときは 403 `forbidden_login`（コードを読んで書いた。動かしては確かめていない）
    - 2026/12/16 に、本物の DB で 0000・0001・0002 を流し、表 6 つ・記録 3 行・`auth.identities` を読めることを確かめた
 5. 12/15 23:15〜0:15 は避ける
