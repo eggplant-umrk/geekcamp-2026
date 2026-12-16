@@ -6,8 +6,13 @@ type AiPraiseBody = Omit<AiOutput, "model">;
 // AI の文の中身を、コードで確かめる（形と ID の確かめは praise.ts の validatePraiseOutput）。
 // 見つけたものは「前回の間違い」として作り直しに回す。
 
-/** ほめる文の中の、レベルの数や説明。レベルは画面が別に出すので、ほめる文には書かせない。 */
-const LEVEL_MENTION = /レベル|Lv\.?\s*[0-9０-９]/i;
+/**
+ * ほめる文の中の、レベルの数や上がり下がりの説明（例：「レベルは 3 です」「Lv3」「レベルが上がった」）。
+ * レベルは画面が別に出すので、ほめる文には書かせない。
+ * 「レベルの高さ」「レベルアップにつながる」のような言い方は、数や判定の説明ではないので弾かない。
+ */
+const LEVEL_MENTION =
+  /レベル\s*[はがも]?\s*[0-9０-９]|Lv\.?\s*[0-9０-９]|レベル\s*[がは]\s*(上が|下が|変わ)/i;
 
 /** AI に渡した JSON の項目名・種類の名前。文にそのまま出たら、日本語に言いかえさせる。 */
 const JSON_KEYS = [
@@ -58,8 +63,15 @@ export function findTextProblems(
   input: { evidences: Evidence[]; eventCandidates: Event[] },
 ): string[] {
   const problems: string[] = [];
+  // 題名やイベント名に「レベル」などが入っていても弾かないよう、入力の題名を消してから比べる。
+  const titles = [
+    ...input.evidences.map((evidence) => evidence.title),
+    ...input.eventCandidates.map((event) => event.title),
+  ].sort((a, b) => b.length - a.length);
+  const withoutTitles = (text: string) =>
+    titles.reduce((rest, title) => rest.split(title).join(" "), text);
   body.praises.forEach((praise, index) => {
-    if (LEVEL_MENTION.test(praise.text)) {
+    if (LEVEL_MENTION.test(withoutTitles(praise.text))) {
       problems.push(
         `ほめる点 ${index + 1} にレベルの話が入っている。レベルは画面が別に出すので、ほめる点には書かない`,
       );

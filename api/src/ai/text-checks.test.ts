@@ -26,6 +26,22 @@ describe("AI の文の中身の確かめ", () => {
     }
   });
 
+  it("数や判定ではない「レベル」の言い方と、題名の中の「レベル」は、問題にしない", () => {
+    for (const text of [
+      "初心者とは思えないレベルの高さです。",
+      "レベルアップにつながる作品です。",
+    ]) {
+      expect(findTextProblems(withPraise(text), input)).toEqual([]);
+    }
+    const titled = {
+      ...input,
+      evidences: input.evidences.map((evidence, index) =>
+        index === 0 ? { ...evidence, title: "レベル3診断アプリ" } : evidence,
+      ),
+    };
+    expect(findTextProblems(withPraise("「レベル3診断アプリ」を作りました。"), titled)).toEqual([]);
+  });
+
   it("次にやることの中のレベルの話は、問題にしない", () => {
     const body = {
       ...goodBody,
