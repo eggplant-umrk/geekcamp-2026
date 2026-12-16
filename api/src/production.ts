@@ -1,7 +1,7 @@
 import { errorResponse } from "@next-commit/shared";
 import { Hono } from "hono";
 import { createAnthropicClient } from "./ai/client";
-import { createPraiseWriter } from "./ai/praise";
+import { createPraiseWriter, GLOBAL_DAILY_CALL_LIMIT, withGlobalUsageLimit } from "./ai/praise";
 import { createApp } from "./app";
 import { type AccessTokenVerifier, createBearerAuth } from "./auth";
 import { createDrizzleGithubLoginResolver, type GithubLoginResolver } from "./auth/github-login";
@@ -171,7 +171,11 @@ export function createProductionApp(
   const now = overrides.now ?? (() => new Date());
   const db = overrides.db ?? createDb(env);
   const store = createDrizzleDiagnosisStore(db);
-  const limiter = createDrizzleUsageLimiter(db, { now });
+  // 1 人 1 日の上限に、全員の合計の 1 日の上限を重ねる（どちらも DB で数える）。
+  const limiter = withGlobalUsageLimit(
+    createDrizzleUsageLimiter(db, { now }),
+    createDrizzleUsageLimiter(db, { now, limitPerDay: GLOBAL_DAILY_CALL_LIMIT }),
+  );
   // 2 つの上限（Claude の 1 日の回数・診断の要求の 1 時間の回数）は、型で渡し忘れを防ぐ。
   const runnerDeps: ProductionRunnerDeps = {
     activity: createProductionActivitySource(env, overrides.githubFetch),

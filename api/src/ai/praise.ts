@@ -14,6 +14,13 @@ export const AI_MODEL = "claude-sonnet-5-5";
 export const AI_MAX_TOKENS = 1500;
 /** 1 人 1 日の呼び出し回数の上限（仮の値）。作り直しの 1 回も数える。値は docs/numbers.md と同じにする。 */
 export const DAILY_CALL_LIMIT = 10;
+/** 全員の合計の 1 日の呼び出し回数の上限（仮の値）。値は docs/numbers.md と同じにする。 */
+export const GLOBAL_DAILY_CALL_LIMIT = 100;
+/**
+ * 全員の合計を数える行の userId。Supabase のログインが出す ID（ランダムな UUID）とは重ならない。
+ * ai_usage の同じ表に、この ID の行として数える。
+ */
+export const GLOBAL_USAGE_USER_ID = "00000000-0000-0000-0000-000000000000";
 /** 構造化出力に使うツールの名前。 */
 export const PRAISE_TOOL_NAME = "submit_praise";
 
@@ -24,6 +31,26 @@ export interface UsageLimiter {
   tryConsume(userId: string): boolean | Promise<boolean>;
   /** 残りがあるかを見るだけ（数えない）。GitHub や DB を使う前の入り口の確かめに使う。 */
   hasRemaining(userId: string): boolean | Promise<boolean>;
+}
+
+/**
+ * 1 人の上限と、全員の合計の上限を重ねる。
+ * 先に 1 人の枠を数え、通ったときだけ全員の枠を数える。
+ * 1 人の上限に当たった人の要求は、全員の枠を使わない（連打で全員の枠を減らせない）。
+ * 全員の枠が無いときは、1 人の枠を 1 つ使ったうえで false になる（多く数える側に倒す）。
+ */
+export function withGlobalUsageLimit(perUser: UsageLimiter, global: UsageLimiter): UsageLimiter {
+  return {
+    async hasRemaining(userId) {
+      return (
+        (await perUser.hasRemaining(userId)) && (await global.hasRemaining(GLOBAL_USAGE_USER_ID))
+      );
+    },
+    async tryConsume(userId) {
+      if (!(await perUser.tryConsume(userId))) return false;
+      return await global.tryConsume(GLOBAL_USAGE_USER_ID);
+    },
+  };
 }
 
 /** メモリで持つ上限。1 人 1 日。日付は now（時計の関数）から、日本時間で決める。 */
