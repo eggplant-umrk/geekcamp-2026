@@ -3,13 +3,13 @@ import type { AiOutput, Event, Evidence } from "@next-commit/shared";
 /** AI が書く部分（model を除いた出力）。 */
 type AiPraiseBody = Omit<AiOutput, "model">;
 
-// AI の文の中身を、コードで確かめる（形と ID の確かめは praise.ts の validatePraiseOutput）。
-// 見つけたものは「前回の間違い」として作り直しに回す。弾きすぎると作り直しが増えるので、
-// はっきり間違いと言えるものだけを見る。
+// AI の文の中身を、コードで見る（形と ID の確かめは praise.ts の validatePraiseOutput）。
+// ここで見つけたものは弾かない（作り直しに回さない）。ログに 1 行残すだけ（2026/12/16、梅澤）。
+// 防ぐのは prompt の決まりの役目。ここは、決まりが守られているかを数えるためのもの。
 
 /**
  * ほめる文の中の、レベルの数や上がり下がりの説明（例：「レベルは 3 です」「Lv3」「Level 3」「レベルが一つ上がった」）。
- * レベルは画面が別に出すので、ほめる文には書かせない。
+ * レベルは画面が別に出すので、ほめる文には書かない決まり（prompt）。当たったらログに残す。
  * 「レベルの高さ」「レベルアップにつながる」や、「レベルは3年分」のように数字のあとに単位が続く言い方は弾かない。
  */
 const LEVEL_MENTIONS = [
@@ -18,7 +18,7 @@ const LEVEL_MENTIONS = [
 ];
 
 /**
- * AI に渡した JSON の項目名・種類の名前。文にそのまま出たら、日本語に言いかえさせる。
+ * AI に渡した JSON の項目名・種類の名前。文にそのまま出たら、ログに残す。
  * 本物の診断で「記事(articles)」と出た articles（level.counts の項目名）を含む。
  */
 const JSON_KEYS = [
@@ -50,25 +50,25 @@ function withoutTitles(text: string, titles: string[]): string {
   return titles.reduce((rest, title) => rest.split(title).join(" "), text);
 }
 
-/** AI の文の問題を、作り直しの頼みに使える日本語で返す。無ければ空。 */
-export function findTextProblems(
+/** ログに出す種類。failure-log.ts の決まった形（type は notice）。 */
+export type TextNotice = "praise_level_mention" | "praise_json_key";
+
+/** AI の文に見つけたものの種類を返す（重ならない）。無ければ空。文の中身は返さない。 */
+export function findTextNotices(
   body: AiPraiseBody,
   input: { evidences: Evidence[]; eventCandidates: Event[] },
-): string[] {
+): TextNotice[] {
   const titles = [
     ...input.evidences.map((evidence) => evidence.title),
     ...input.eventCandidates.map((event) => event.title),
   ].sort((a, b) => b.length - a.length);
 
-  const problems: string[] = [];
-  body.praises.forEach((praise, index) => {
+  const notices: TextNotice[] = [];
+  const levelMentioned = body.praises.some((praise) => {
     const text = withoutTitles(praise.text, titles);
-    if (LEVEL_MENTIONS.some((pattern) => pattern.test(text))) {
-      problems.push(
-        `ほめる点 ${index + 1} にレベルの話が入っている。レベルは画面が別に出すので、ほめる点には書かない`,
-      );
-    }
+    return LEVEL_MENTIONS.some((pattern) => pattern.test(text));
   });
+  if (levelMentioned) notices.push("praise_level_mention");
 
   const texts = [
     ...body.praises.map((praise) => praise.text),
@@ -76,16 +76,10 @@ export function findTextProblems(
     ...body.nextActions.flatMap((action) => [action.title, action.detail]),
     ...body.recommendedEvents.map((recommended) => recommended.reason),
   ];
-  const found = new Set<string>();
-  for (const text of texts) {
-    for (const match of withoutTitles(text, titles).matchAll(JSON_KEY_PATTERN)) {
-      found.add(match[1] ?? "");
-    }
-  }
-  for (const word of found) {
-    problems.push(
-      `英語の項目名「${word}」が入っている。日本語に言いかえる（JSON の項目名は書かない）`,
-    );
-  }
-  return problems;
+  // 全体に g が付いた正規表現は lastIndex を持つので、test ではなく matchAll の有無で見る。
+  const hasJsonKey = texts.some(
+    (text) => [...withoutTitles(text, titles).matchAll(JSON_KEY_PATTERN)].length > 0,
+  );
+  if (hasJsonKey) notices.push("praise_json_key");
+  return notices;
 }

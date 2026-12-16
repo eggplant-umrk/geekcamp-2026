@@ -44,7 +44,7 @@ export type ProductionRunnerDeps = DiagnosisRunnerDeps &
  */
 export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunner {
   return {
-    async run({ userId, request }) {
+    async run({ userId, request, report }) {
       // 1 時間あたりの要求の上限。GitHub を呼ぶ前に数える（ここまででログイン・入力は確かめ済み）。
       if (deps.requestLimiter && !(await deps.requestLimiter.tryConsume(userId))) {
         throw new DiagnosisError("rate_limited_hourly");
@@ -104,6 +104,8 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         // praise.reason（中の文）は返さず、ログにも出さない。理由の種類（failureReason）だけを渡す。
         throw new DiagnosisError("ai_failed", praise.failureReason);
       }
+      // AI の文の決まり（ほめる点にレベルの話を書かない など）が守られていないときも、弾かずにログに残すだけ。
+      for (const notice of praise.notices ?? []) report?.(notice);
 
       const parsed = DiagnosisSchema.safeParse({
         schemaVersion: 1,

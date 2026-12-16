@@ -9,6 +9,7 @@ import { createApp } from "./app";
 import { createBearerAuth, createDebugAuth } from "./auth";
 import { createDiagnosisRunner } from "./diagnosis/runner";
 import { createFixtureEventSource, FIXTURE_LOGINS } from "./diagnosis/sources";
+import { githubResponseToEvidences } from "./evidence/github";
 import { FAILURE_REASON_PATTERN, failureLine } from "./failure-log";
 import sophomoreFixture from "./fixtures/github-sophomore.json";
 import { createProductionActivitySource, createProductionApp } from "./production";
@@ -265,7 +266,48 @@ describe("失敗の理由の種類のログ", () => {
   });
 });
 
+describe("AI の文の決まり違いの知らせ（notice）", () => {
+  it("ほめる点にレベルの話があっても診断は 201 で通り、notice が出る（作り直さない。文の中身は出ない）", async () => {
+    const evidenceId = githubResponseToEvidences(sophomoreFixture)[0]?.id ?? "";
+    const praiseText = "今のレベルは 3 です。articles も書いています。";
+    claudeReplies = [
+      toolUse({
+        praises: [{ text: praiseText, evidenceIds: [evidenceId] }],
+        gaps: [],
+        nextActions: [{ title: "次の一歩", detail: "作品を 1 つ公開する。" }],
+        recommendedEvents: [],
+      }),
+    ];
+    const { app, lines } = makeApp({});
+    const res = await post(app);
+    expect(res.status).toBe(201);
+    // 作り直しはしない（Claude は 1 回だけ）。
+    expect(claudeReplies).toHaveLength(0);
+    const notices = lines.map(parse).filter((entry) => entry.type === "notice");
+    expect(notices.map((entry) => entry.reason)).toEqual([
+      "praise_level_mention",
+      "praise_json_key",
+    ]);
+    for (const notice of notices) {
+      expect(notice).toMatchObject({ area: "praise" });
+      expect(Object.keys(notice).sort()).toEqual(["area", "reason", "requestId", "type"]);
+    }
+    expect(lines.map(parse).filter((entry) => entry.type === "failure")).toHaveLength(0);
+    expect(lines.join("\n")).not.toContain(praiseText);
+    expectNoSecrets(lines);
+  });
+});
+
 describe("failureLine", () => {
+  it("praise_ の種類は、type が notice で area が praise", () => {
+    expect(parse(failureLine("req-1", "praise_level_mention"))).toEqual({
+      type: "notice",
+      requestId: "req-1",
+      area: "praise",
+      reason: "praise_level_mention",
+    });
+  });
+
   it("決まった形はそのまま、area が付く", () => {
     expect(parse(failureLine("req-1", "claude_http_429"))).toEqual({
       type: "failure",

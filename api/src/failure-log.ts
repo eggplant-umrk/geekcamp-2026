@@ -1,4 +1,6 @@
 // 失敗の「理由の種類」を 1 行のログに残す口。
+// 診断は通ったが、AI の文の決まりが守られていなかった、という知らせ（praise_ で始まる種類）も、
+// 同じ口で 1 行残す（type は "notice"。2026/12/16、梅澤）。
 //
 // 残すのは、決まった短い文字列の種類だけ（下の FAILURE_REASON_PATTERN に合うもの）。
 // エラーの文（message）・SDK のエラーの本文・キー・トークン・利用者の文は、ここに渡さない。
@@ -19,13 +21,15 @@ export type FailureReason =
   | "github_graphql_errors"
   | "github_unknown"
   | "jwks_fetch_failed"
-  | `env_missing:${string}`;
+  | `env_missing:${string}`
+  | "praise_level_mention"
+  | "praise_json_key";
 
 /** 出してよい理由の形（許可の一覧）。環境変数の名前は大文字・数字・_ と区切りのカンマだけ。 */
 export const FAILURE_REASON_PATTERN =
-  /^(claude_http_[0-9]{3}|claude_timeout|claude_request_failed|claude_invalid_output|github_http_[0-9]{3}|github_timeout|github_connect_failed|github_bad_json|github_bad_shape|github_graphql_errors|github_unknown|jwks_fetch_failed|env_missing:[A-Z][A-Z0-9_]*(,[A-Z][A-Z0-9_]*)*)$/;
+  /^(claude_http_[0-9]{3}|claude_timeout|claude_request_failed|claude_invalid_output|github_http_[0-9]{3}|github_timeout|github_connect_failed|github_bad_json|github_bad_shape|github_graphql_errors|github_unknown|jwks_fetch_failed|praise_level_mention|praise_json_key|env_missing:[A-Z][A-Z0-9_]*(,[A-Z][A-Z0-9_]*)*)$/;
 
-export type FailureArea = "claude" | "github" | "auth" | "config" | "unknown";
+export type FailureArea = "claude" | "github" | "auth" | "config" | "praise" | "unknown";
 
 /** 理由の種類から、どこで起きたか（area）を決める。 */
 export function failureArea(reason: string): FailureArea {
@@ -33,6 +37,7 @@ export function failureArea(reason: string): FailureArea {
   if (reason.startsWith("github_")) return "github";
   if (reason.startsWith("jwks_")) return "auth";
   if (reason.startsWith("env_missing:")) return "config";
+  if (reason.startsWith("praise_")) return "praise";
   return "unknown";
 }
 
@@ -64,7 +69,8 @@ export function reportFailure(request: object, reason: string): void {
 export function failureLine(requestId: string, reason: string): string {
   const safe = FAILURE_REASON_PATTERN.test(reason) ? reason : "unknown";
   return JSON.stringify({
-    type: "failure",
+    // praise_ は失敗ではなく知らせ（診断は通っている）。
+    type: safe.startsWith("praise_") ? "notice" : "failure",
     requestId,
     area: failureArea(safe),
     reason: safe,
