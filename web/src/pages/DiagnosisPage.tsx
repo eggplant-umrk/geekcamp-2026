@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { isEventLinkable } from "@/lib/eventLink";
 import { formatEventStart } from "@/lib/eventTime";
 import { levelUpRepeatFor, shouldShowLevelUp } from "@/lib/levelUp";
+import { NO_RECOMMENDED_EVENTS_MESSAGE, pickRecommendedEvents } from "@/lib/recommendedEvents";
 
 /** 線で囲んだだけのボタン（塗りも影も付けない）。 */
 // 指で押しやすいように、狭い画面では高さを 44px 以上にする。
@@ -127,7 +128,7 @@ function DiagnosisView({
   const [playing, setPlaying] = useState(!splash);
   const startPlaying = useCallback(() => setPlaying(true), []);
 
-  const eventById = new Map(diagnosis.eventCandidates.map((event) => [event.id, event]));
+  const recommendedEvents = pickRecommendedEvents(diagnosis);
   const level = diagnosis.level.level;
   const diff = diagnosis.diff;
   const change = diff ? diff.levelChange : 0;
@@ -217,11 +218,12 @@ function DiagnosisView({
       </Block>
 
       <Block title="おすすめのイベント">
-        <ul className="flex flex-col">
-          {diagnosis.ai.recommendedEvents.map((recommended) => {
-            const event = eventById.get(recommended.eventId);
-            if (!event) return null;
-            return (
+        {/* 0 件は失敗ではない。読み込み中と失敗は、この画面の上（DiagnosisPage）で別に出す。 */}
+        {recommendedEvents.length === 0 ? (
+          <p className="text-base text-muted-foreground">{NO_RECOMMENDED_EVENTS_MESSAGE}</p>
+        ) : (
+          <ul className="flex flex-col">
+            {recommendedEvents.map(({ event, reason }) => (
               <Reveal
                 as="li"
                 key={event.id}
@@ -240,12 +242,12 @@ function DiagnosisView({
                   <span className="text-base font-bold sm:text-lg">{event.title}</span>
                 )}
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {formatEventStart(event.startsAt)} ／ {recommended.reason}
+                  {formatEventStart(event.startsAt)} ／ {reason}
                 </p>
               </Reveal>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        )}
       </Block>
 
       <div className="flex justify-center">

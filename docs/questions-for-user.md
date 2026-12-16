@@ -4,6 +4,16 @@
 
 ## まだ答えが出ていないもの
 
+### Q28. AI（Claude など）が作った commit を数えるか（2026/12/16）
+
+本物の診断で、pic-led-lab の commit が 0 と出た。調べると、バグではなかった。このリポジトリの commit 5 件は、どれも作者が Claude（Claude Code が作った commit）で、本人は作者にも Co-authored-by にも入っていない。今の数え方は、Q14 の答え（A）のとおり、作者が本人の commit だけを数える（GitHub の `history(author: { id })`）ので 0 になる。
+
+- B（おすすめ）：本人が持つ公開リポジトリは、作者を問わず全部の commit を数える（`author` の条件を外す。取り込むのはもともと本人が持つリポジトリだけ〈`ownerAffiliations: [OWNER]`〉なので、Q14 で心配したチームの人の commit は、ほとんど入らない。AI で作る初心者の活動が 0 に見えない）
+- A：今のまま（作者が本人の commit だけ）。0 のリポジトリは、ほめる文で commit の数に触れないよう、AI への決まりを足す
+- C：本人の commit に加えて、本人が Co-authored-by に入っている commit も数える（GraphQL の数だけでは分からず、commit を 1 件ずつ取るので、GitHub の呼び出しが増えて遅くなる。今回の pic-led-lab は、これでも 0 のまま）
+- 答え：
+- したこと：まだ何もしていない（コードは今のまま）
+
 ### Q27. 手元で本物の診断を流すときの、ログインのトークンの取り方（2026/12/16）
 
 手元で api（`wrangler dev`）は立ち、health・questions・doc は返った。診断（POST /api/diagnoses）には、Supabase の GitHub ログインのアクセストークンが要る。ログインは梅澤が自分でする操作なので、リーダーは診断を流さずに止めた。画面のログイン（`web/src/auth/`、PR #58）は main に入っている。

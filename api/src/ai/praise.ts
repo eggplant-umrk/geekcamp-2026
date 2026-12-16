@@ -4,6 +4,7 @@ import { type AiOutput, AiOutputSchema, type Event, type Evidence } from "@next-
 import { z } from "zod";
 import { type FailureReason, safeStatus } from "../failure-log";
 import { buildSystemPrompt, buildUserPrompt } from "./prompt";
+import { findTextProblems } from "./text-checks";
 
 // AI のほめ文を作る。Claude の答えは、形・根拠 ID・イベント ID をコードで確かめてから返す。
 
@@ -60,7 +61,10 @@ export type PraiseValidationInput = {
 
 export type PraiseValidation = { ok: true; output: AiOutput } | { ok: false; problems: string[] };
 
-/** 返ってきたものを Zod で確かめ、根拠 ID とイベント ID の実在もコードで確かめる。 */
+/**
+ * 返ってきたものを Zod で確かめ、根拠 ID とイベント ID の実在もコードで確かめる。
+ * 文の中身（ほめる点のレベルの話・英語の語）も確かめる（text-checks.ts）。
+ */
 export function validatePraiseOutput(
   raw: unknown,
   input: PraiseValidationInput,
@@ -88,6 +92,7 @@ export function validatePraiseOutput(
       problems.push(`実在しないイベント ID: ${recommended.eventId}`);
     }
   }
+  problems.push(...findTextProblems(parsed.data, input));
   if (problems.length > 0) return { ok: false, problems };
   return { ok: true, output: { model, ...parsed.data } };
 }
