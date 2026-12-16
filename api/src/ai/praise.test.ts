@@ -110,8 +110,21 @@ describe("writePraise", () => {
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({
       model: AI_MODEL,
-      tool_choice: { type: "tool", name: PRAISE_TOOL_NAME },
+      // claude-sonnet-5-5 は type "tool" を受け付けないので auto。答える前には考えない。
+      tool_choice: { type: "auto" },
+      thinking: { type: "between_tools" },
     });
+  });
+
+  it("thinking の部分が先に付いた返事でも、ツールの答えを読んで ok", async () => {
+    const withThinking = toolUseResponse(goodBody);
+    withThinking.content = [
+      { type: "thinking", thinking: "途中の一言", signature: "sig_test" },
+      ...withThinking.content,
+    ] as typeof withThinking.content;
+    replies = [json(withThinking)];
+    const result = await makeWriter().writePraise(input);
+    expect(result).toMatchObject({ ok: true, attempts: 1 });
   });
 
   it("1 回目に無い根拠 ID、2 回目に正しい返事なら ok で attempts 2", async () => {

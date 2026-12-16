@@ -169,7 +169,11 @@ export function createPraiseWriter(options: {
             cache_control: { type: "ephemeral" },
           },
         ],
-        tool_choice: { type: "tool", name: PRAISE_TOOL_NAME },
+        // claude-sonnet-5-5 は tool_choice の type "tool"・"any" を受け付けない（400。2026/12/16 に count_tokens で確かめた）。
+        // auto にして、ツールで答えることは system prompt で頼む。ツールを使わなかったときは、下で作り直しに回す。
+        tool_choice: { type: "auto" },
+        // 答える前に考えない（between_tools）。考える分で max_tokens を使い切り、ツールの答えが出なくなるのを防ぐ。
+        thinking: { type: "between_tools" },
       });
       const block = response.content.find(
         (item) => item.type === "tool_use" && item.name === PRAISE_TOOL_NAME,
