@@ -92,6 +92,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
   - `github_http_<状態コード>`・`github_timeout`・`github_connect_failed`・`github_bad_json`・`github_bad_shape`・`github_graphql_errors`・`github_unknown`
   - `jwks_fetch_failed`（ログインの鍵を取れなかった。古い鍵で通った場合も出る）
   - `env_missing:<名前>`（足りない環境変数の名前だけ。値は出さない。名前は `API_ENV_NAMES` のものだけ）
+  - `praise_level_mention`・`praise_json_key`（`type: "notice"`・`area: "praise"`。診断は通ったが、AI の文が決まりを守っていなかった：ほめる点にレベルの数や上がり下がりの説明がある／JSON の項目名が文に出た。弾かず、作り直しにも回さない。文の中身は出さない。`src/ai/text-checks.ts`）
   - 状態コードは数字だけ。エラーの文（message）・SDK のエラーの本文・GitHub や Claude の返事の中身は、渡さないし出さない。根拠が 0 件の 422 と上限の 429 は、失敗の理由が無いので出さない
   - 仕組み：request-log の中間処理が、要求（`Request`）に出力口を結びつける。`app.ts` の `onError`（`DiagnosisError` の `reason`）とログインの確かめ（`auth.ts`）が、その要求の口に理由を渡す
 - `createApp` の `requestLog`（出力先）を渡したときだけ出る。本番（`production.ts`）は `consoleLogSink` を渡す。テストは偽の出力先を渡す

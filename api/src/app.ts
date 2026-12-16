@@ -168,7 +168,9 @@ export function createApp({
         return c.json(errorResponse("invalid_answers"), 400);
       }
       // runner の返事も、shared の Zod（根拠 ID・イベント ID の実在を含む）で確かめてから返す。
-      const diagnosis = DiagnosisSchema.parse(await runner.run({ userId, request }));
+      const diagnosis = DiagnosisSchema.parse(
+        await runner.run({ userId, request, report: (reason) => reportFailure(c, reason) }),
+      );
       await store.save(diagnosis);
       return c.json(diagnosis, 201);
     });

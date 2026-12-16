@@ -4,6 +4,7 @@ import { type AiOutput, AiOutputSchema, type Event, type Evidence } from "@next-
 import { z } from "zod";
 import { type FailureReason, safeStatus } from "../failure-log";
 import { buildSystemPrompt, buildUserPrompt } from "./prompt";
+import { findTextNotices, type TextNotice } from "./text-checks";
 
 // AI のほめ文を作る。Claude の答えは、形・根拠 ID・イベント ID をコードで確かめてから返す。
 
@@ -58,9 +59,14 @@ export type PraiseValidationInput = {
   eventCandidates: Event[];
 };
 
-export type PraiseValidation = { ok: true; output: AiOutput } | { ok: false; problems: string[] };
+export type PraiseValidation =
+  | { ok: true; output: AiOutput; notices: TextNotice[] }
+  | { ok: false; problems: string[] };
 
-/** 返ってきたものを Zod で確かめ、根拠 ID とイベント ID の実在もコードで確かめる。 */
+/**
+ * 返ってきたものを Zod で確かめ、根拠 ID とイベント ID の実在もコードで確かめる。
+ * 文の中身（ほめる点のレベルの話・JSON の項目名）は弾かず、notices として返す（ログに残すだけ。text-checks.ts）。
+ */
 export function validatePraiseOutput(
   raw: unknown,
   input: PraiseValidationInput,
@@ -89,7 +95,11 @@ export function validatePraiseOutput(
     }
   }
   if (problems.length > 0) return { ok: false, problems };
-  return { ok: true, output: { model, ...parsed.data } };
+  return {
+    ok: true,
+    output: { model, ...parsed.data },
+    notices: findTextNotices(parsed.data, input),
+  };
 }
 
 // ---- 書き手 ----
@@ -103,7 +113,8 @@ export type PraiseInput = {
 };
 
 export type PraiseResult =
-  | { ok: true; output: AiOutput; attempts: number }
+  // notices は、弾かずにログに残すだけのもの（文の中身は入らない。決まった種類だけ）。
+  | { ok: true; output: AiOutput; attempts: number; notices?: TextNotice[] }
   // reason は中の文（ログに出さない）。failureReason はログに出してよい、決まった理由の種類。
   | { ok: false; limited?: false; reason: string; failureReason?: string; attempts: number }
   // 1 日の回数の上限に当たった。理由の文ではなく、はっきり分かる結果にする（診断は 429 にする）。
@@ -206,7 +217,14 @@ export function createPraiseWriter(options: {
         const result = await callOnce(input, problems);
         if ("raw" in result) {
           const checked = validatePraiseOutput(result.raw, input, model);
-          if (checked.ok) return { ok: true, output: checked.output, attempts: attempt };
+          if (checked.ok) {
+            return {
+              ok: true,
+              output: checked.output,
+              attempts: attempt,
+              notices: checked.notices,
+            };
+          }
           problems = checked.problems;
           failureReason = "claude_invalid_output";
         } else {

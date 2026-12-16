@@ -8,6 +8,7 @@ import { bindFailureReporter, failureLine } from "./failure-log";
 //   要求の ID・道（パスだけ）・メソッド・かかった時間（ミリ秒）・結果（status と、エラーなら error code）
 //   Cron は、種類・かかった時間・結果の数（requests・saved・failed）・status
 //   失敗したときは別に 1 行（type: "failure"）：requestId・area・reason（決まった短い種類だけ。failure-log.ts）
+//   AI の文の決まりが守られていなかったときも 1 行（type: "notice"。area は praise。reason は決まった種類だけ）
 //
 // 残さないもの（欄に足さない。足すときは梅澤に聞く）：
 //   Authorization・Cookie などの見出し、body、クエリ、userId、GitHub の login、IP、User-Agent、
