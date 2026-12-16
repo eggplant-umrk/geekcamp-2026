@@ -17,7 +17,9 @@ const saved = {
 
 const render = (repeat: "once" | "always") =>
   renderToStaticMarkup(
-    <Challenges diagnosisId="dg_1" actions={actions} storage={saved} repeat={repeat} />,
+    <Challenges diagnosisId="dg_1" actions={actions} storage={saved} repeat={repeat}>
+      <a href="#/questions">もう一度診断する</a>
+    </Challenges>,
   );
 
 describe("挑戦状の画面", () => {

@@ -1,8 +1,7 @@
 import type { AiOutput } from "@next-commit/shared";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { type ChecklistStorage, readChecks, writeCheck } from "../lib/challenges";
 import type { LevelUpRepeat } from "../lib/levelUp";
-import { outlineAction } from "./DiagnosisError";
 import { Reveal } from "./Reveal";
 
 /**
@@ -15,11 +14,14 @@ export function Challenges({
   actions,
   storage,
   repeat,
+  children,
 }: {
   diagnosisId: string;
   actions: AiOutput["nextActions"];
   storage: ChecklistStorage | null;
   repeat: LevelUpRepeat;
+  /** 「1 / 2 達成」の右に置くもの（「もう一度診断する」のボタン）。 */
+  children?: ReactNode;
 }) {
   const [done, setDone] = useState(() => readChecks(diagnosisId, actions.length, storage, repeat));
   const doneCount = done.filter(Boolean).length;
@@ -54,7 +56,7 @@ export function Challenges({
                   {checked ? "✓" : ""}
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-xs font-bold tracking-widest text-signal tabular-nums">
+                  <span className="text-xs font-bold tracking-widest text-signal-text tabular-nums">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <span
@@ -77,9 +79,7 @@ export function Challenges({
         <p aria-live="polite" className="text-lg font-black tabular-nums">
           {doneCount} / {actions.length} 達成
         </p>
-        <a href="#/questions" className={outlineAction}>
-          もう一度診断する
-        </a>
+        {children}
       </div>
     </div>
   );

@@ -46,6 +46,7 @@
 
 - 決めたこと：`@anthropic-ai/sdk` は 1.19.0（1.20.0 は公開から 2 日以内だったため 1 つ前）。`postgres` は 3.4.11（4.3.0 は出たばかりの大きな版上げで、Drizzle が合うか分からないため）。`msw` は web/ と同じ 3.0.8
 - 決めたこと：drizzle-kit が連れてくる esbuild の install スクリプトは動かさない（`allowBuilds: esbuild: false`）。理由：スクリプトを止めたままだと `pnpm install` が失敗して CI が落ちる。動かさない方が外に触れず、戻しやすい。drizzle-kit はこのままで動いた
+- 決めたこと：wrangler が連れてくる workerd の install スクリプトも動かさない（`allowBuilds: workerd: false`。2026/12/16）。理由：止めたままだと `pnpm install` が `ERR_PNPM_IGNORED_BUILDS` で失敗する。Windows の本体（`@cloudflare/workerd-windows-64`）は別のパッケージとして入り、`wrangler dev` はこのままで動いた（Windows で確かめた。Linux の CI は CI の結果で確かめる）
 
 ## 2026/12/6　改行は LF にそろえる
 

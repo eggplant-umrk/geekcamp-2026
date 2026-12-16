@@ -72,9 +72,11 @@
    - 形：`https://<プロジェクトの名前>.supabase.co`（最後のスラッシュは付けても付けなくてもよい。コードが外す）
    - 入れる名前：`SUPABASE_URL`
 3. `DATABASE_URL`
-   - どこで：画面の上の Connect → 接続プーラー（Transaction pooler。画面の名前は（要確認））の接続文字列
+   - どこで：画面の上の Connect → Transaction pooler の接続文字列（2026/12/16 に確かめた）
    - 直接の接続ではなく、プーラーの方を使う（コードは `prepare: false` で、プーラーのトランザクションモード向け）
-   - パスワードは、プロジェクトを作るときに決めたもの。接続文字列の `[YOUR-PASSWORD]` の所に入れる
+   - 形：`postgresql://postgres.<プロジェクトの ID>:<パスワード>@aws-<番号>-<地域>.pooler.supabase.com:6543/postgres`。ポートは 6543（プーラー）。ユーザー名は `postgres` だけでなく `postgres.<プロジェクトの ID>`
+   - パスワードは、プロジェクトを作るときに決めたもの。接続文字列の `[YOUR-PASSWORD]` の所（角かっこも含めて）だけを置きかえる。行の値全体をパスワードにしない（2026/12/16 に一度そうなった）
+   - パスワードは英字と数字だけで作る。2026/12/16 に、パスワードに `%` が入っていたとき `28P01 password authentication failed` になり、英字と数字だけで作り直したらつながった（原因は `%` かもしれないが、確かめていない）。記号を使うときの入れ方は（要確認）
    - 入れる名前：`DATABASE_URL`
 4. GitHub ログインを使えるようにする
    1. Supabase：Authentication → Sign In / Providers → GitHub（画面の名前は（要確認））
@@ -109,12 +111,14 @@
      set -a; . ./.dev.vars; set +a
      pnpm exec drizzle-kit migrate
      ```
-   - PowerShell の書き方は（要確認）。値をコマンドに直接打たない
-   - この読み方は `.dev.vars` をシェルの文として読む。値に `#`・空白・`&`・`$`・`;`・`` ` ``・`'`・`"` が入ると、途中で切れたり、別のコマンドとして動いたりする。DB のパスワードは、英字と数字だけで作る（Supabase の画面で作り直せる）。それができないときの読み方は（要確認）
+   - Windows でも、Git Bash なら上の bash の例のまま流せた（2026/12/16）。PowerShell の書き方は（要確認）。値をコマンドに直接打たない
+   - この読み方は `.dev.vars` をシェルの文として読む。値に `#`・空白・`&`・`$`・`;`・`` ` ``・`'`・`"` が入ると、途中で切れたり、別のコマンドとして動いたりする。DB のパスワードは、英字と数字だけで作る（Supabase の画面で作り直せる）。それができないときの読み方は（要確認）。`%` は、シェルで切れなくても、つながらない原因になったかもしれない（確かめていない。上の 2-3 の 3）
 3. 3 つ流れる。0000・0001・0002 の順に流れる。すでに 0000・0001 を流してあるときは、0002 だけが足される（同じコマンドでよい）
 4. 確かめ：Supabase の Table Editor（または SQL Editor で `select table_name from information_schema.tables where table_schema = 'public';`）に、次の 6 つが出る
    - `ai_usage`、`diagnoses`、`events`、`saved_praises`、`ingest_runs`、`diagnosis_requests`
-   - drizzle の記録の表（`drizzle` スキーマの `__drizzle_migrations`）も増える
+   - drizzle の記録の表（`drizzle` スキーマの `__drizzle_migrations`）も増える。3 つ流したあとは 3 行
+   - DB から `auth.identities` を読めること（`select count(*) from auth.identities;`。数だけを見る。中身は出さない）。問い合わせそのものが失敗する（権限が無いなど）と、本番の診断が 500 になる（`api/src/auth/github-login.ts` の問い合わせの例外が `onError` まで上がる）。読めても本人の行が無いときは 403 `forbidden_login`（コードを読んで書いた。動かしては確かめていない）
+   - 2026/12/16 に、本物の DB で 0000・0001・0002 を流し、表 6 つ・記録 3 行・`auth.identities` を読めることを確かめた
 5. 12/15 23:15〜0:15 は避ける
 
 ## 4. Cloudflare【アカウント】【お金（要確認）】

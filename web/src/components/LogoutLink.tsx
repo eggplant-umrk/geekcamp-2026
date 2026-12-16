@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { apiMode } from "@/api/mode";
 import { isSignedIn, signOut, tokenStore } from "@/auth";
+import { clearDraft } from "@/lib/questionDraft";
 
 /**
  * ログアウト。トークンを捨てて、取っておいた結果も消し、はじめへ戻る。
@@ -18,6 +19,7 @@ export function LogoutLink({ className }: { className: string }) {
       onClick={() => {
         signOut();
         queryClient.clear();
+        clearDraft();
         window.location.hash = "#/";
       }}
     >

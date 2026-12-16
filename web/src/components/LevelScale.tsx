@@ -21,7 +21,7 @@ export function LevelScale({ current, previous }: { current: number; previous: n
               <div className="relative flex flex-col items-center gap-1">
                 {isCurrent && (
                   <span
-                    className={`absolute -top-6 text-xs font-black tracking-widest whitespace-nowrap text-signal ${
+                    className={`absolute -top-6 text-xs font-black tracking-widest whitespace-nowrap text-signal-text ${
                       level === 1 ? "left-0" : level === 5 ? "right-0" : "left-1/2 -translate-x-1/2"
                     }`}
                   >
@@ -38,7 +38,7 @@ export function LevelScale({ current, previous }: { current: number; previous: n
                   }
                 />
                 <span
-                  className={`text-xs font-black tabular-nums ${isCurrent ? "text-signal" : "text-foreground/60"}`}
+                  className={`text-xs font-black tabular-nums ${isCurrent ? "text-signal-text" : "text-foreground/60"}`}
                 >
                   {level}
                 </span>
