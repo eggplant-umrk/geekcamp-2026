@@ -196,7 +196,7 @@ function DiagnosisView({
                 {String(index + 1).padStart(2, "0")}
               </span>
               <div>
-                <p className="text-base font-bold sm:text-lg text-pretty">{action.title}</p>
+                <p className="text-base font-bold sm:text-lg phrase">{action.title}</p>
                 <p className="mt-1 text-sm text-muted-foreground text-pretty">{action.detail}</p>
               </div>
             </Reveal>
