@@ -55,7 +55,7 @@ function PraiseItem({
       <p className="text-sm font-bold tracking-widest text-signal-text tabular-nums">
         {String(praiseIndex + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
       </p>
-      <p className="text-lg leading-snug font-bold sm:text-xl">{praise.text}</p>
+      <p className="text-lg leading-snug font-bold sm:text-xl text-pretty">{praise.text}</p>
       <EvidenceList evidences={praise.evidenceIds.flatMap((id) => evidenceById.get(id) ?? [])} />
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -196,8 +196,8 @@ function DiagnosisView({
                 {String(index + 1).padStart(2, "0")}
               </span>
               <div>
-                <p className="text-base font-bold sm:text-lg">{action.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{action.detail}</p>
+                <p className="text-base font-bold sm:text-lg text-pretty">{action.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground text-pretty">{action.detail}</p>
               </div>
             </Reveal>
           ))}
@@ -212,7 +212,7 @@ function DiagnosisView({
               key={gap.text}
               className="border-t border-signal/40 py-4 first:border-t-0 first:pt-0"
             >
-              <span className="text-base">{gap.text}</span>
+              <span className="block text-base text-pretty">{gap.text}</span>
             </Reveal>
           ))}
         </ul>

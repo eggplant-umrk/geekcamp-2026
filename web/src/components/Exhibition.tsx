@@ -71,7 +71,9 @@ function Work({
             </span>
           )}
         </div>
-        <p className="my-auto text-lg leading-snug font-black sm:text-xl">{saved.praise.text}</p>
+        <p className="my-auto text-lg leading-snug font-black sm:text-xl text-pretty">
+          {saved.praise.text}
+        </p>
       </div>
       <div className="mx-auto flex w-[88%] flex-col gap-1 border-t border-foreground/40 pt-2 text-center text-xs">
         {saved.evidences.map((evidence) => {
