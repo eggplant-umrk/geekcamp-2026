@@ -1,12 +1,30 @@
-import { useSyncExternalStore } from "react";
+import { lazy, Suspense, useSyncExternalStore } from "react";
 import { Curtain } from "./components/Curtain";
 import { DarkLayout } from "./components/DarkLayout";
 import { LogoutLink } from "./components/LogoutLink";
-import { DiagnosisPage } from "./pages/DiagnosisPage";
-import { NotebookPage } from "./pages/NotebookPage";
-import { QuestionsPage } from "./pages/QuestionsPage";
 import { StartPage } from "./pages/StartPage";
-import { WaitingPreviewPage } from "./pages/WaitingPreviewPage";
+
+// はじめの画面のほかは、別のファイルに分けて読み込む（最初に読む JS を減らす）。
+// 画面を移るときに待たないよう、このファイルを読んだ時点で先読みを始める（下の preloadPages）。
+// #/diagnosis などを直接開いたときも、React の準備と同時に読み込みが始まり、空白の時間が短くなる。
+const loadDiagnosis = () => import("./pages/DiagnosisPage");
+const loadNotebook = () => import("./pages/NotebookPage");
+const loadQuestions = () => import("./pages/QuestionsPage");
+const loadWaiting = () => import("./pages/WaitingPreviewPage");
+const DiagnosisPage = lazy(() => loadDiagnosis().then((m) => ({ default: m.DiagnosisPage })));
+const NotebookPage = lazy(() => loadNotebook().then((m) => ({ default: m.NotebookPage })));
+const QuestionsPage = lazy(() => loadQuestions().then((m) => ({ default: m.QuestionsPage })));
+const WaitingPreviewPage = lazy(() =>
+  loadWaiting().then((m) => ({ default: m.WaitingPreviewPage })),
+);
+
+/** 分けた画面を、先に読み込んでおく。失敗しても、開いたときに読み直すので、ここでは何もしない。 */
+function preloadPages(): void {
+  for (const load of [loadDiagnosis, loadNotebook, loadQuestions, loadWaiting]) {
+    load().catch(() => {});
+  }
+}
+preloadPages();
 
 // 画面の切り替えは、URL の # の後ろで行う（ルーターのパッケージは入れていない）。
 // 暗い画面（入口・質問・待ち時間の見本）。移動リンクは出さない。
@@ -36,7 +54,13 @@ export function App() {
   const hash = useHash();
   // 暗い画面を先に見る。知らない # は、はじめの画面にする。
   const current = darkPages[hash] ? undefined : pages.find((page) => page.hash === hash);
-  if (!current) return <DarkLayout>{darkPages[hash] ?? darkPages["#/"]}</DarkLayout>;
+  if (!current) {
+    return (
+      <DarkLayout>
+        <Suspense fallback={null}>{darkPages[hash] ?? darkPages["#/"]}</Suspense>
+      </DarkLayout>
+    );
+  }
 
   return (
     <>
@@ -87,7 +111,9 @@ export function App() {
       </header>
       {/* 診断の結果は「Lv」を 24px 上へ寄せるので、帯に重ならないように上の余白を広くとる。 */}
       <div className="mx-auto max-w-3xl px-4 pt-10 pb-4">
-        <main>{current.element}</main>
+        <main>
+          <Suspense fallback={null}>{current.element}</Suspense>
+        </main>
       </div>
       <Curtain />
     </>

@@ -18,6 +18,14 @@ import { hc } from "hono/client";
 import { createDemoBackend, createDemoFetchers, parseDemoOptions } from "../demo/backend";
 import { ApiError } from "./errors";
 import { apiBaseUrl, apiMode, currentSearch } from "./mode";
+import { type AccessTokenProvider, currentAccessToken, notifyUnauthorized } from "./session";
+
+// 登録の口は session.ts にある。前からの読み込み先（client.ts）でも使えるように、ここからも出す。
+export {
+  type AccessTokenProvider,
+  setAccessTokenProvider,
+  setUnauthorizedHandler,
+} from "./session";
 
 // 画面や既存のテストが client から読めるように、そのまま出す。
 export { ApiError };
@@ -59,22 +67,11 @@ async function parseResponse<T>(
   schema: { parse: (value: unknown) => T },
 ): Promise<T> {
   if (!response.ok) {
-    if (response.status === 401) unauthorizedHandler?.();
+    if (response.status === 401) notifyUnauthorized();
     throw await readApiError(response);
   }
   return schema.parse(await response.json());
 }
-
-// 401（ログインが無い・切れた）のときに呼ぶ関数。画面側が、古いトークンを捨てるために渡す。
-let unauthorizedHandler: (() => void) | undefined;
-
-/** 401 を受け取ったときに呼ぶ関数を登録する。 */
-export function setUnauthorizedHandler(handler: (() => void) | undefined): void {
-  unauthorizedHandler = handler;
-}
-
-/** ログインのトークンを返す関数。取り方は画面の担当が決める。無ければ null。 */
-export type AccessTokenProvider = () => string | null | Promise<string | null>;
 
 /** 取得の関数を作る。api に向けたテストでは、fetch を差し替えた口を渡す。 */
 export function createFetchers(
@@ -116,14 +113,6 @@ export function createFetchers(
   };
 }
 
-// ログインのトークンの取り方は、画面の担当が setAccessTokenProvider で渡す（取り方はここでは決めない）。
-let accessTokenProvider: AccessTokenProvider | undefined;
-
-/** ログインのトークンを返す関数を登録する。api のときだけ使われる（mock・demo は使わない）。 */
-export function setAccessTokenProvider(provider: AccessTokenProvider | undefined): void {
-  accessTokenProvider = provider;
-}
-
 type Fetchers = ReturnType<typeof createFetchers>;
 
 /** demo の見本を、api と同じ形の関数にそろえる。入力は見ず、見本の流れどおりに返す。 */
@@ -141,9 +130,7 @@ function createDemoApiFetchers(): Fetchers {
 // queryFn に渡すので、引数なしの関数として出す（react-query が引数を渡しても影響しない）。
 // demo のときは、外へ問い合わせず、見本（web/src/demo/）を返す。fetch も MSW も使わない。
 const fetchers: Fetchers =
-  apiMode === "demo"
-    ? createDemoApiFetchers()
-    : createFetchers(client, () => (accessTokenProvider ? accessTokenProvider() : null));
+  apiMode === "demo" ? createDemoApiFetchers() : createFetchers(client, currentAccessToken);
 
 /** いちばん新しい診断の結果を取る。 */
 export const fetchLatestDiagnosis = (): Promise<Diagnosis> => fetchers.fetchLatestDiagnosis();
