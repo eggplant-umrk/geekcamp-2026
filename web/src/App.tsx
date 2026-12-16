@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useSyncExternalStore } from "react";
+import { lazy, Suspense, useSyncExternalStore } from "react";
 import { Curtain } from "./components/Curtain";
 import { DarkLayout } from "./components/DarkLayout";
 import { LogoutLink } from "./components/LogoutLink";
 import { StartPage } from "./pages/StartPage";
 
 // はじめの画面のほかは、別のファイルに分けて読み込む（最初に読む JS を減らす）。
-// 画面を移るときに待たないよう、はじめの画面を出したあとで、すぐに先読みする（下の preloadPages）。
+// 画面を移るときに待たないよう、このファイルを読んだ時点で先読みを始める（下の preloadPages）。
+// #/diagnosis などを直接開いたときも、React の準備と同時に読み込みが始まり、空白の時間が短くなる。
 const loadDiagnosis = () => import("./pages/DiagnosisPage");
 const loadNotebook = () => import("./pages/NotebookPage");
 const loadQuestions = () => import("./pages/QuestionsPage");
@@ -23,6 +24,7 @@ function preloadPages(): void {
     load().catch(() => {});
   }
 }
+preloadPages();
 
 // 画面の切り替えは、URL の # の後ろで行う（ルーターのパッケージは入れていない）。
 // 暗い画面（入口・質問・待ち時間の見本）。移動リンクは出さない。
@@ -50,7 +52,6 @@ function useHash(): string {
 
 export function App() {
   const hash = useHash();
-  useEffect(preloadPages, []);
   // 暗い画面を先に見る。知らない # は、はじめの画面にする。
   const current = darkPages[hash] ? undefined : pages.find((page) => page.hash === hash);
   if (!current) {
