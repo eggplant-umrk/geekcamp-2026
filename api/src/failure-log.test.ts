@@ -59,13 +59,9 @@ function toolUse(toolInput: unknown) {
 
 const parse = (line: string | undefined) => JSON.parse(line ?? "null") as Record<string, unknown>;
 
-/** GitHub の偽の fetch。1 回目に利用者の ID、2 回目に repositories の返事を返す。 */
+/** GitHub の偽の fetch。repositories の返事を返す（呼び出しは 1 回）。 */
 function githubFetchReturning(repositoriesBody: unknown): FetchLike {
-  return async (_url, init) => {
-    const { query } = JSON.parse(init.body) as { query: string };
-    const body = query.includes("UserId") ? { data: { user: { id: "U_x" } } } : repositoriesBody;
-    return { ok: true, status: 200, json: async () => body };
-  };
+  return async () => ({ ok: true, status: 200, json: async () => repositoriesBody });
 }
 
 /** 診断の app を作る。ログの行は lines に入る。 */

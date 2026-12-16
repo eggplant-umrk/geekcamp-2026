@@ -55,7 +55,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 
 - `fetchGithubRepositories(login, { env, fetch })`：GitHub GraphQL を呼び、`githubResponseToEvidences` がそのまま受け付ける返事を返す。`fetch` は引数で差し替えられる（既定は `globalThis.fetch`）
 - トークンは `env.GITHUB_TOKEN` から読む（値は書かない・ログやエラーに出さない）。無ければエラー
-- commit は本人のものだけ数える（Q14）。先に `user(login)` の node id を引き（1 回目）、`history(author: { id })` に付けて取る（2 回目）
+- commit は、作者を問わず既定の枝の全部を数える（Q28。2026/12/16 に Q14 から変更。AI が作った commit も入る）。呼び出しは 1 回で、`history { totalCount }` で取る
 - `errors` を含む返事・HTTP が 200 でない返事はエラー。`ActivitySource` の github の部分に使う形で。本番の入り口（`production.ts`）でつないである。Zenn・Qiita は本番ではまだ取らず空にしている
 
 ## 本物の JWT の確かめ（`src/auth/supabase-jwt.ts`）

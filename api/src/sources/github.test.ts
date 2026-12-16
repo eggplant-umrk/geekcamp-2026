@@ -9,7 +9,6 @@ import {
 } from "./github";
 
 const FAKE_TOKEN = "ghp_FAKE_TOKEN_FOR_TEST_0123456789";
-const FAKE_USER_ID = "U_kgDOFAKE";
 
 interface Call {
   url: string;
@@ -18,45 +17,39 @@ interface Call {
   body: { query: string; variables: Record<string, string> };
 }
 
-/** 1 回目に利用者の ID、2 回目に見本の返事を返す偽の fetch。 */
-function makeFetch(second: { status?: number; body?: unknown } = {}) {
+/** 見本の返事（または渡した返事）を返す偽の fetch。呼び出しは 1 回（Q28 で利用者の ID の問い合わせをやめた）。 */
+function makeFetch(reply: { status?: number; body?: unknown } = {}) {
   const calls: Call[] = [];
   const fetchFn: FetchLike = async (url, init) => {
     calls.push({ url, method: init.method, headers: init.headers, body: JSON.parse(init.body) });
-    if (calls.length === 1) {
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ data: { user: { id: FAKE_USER_ID } } }),
-      };
-    }
-    const status = second.status ?? 200;
+    const status = reply.status ?? 200;
     return {
       ok: status === 200,
       status,
-      json: async () => ("body" in second ? second.body : githubReal),
+      json: async () => ("body" in reply ? reply.body : githubReal),
     };
   };
   return { fetchFn, calls };
 }
 
 describe("fetchGithubRepositories", () => {
-  it("要求の URL・メソッド・Authorization・User-Agent・author の条件が正しい", async () => {
+  it("要求の URL・メソッド・Authorization・User-Agent が正しく、author の条件は付けない（Q28）", async () => {
     const { fetchFn, calls } = makeFetch();
     await fetchGithubRepositories("eggplant-umrk", {
       env: { GITHUB_TOKEN: FAKE_TOKEN },
       fetch: fetchFn,
     });
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(1);
     for (const call of calls) {
       expect(call.url).toBe(GITHUB_GRAPHQL_URL);
       expect(call.method).toBe("POST");
       expect(call.headers.Authorization).toBe(`Bearer ${FAKE_TOKEN}`);
       expect(call.headers["User-Agent"]).toBeTruthy();
     }
-    const second = calls[1];
-    expect(second?.body.query).toContain("history(author: { id: $userId })");
-    expect(second?.body.variables).toEqual({ login: "eggplant-umrk", userId: FAKE_USER_ID });
+    const only = calls[0];
+    expect(only?.body.query).toContain("history {");
+    expect(only?.body.query).not.toContain("author");
+    expect(only?.body.variables).toEqual({ login: "eggplant-umrk" });
   });
 
   it("返事が今の根拠の関数を通る", async () => {
@@ -74,15 +67,10 @@ describe("fetchGithubRepositories", () => {
     const signals: unknown[] = [];
     const fetchFn: FetchLike = async (_url, init) => {
       signals.push(init.signal);
-      return {
-        ok: true,
-        status: 200,
-        json: async () =>
-          signals.length === 1 ? { data: { user: { id: FAKE_USER_ID } } } : githubReal,
-      };
+      return { ok: true, status: 200, json: async () => githubReal };
     };
     await fetchGithubRepositories("x", { env: { GITHUB_TOKEN: FAKE_TOKEN }, fetch: fetchFn });
-    expect(signals).toHaveLength(2);
+    expect(signals).toHaveLength(1);
     expect(signals.every(Boolean)).toBe(true);
   });
 
@@ -104,7 +92,7 @@ describe("fetchGithubRepositories", () => {
     ).rejects.toThrow(/401/);
   });
 
-  it("利用者の ID が取れない形（user が null）はエラーになる", async () => {
+  it("利用者が見つからない形（user が null）はエラーになる", async () => {
     const fetchFn: FetchLike = async () => ({
       ok: true,
       status: 200,
