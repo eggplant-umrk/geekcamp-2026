@@ -1,13 +1,20 @@
-import { ANSWER_TEXT_MAX_LENGTH, type Question } from "@next-commit/shared";
+import {
+  ANSWER_TEXT_MAX_LENGTH,
+  GITHUB_LOGIN_MAX_LENGTH,
+  type Question,
+} from "@next-commit/shared";
 import { type FormEvent, useEffect, useState } from "react";
 import { useCreateDiagnosis, useQuestions } from "@/api";
-import { currentSearch } from "@/api/mode";
+import { apiMode, currentSearch } from "@/api/mode";
+import { tokenStore } from "@/auth";
+import { loginFromAccessToken } from "@/auth/loginName";
 import { lineButton } from "@/components/DarkLayout";
 import { RecoverAction } from "@/components/RecoverAction";
 import { WaitingScreen } from "@/components/WaitingScreen";
 import { dropCurtain } from "@/lib/curtain";
 import {
   buildDiagnosisRequest,
+  EXTRA_INTERESTS_MAX_LENGTH,
   findMissing,
   GITHUB_LOGIN_FIELD,
   type QuestionForm,
@@ -112,6 +119,13 @@ function QuestionField({
   );
 }
 
+/** ログインした人の GitHub の名前（本物のモードだけ）。無ければ空。名前の欄に最初から入れておく。 */
+function signedInLogin(): string {
+  if (apiMode !== "api") return "";
+  const token = tokenStore.get();
+  return token ? (loginFromAccessToken(token) ?? "") : "";
+}
+
 /**
  * 質問に答える画面。「診断する」を押すと、同じ画面の中で待ち時間に変わる
  * （入力はこの部品が持ち続けるので、失敗して戻っても消えない）。
@@ -121,7 +135,12 @@ export function QuestionsPage() {
   const create = useCreateDiagnosis();
   // 結果の画面から戻ってきたときは、前に入れた内容を初めの値にする（メモリだけ。直して送り直せる）。
   const [form, setForm] = useState<QuestionForm>(
-    () => loadDraft(currentSearch()) ?? { githubLogin: "", extraInterests: "", answers: {} },
+    () =>
+      loadDraft(currentSearch()) ?? {
+        githubLogin: signedInLogin(),
+        extraInterests: "",
+        answers: {},
+      },
   );
   const [waiting, setWaiting] = useState(false);
   const [problem, setProblem] = useState("");
@@ -219,6 +238,7 @@ export function QuestionsPage() {
           aria-invalid={nameMissing}
           aria-describedby={nameMissing ? warningId(GITHUB_LOGIN_FIELD) : undefined}
           value={form.githubLogin}
+          maxLength={GITHUB_LOGIN_MAX_LENGTH}
           autoCapitalize="off"
           autoComplete="off"
           spellCheck={false}
@@ -250,6 +270,7 @@ export function QuestionsPage() {
         <input
           className={field}
           value={form.extraInterests}
+          maxLength={EXTRA_INTERESTS_MAX_LENGTH}
           onChange={(event) => setForm({ ...form, extraInterests: event.target.value })}
         />
       </label>

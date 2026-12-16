@@ -10,6 +10,8 @@ const NOT_INTERESTS = ["まだ決めていない", "まだ分からない"];
 /** これらの問いで選んだ語を、興味にも入れる（気になる分野と、出てみたい場）。 */
 export const INTEREST_QUESTION_IDS = ["q_interest_area", "q_event_style"];
 export const INTERESTS_MAX_COUNT = 5;
+/** 「ほかに興味のあること」の欄の最大の長さ。興味 5 個（1 つ 50 文字）を「、」で区切った長さ。 */
+export const EXTRA_INTERESTS_MAX_LENGTH = INTERESTS_MAX_COUNT * (INTEREST_MAX_LENGTH + 1) - 1;
 
 export interface QuestionForm {
   githubLogin: string;
