@@ -63,7 +63,8 @@ export function WaitingScreen({ done, onComplete }: { done: boolean; onComplete:
   }, []);
 
   return (
-    <div className="flex flex-col items-center gap-6 text-center">
+    // 待ち中は入力欄が無い。数字の描き直しのたびにマウスの I 形カーソルが出入りしてちらつくので、選択とカーソル変化を止める。
+    <div className="flex cursor-default flex-col items-center gap-6 text-center select-none">
       <p className="text-[min(34vw,12rem)] leading-none font-black tracking-tighter tabular-nums [text-shadow:0_0_40px_rgb(255_255_255/0.35)]">
         {percent}
       </p>
