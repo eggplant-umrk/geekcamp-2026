@@ -41,16 +41,10 @@ export interface GithubFetchOptions {
   fetch?: FetchLike;
 }
 
-// 2 段にした理由：commit は本人のものだけ数える（Q14）ので、history に
-// author: { id: $userId } を付ける。この id は本人の node id で、login から先に引く必要がある。
-// viewer { id } は「トークンの持ち主」なので、調べたい login と違うことがある。だから user(login) で引く。
-export const USER_ID_QUERY = `query UserId($login: String!) {
-  user(login: $login) {
-    id
-  }
-}`;
-
-export const REPOSITORIES_QUERY = `query UserRepositories($login: String!, $userId: ID!) {
+// commit は、本人が持つ公開リポジトリの既定の枝の、全部の数を数える（Q28 の答え。2026/12/16、梅澤）。
+// 作者が本人のものだけに絞る（Q14）と、AI（Claude Code など）が作った commit が 0 に見えるため、絞らない。
+// 取るのはもともと本人が持つリポジトリ（ownerAffiliations: [OWNER]）だけなので、チームの人の commit はほとんど入らない。
+export const REPOSITORIES_QUERY = `query UserRepositories($login: String!) {
   user(login: $login) {
     login
     repositories(
@@ -74,7 +68,7 @@ export const REPOSITORIES_QUERY = `query UserRepositories($login: String!, $user
         defaultBranchRef {
           target {
             ... on Commit {
-              history(author: { id: $userId }) {
+              history {
                 totalCount
               }
             }
@@ -88,9 +82,8 @@ export const REPOSITORIES_QUERY = `query UserRepositories($login: String!, $user
   }
 }`;
 
-const UserIdResponseSchema = z.object({
-  data: z.object({ user: z.object({ id: z.string().min(1) }) }),
-});
+/** 利用者が見つかったか（user が null でないか）だけを見る。中の形は evidence/github.ts が確かめる。 */
+const UserFoundSchema = z.object({ data: z.object({ user: z.object({}).loose() }) });
 
 const ErrorsSchema = z.array(z.unknown()).min(1);
 
@@ -170,7 +163,7 @@ async function postGraphql(
 
 /**
  * login の公開リポジトリを取り、githubResponseToEvidences に渡せる返事を返す。
- * commit の数は本人のものだけ。
+ * commit の数は、作者を問わず既定の枝の全部（Q28）。
  */
 export async function fetchGithubRepositories(
   githubLogin: string,
@@ -185,17 +178,12 @@ export async function fetchGithubRepositories(
   }
   const fetchFn = resolveFetch(options);
 
-  const idJson = await postGraphql(fetchFn, token, USER_ID_QUERY, { login: githubLogin });
-  const idParsed = UserIdResponseSchema.safeParse(idJson);
-  if (!idParsed.success) {
+  const json = await postGraphql(fetchFn, token, REPOSITORIES_QUERY, { login: githubLogin });
+  if (!UserFoundSchema.safeParse(json).success) {
     throw new GithubFetchError(
-      "GitHub の返事の形が違います（利用者の ID が取れません）",
+      "GitHub の返事の形が違います（利用者が見つかりません）",
       "github_bad_shape",
     );
   }
-
-  return postGraphql(fetchFn, token, REPOSITORIES_QUERY, {
-    login: githubLogin,
-    userId: idParsed.data.data.user.id,
-  });
+  return json;
 }
