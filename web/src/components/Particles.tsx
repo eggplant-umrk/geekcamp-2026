@@ -52,11 +52,7 @@ export function Particles() {
         const alpha = 0.45 + 0.4 * Math.sin(seed.phase + seconds * seed.twinkle);
         const px = x + (targetX - x) * gather;
         const py = y + (targetY - y) * gather;
-        // ぼかしは重いので使わず、薄い大きな円を重ねて光って見せる。
-        context.globalAlpha = alpha * 0.15;
-        context.beginPath();
-        context.arc(px, py, seed.radius * 3, 0, Math.PI * 2);
-        context.fill();
+        // 光のにじみ（薄い大きな円）は付けず、くっきりした点だけを描く。
         context.globalAlpha = alpha;
         context.beginPath();
         context.arc(px, py, seed.radius, 0, Math.PI * 2);
@@ -67,8 +63,8 @@ export function Particles() {
 
     const resize = () => {
       const scale = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = canvas.clientWidth * scale;
-      canvas.height = canvas.clientHeight * scale;
+      canvas.width = Math.round(canvas.clientWidth * scale);
+      canvas.height = Math.round(canvas.clientHeight * scale);
       context.setTransform(scale, 0, 0, scale, 0, 0);
       if (reduced) draw(0);
     };
