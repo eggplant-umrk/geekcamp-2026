@@ -18,3 +18,9 @@ describe("選択肢から語への表", () => {
     expect(wordsForInterest("TypeScript")).toEqual(["TypeScript"]);
   });
 });
+
+describe("当たりすぎない", () => {
+  it("掲示板の種類のタグ（技術イベント・ハッカソン・コンテスト）を、勉強会の語に入れない", () => {
+    expect(INTEREST_WORDS["聞くだけの勉強会"]).not.toContain("技術イベント");
+  });
+});
