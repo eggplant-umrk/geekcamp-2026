@@ -1,3 +1,4 @@
+import type { Event } from "@next-commit/shared";
 import { describe, expect, it } from "vitest";
 import fixture from "../fixtures/connpass-events.json";
 import { connpassToEvents } from "./connpass";
@@ -71,5 +72,61 @@ describe("pickEventCandidates", () => {
     const copy = [...events];
     pickEventCandidates(events, { level: 3, interests: ["Go"], now: NOW });
     expect(events).toEqual(copy);
+  });
+});
+
+describe("興味の語の合い方", () => {
+  const event = (id: string, title: string, tags: string[]): Event => ({
+    id: `evt_challenge_board_${id}`,
+    source: "challenge_board",
+    sourceEventId: id,
+    title,
+    url: `https://example.com/${id}`,
+    startsAt: "2027-01-10T10:00:00+09:00",
+    endsAt: null,
+    format: "unknown",
+    place: null,
+    tags,
+    difficulty: "unknown",
+    fetchedAt: "2026-12-18T05:00:00+09:00",
+  });
+  const top = (list: Event[], interests: string[]) =>
+    pickEventCandidates(list, { level: 1, interests, now: "2026-12-18T12:00:00+09:00" })[0]
+      ?.sourceEventId;
+
+  it("「人と作るハッカソン」は、タグ「ハッカソン」の件に当たる", () => {
+    const list = [event("a", "学生向けの交流会", []), event("b", "冬の開発合宿", ["ハッカソン"])];
+    expect(top(list, ["人と作るハッカソン"])).toBe("b");
+  });
+
+  it("「アプリ・スマホ」は、題名の「アプリ」「モバイル」に当たる", () => {
+    const list = [event("a", "学生向けの交流会", []), event("b", "モバイル開発の入門", [])];
+    expect(top(list, ["アプリ・スマホ"])).toBe("b");
+  });
+
+  it("「AI」は rails・main に当たらず、「生成AI」「AI 開発」には当たる", () => {
+    const rails = [event("a", "Rails main ブランチ読書会", []), event("b", "学生交流会", [])];
+    // どちらにも当たらないので、始まりが同じなら ID の順（a）
+    expect(
+      pickEventCandidates(rails, {
+        level: 1,
+        interests: ["AI"],
+        now: "2026-12-18T12:00:00+09:00",
+      }).map((e) => e.sourceEventId),
+    ).toEqual(["a", "b"]);
+    const list = [event("a", "Rails main ブランチ読書会", []), event("b", "生成AI ハッカソン", [])];
+    expect(top(list, ["AI"])).toBe("b");
+    const spaced = [event("a", "Rails 勉強会", []), event("b", "AI 開発もくもく会", [])];
+    expect(top(spaced, ["AI"])).toBe("b");
+  });
+
+  it("全角の英字や大文字・小文字の違いは吸収する", () => {
+    const list = [event("a", "学生交流会", []), event("b", "ＷＥＢ制作の勉強会", [])];
+    expect(top(list, ["Web"])).toBe("b");
+  });
+
+  it("表に無い自由な語は、今までどおり部分一致で当たる", () => {
+    const list = [event("a", "学生交流会", []), event("b", "はじめての機械学習", [])];
+    expect(top(list, ["機械学習"])).toBe("b");
   });
 });
