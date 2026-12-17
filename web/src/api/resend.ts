@@ -6,7 +6,7 @@ import { ErrorResponseSchema } from "@next-commit/shared";
 // （送り直しても同じ答えになるか、回数を使うだけのため）。
 
 /** 送り直しの段階。待ち時間の画面に、いま本当にしていることを出すのに使う。 */
-export type SendStage = "sending" | "retrying";
+export type SendStage = "sending" | "retrying" | "fallback";
 
 /** 1 回ぶんの送り方。stage は、この送り方をしている間の段階。 */
 export interface SendStep {

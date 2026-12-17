@@ -7,9 +7,10 @@ import {
   attemptStateFromRow,
   createMemoryAttemptStore,
   type DiagnosisAttemptStore,
+  type ServedBy,
 } from "./attempts";
 import { createFixturePraiseWriter } from "./fixture-praise";
-import { createMemoryDiagnosisRequestLimiter } from "./hourly-limit";
+import { createMemoryDiagnosisRequestLimiter, type DiagnosisRequestLimiter } from "./hourly-limit";
 import { createDiagnosisRunner } from "./runner";
 import { createFixtureActivitySource, createFixtureEventSource, FIXTURE_LOGINS } from "./sources";
 
@@ -24,9 +25,15 @@ function makeApp(
     attempts?: DiagnosisAttemptStore;
     store?: DiagnosisStore;
     reports?: string[];
+    /** 答えた口。予備の口（supabase）を試すときに渡す。 */
+    servedBy?: ServedBy;
+    /** 1 時間の上限。2 つの口で同じものを使う（DB で数えるのと同じ）ときに渡す。 */
+    requestLimiter?: DiagnosisRequestLimiter;
+    /** AI を呼んだ回数。2 つの口で合わせて数えるときに渡す。 */
+    calls?: { ai: number };
   } = {},
 ) {
-  const calls = { ai: 0 };
+  const calls = options.calls ?? { ai: 0 };
   const fixture = createFixturePraiseWriter();
   const praiseWriter: PraiseWriter = {
     async writePraise(input) {
@@ -41,12 +48,14 @@ function makeApp(
     activity: createFixtureActivitySource(),
     events: createFixtureEventSource({ fetchedAt: NOW }),
     praiseWriter,
-    requestLimiter: createMemoryDiagnosisRequestLimiter({
-      now: () => new Date(NOW),
-      limitPerHour: options.hourlyLimit ?? 20,
-    }),
+    requestLimiter:
+      options.requestLimiter ??
+      createMemoryDiagnosisRequestLimiter({
+        now: () => new Date(NOW),
+        limitPerHour: options.hourlyLimit ?? 20,
+      }),
     attempts,
-    servedBy: "cloudflare",
+    servedBy: options.servedBy ?? "cloudflare",
     store,
     now: () => NOW,
     newId: () => `diag_${++sequence}`,
@@ -112,7 +121,7 @@ describe("送り直し（同じ requestId）", () => {
     expect(calls.ai).toBe(1);
   });
 
-  it("1 時間の上限の 429 で止まった requestId を使い回しても、上限を飛ばせない（GitHub も呼ばない）", async () => {
+  it("1 時間の上限の 429 で止まった requestId を使い回しても、上限を飛ばせない（AI も呼ばない）", async () => {
     const { app, calls } = makeApp({ hourlyLimit: 1 });
     expect((await post(app, "first-request-0001")).status).toBe(201);
     expect((await post(app, REQUEST_ID)).status).toBe(429);
@@ -130,6 +139,45 @@ describe("送り直し（同じ requestId）", () => {
     expect((await post(app, "other-request-0001")).status).toBe(201);
     expect((await post(app, REQUEST_ID)).status).toBe(201);
     expect(calls.ai).toBe(2);
+  });
+
+  it("Cloudflare が AI のあと落ち、予備の口（supabase）に同じ requestId で送っても、AI も 1 時間の上限も 2 回数えない", async () => {
+    // 2 つの口は、同じ DB（記録・診断・1 時間の上限）を見る。
+    const attempts = createMemoryAttemptStore();
+    const shared = createMemoryStore();
+    const requestLimiter = createMemoryDiagnosisRequestLimiter({
+      now: () => new Date(NOW),
+      limitPerHour: 1,
+    });
+    const calls = { ai: 0 };
+    let failOnce = true;
+    const failingStore: DiagnosisStore = {
+      ...shared,
+      async save(diagnosis) {
+        if (failOnce) {
+          failOnce = false;
+          throw new Error("落ちた（CPU の上限の代わり）");
+        }
+        return shared.save(diagnosis);
+      },
+    };
+    const cloudflare = makeApp({ attempts, store: failingStore, requestLimiter, calls });
+    const supabase = makeApp({
+      attempts,
+      store: shared,
+      requestLimiter,
+      calls,
+      servedBy: "supabase",
+    });
+    expect((await post(cloudflare.app, REQUEST_ID)).status).toBe(500);
+    const res = await post(supabase.app, REQUEST_ID);
+    expect(res.status).toBe(201);
+    expect(calls.ai).toBe(1);
+    const row = attempts.rows.get(`${USER_ID}:${REQUEST_ID}`);
+    expect(row?.servedBy).toBe("supabase");
+    expect(row?.diagnosisId).toBe((await read(res)).id);
+    // 1 時間の上限（1 回）は、最初の要求の 1 回だけ使った。別の要求はもう通らない。
+    expect((await post(supabase.app, "another-request-0001")).status).toBe(429);
   });
 
   it("同じ requestId の要求が AI を呼んでいる途中なら、409 diagnosis_in_progress で AI を呼ばない", async () => {

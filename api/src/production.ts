@@ -183,6 +183,8 @@ export function createProductionApp(
   }
 
   const now = overrides.now ?? (() => new Date());
+  // 答えた口。DB の記録（diagnosis_attempts.served_by）と 1 行のログに残す。
+  const servedBy = overrides.servedBy ?? "cloudflare";
   const db = overrides.db ?? createDb(env);
   const store = createDrizzleDiagnosisStore(db);
   // 1 人 1 日の上限に、全員の合計の 1 日の上限を重ねる（どちらも DB で数える）。
@@ -202,7 +204,7 @@ export function createProductionApp(
     requestLimiter: createDrizzleDiagnosisRequestLimiter(db, { now }),
     // 送り直しで 2 回数えない・AI を 2 回呼ばないための記録。表が無ければ、記録なしで今までどおり動く。
     attempts: createDrizzleAttemptStore(db),
-    servedBy: overrides.servedBy ?? "cloudflare",
+    servedBy,
     store,
     now: () => now().toISOString(),
     newId: () => `diag_${randomUuid()}`,
@@ -215,6 +217,7 @@ export function createProductionApp(
     auth: createBearerAuth(verifier),
     allowedOrigins,
     requestLog: consoleLogSink,
+    servedBy,
     // 本番は必ず付ける（診断できるのは本人の login だけ。引けなければ 403）。
     githubLoginResolver: overrides.githubLoginResolver ?? createDrizzleGithubLoginResolver(db),
   });

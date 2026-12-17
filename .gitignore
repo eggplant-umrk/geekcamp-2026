@@ -28,3 +28,8 @@ Thumbs.db
 # 大きいファイル
 *.mp4
 *.mov
+
+# 予備の口（Supabase Edge Functions）に出す、まとめたファイル。api/ の pnpm run build:edge で作る
+supabase/functions/nobishiro-fallback/bundle.mjs
+# supabase の CLI が作る手元の作業用のフォルダ
+supabase/.temp/
