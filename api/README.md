@@ -58,7 +58,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 
 - `client.ts`：`createAnthropicClient(env)`。キーは引数の `env.ANTHROPIC_API_KEY` から読む（`process.env` は読まない）。無ければ、キーの値を含まない文でエラー
 - `praise.ts` の `createPraiseWriter` に、この client と `UsageLimiter` を渡す。モデルは `claude-sonnet-5-5`、構造化出力はツール `submit_praise`。system とツールにプロンプトキャッシュの印（`cache_control: ephemeral`）を付けている
-- 上限は 1 人 1 日 10 回（作り直しも数える）・出力 1500 トークン（仮。値は `docs/numbers.md` と同じ）。超えたら Claude を呼ばない
+- 上限は 1 人 1 日 10 回（作り直しも数える）・出力の上限（値は `docs/numbers.md` の上限と同じ）。超えたら Claude を呼ばない
 - 本番の入り口（`production.ts`）につないである（DB の `UsageLimiter` と組む）
 
 ## GitHub の本物の取得（`src/sources/github.ts`）

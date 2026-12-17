@@ -51,7 +51,7 @@
    - どこで：Console の API Keys
    - 入れる名前：`ANTHROPIC_API_KEY`（`api/.dev.vars`）
    - 確かめ：キーの値は表示しない。入れたあとで、6 の手順で Claude が 1 回動くかを見る
-4. このアプリは、1 人 1 日 10 回、1 回の出力 1500 トークンまで（仮。`docs/numbers.md`）
+4. このアプリは、1 人 1 日 10 回、1 回の出力のトークンに上限がある（値は `docs/numbers.md` の上限）
 
 ### 2-2. GitHub のトークン【アカウント】
 
@@ -102,7 +102,7 @@
 
 ## 3. DB の表を作る（マイグレーション）
 
-`api/drizzle/` に 4 つある。0000 が `ai_usage`・`diagnoses`・`events`・`saved_praises`、0001 が `ingest_runs`、0002 が `diagnosis_requests`（1 人 1 時間あたりの診断の要求の回数。これが無いと本番の診断が 500 になる）、0003 が 6 つの表の RLS と権限（画面の公開用のキー〈anon〉とログインした人の鍵〈authenticated〉で、表を直接読み書きできないようにする。api は RLS を通らない postgres の役割で入るので、動きは変わらない）。
+`api/drizzle/` に 5 つある。0000 が `ai_usage`・`diagnoses`・`events`・`saved_praises`、0001 が `ingest_runs`、0002 が `diagnosis_requests`（1 人 1 時間あたりの診断の要求の回数。これが無いと本番の診断が 500 になる）、0004 が `diagnosis_attempts`（診断の要求 1 回ぶんの記録。送り直しで 2 回数えない・AI を 2 回呼ばないため。無くても api は記録なしで動く。RLS と権限の外しつき）、0003 が 6 つの表の RLS と権限（画面の公開用のキー〈anon〉とログインした人の鍵〈authenticated〉で、表を直接読み書きできないようにする。api は RLS を通らない postgres の役割で入るので、動きは変わらない）。
 
 表を足すときは、同じように RLS を付け、anon と authenticated の権限を外す（付け忘れると `api/src/db/rls.test.ts` が落ちる）。
 
@@ -122,6 +122,7 @@
    - 0003 のあと：public の 6 つの表に RLS が付き（`pg_class.relrowsecurity`）、`anon`・`authenticated` の表の権限が 0 件（`information_schema.role_table_grants`）
    - DB から `auth.identities` を読めること（`select count(*) from auth.identities;`。数だけを見る。中身は出さない）。問い合わせそのものが失敗する（権限が無いなど）と、本番の診断が 500 になる（`api/src/auth/github-login.ts` の問い合わせの例外が `onError` まで上がる）。読めても本人の行が無いときは 403 `forbidden_login`（コードを読んで書いた。動かしては確かめていない）
    - 2026/12/16 に、本物の DB で 0000・0001・0002 を流し、表 6 つ・記録 3 行・`auth.identities` を読めることを確かめた
+   - 2026/12/17 に、本物の DB で 0004 を流した（梅澤の了承）。public の表 7 つがすべて RLS あり、anon・authenticated の表の権限 0 件、drizzle の記録 5 行を、READ ONLY で読んで確かめた
 5. 12/15 23:15〜0:15 は避ける
 
 ## 4. Cloudflare【アカウント】【お金（要確認）】

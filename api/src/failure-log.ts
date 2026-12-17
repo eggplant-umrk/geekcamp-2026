@@ -13,6 +13,7 @@ export type FailureReason =
   | "claude_timeout"
   | "claude_request_failed"
   | "claude_invalid_output"
+  | "claude_max_tokens"
   | `github_http_${number}`
   | "github_timeout"
   | "github_connect_failed"
@@ -24,12 +25,13 @@ export type FailureReason =
   | `env_missing:${string}`
   | "praise_level_mention"
   | "praise_json_key"
+  | "praise_max_tokens_retried"
   | "attempts_unavailable"
   | "attempt_replayed";
 
 /** 出してよい理由の形（許可の一覧）。環境変数の名前は大文字・数字・_ と区切りのカンマだけ。 */
 export const FAILURE_REASON_PATTERN =
-  /^(claude_http_[0-9]{3}|claude_timeout|claude_request_failed|claude_invalid_output|github_http_[0-9]{3}|github_timeout|github_connect_failed|github_bad_json|github_bad_shape|github_graphql_errors|github_unknown|jwks_fetch_failed|praise_level_mention|praise_json_key|attempts_unavailable|attempt_replayed|env_missing:[A-Z][A-Z0-9_]*(,[A-Z][A-Z0-9_]*)*)$/;
+  /^(claude_http_[0-9]{3}|claude_timeout|claude_request_failed|claude_invalid_output|claude_max_tokens|github_http_[0-9]{3}|github_timeout|github_connect_failed|github_bad_json|github_bad_shape|github_graphql_errors|github_unknown|jwks_fetch_failed|praise_level_mention|praise_json_key|praise_max_tokens_retried|attempts_unavailable|attempt_replayed|env_missing:[A-Z][A-Z0-9_]*(,[A-Z][A-Z0-9_]*)*)$/;
 
 export type FailureArea =
   | "claude"

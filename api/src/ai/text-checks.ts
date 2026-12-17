@@ -84,7 +84,11 @@ export function findTextProblems(body: AiPraiseBody): string[] {
 }
 
 /** ログに出す種類。failure-log.ts の決まった形（type は notice）。 */
-export type TextNotice = "praise_level_mention" | "praise_json_key";
+export type TextNotice =
+  | "praise_level_mention"
+  | "praise_json_key"
+  /** 1 回目の出力が上限で切れ、作り直しで通った（praise.ts が足す。文の確かめでは出ない）。 */
+  | "praise_max_tokens_retried";
 
 /** AI の文に見つけたものの種類を返す（重ならない）。無ければ空。文の中身は返さない。 */
 export function findTextNotices(

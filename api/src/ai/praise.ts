@@ -11,7 +11,7 @@ import { findTextNotices, findTextProblems, type TextNotice } from "./text-check
 /** 使うモデル（ここ 1 か所だけに書く）。 */
 export const AI_MODEL = "claude-sonnet-5-5";
 /** 出力の上限（トークン）。値は docs/numbers.md と同じにする。 */
-export const AI_MAX_TOKENS = 1500;
+export const AI_MAX_TOKENS = 2000;
 /** 1 人 1 日の呼び出し回数の上限（仮の値）。作り直しの 1 回も数える。値は docs/numbers.md と同じにする。 */
 export const DAILY_CALL_LIMIT = 10;
 /** 全員の合計の 1 日の呼び出し回数の上限（仮の値）。値は docs/numbers.md と同じにする。 */
@@ -214,6 +214,10 @@ export function createPraiseWriter(options: {
         // 答える前に考えない（between_tools）。考える分で max_tokens を使い切り、ツールの答えが出なくなるのを防ぐ。
         thinking: { type: "between_tools" },
       });
+      // 出力が上限で切れた。ツールの入力が欠けているので使わず、作り直しに回す（ログでは形の誤りと分ける）。
+      if (response.stop_reason === "max_tokens") {
+        return { problems: ["出力が上限で切れた"], failureReason: "claude_max_tokens" };
+      }
       const block = response.content.find(
         (item) => item.type === "tool_use" && item.name === PRAISE_TOOL_NAME,
       );
@@ -237,6 +241,8 @@ export function createPraiseWriter(options: {
     async writePraise(input) {
       let problems: string[] | undefined;
       let failureReason: FailureReason = "claude_invalid_output";
+      // 1 回目が上限で切れて、作り直しで通ったときも、知らせとしてログに残す。
+      let cutOff = false;
       // 1 回目と、作り直しの 1 回だけ。
       for (let attempt = 1; attempt <= 2; attempt++) {
         if (!(await options.limiter.tryConsume(input.userId))) {
@@ -250,7 +256,7 @@ export function createPraiseWriter(options: {
               ok: true,
               output: checked.output,
               attempts: attempt,
-              notices: checked.notices,
+              notices: cutOff ? [...checked.notices, "praise_max_tokens_retried"] : checked.notices,
             };
           }
           problems = checked.problems;
@@ -258,6 +264,7 @@ export function createPraiseWriter(options: {
         } else {
           problems = result.problems;
           failureReason = result.failureReason;
+          if (result.failureReason === "claude_max_tokens") cutOff = true;
         }
       }
       return { ok: false, reason: (problems ?? []).join(" / "), failureReason, attempts: 2 };
