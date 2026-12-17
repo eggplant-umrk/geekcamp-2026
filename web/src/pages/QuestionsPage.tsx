@@ -172,6 +172,7 @@ export function QuestionsPage() {
               error={create.error}
               onRetry={() => create.variables && create.mutate(create.variables)}
               className={lightButton}
+              onQuestionsPage
             />
             <button
               type="button"

@@ -17,10 +17,16 @@ describe("診断の結果を取れなかったときの画面", () => {
   });
 
   it("ほかのエラーは、ApiError の message をそのまま出し、「もう一度」を置く", () => {
-    const html = render(new ApiError("今日の診断はここまでです。", 429, "rate_limited"));
-    expect(html).toContain("取れませんでした：今日の診断はここまでです。");
+    const html = render(new ApiError("AI の呼び出しに失敗しました。", 502, "ai_failed"));
+    expect(html).toContain("取れませんでした：AI の呼び出しに失敗しました。");
     expect(html).toContain("もう一度");
     expect(html).not.toContain("まだ診断していません");
+  });
+
+  it("待つしかない 429 は、message だけ出し、「もう一度」は置かない", () => {
+    const html = render(new ApiError("今日の診断はここまでです。", 429, "rate_limited"));
+    expect(html).toContain("取れませんでした：今日の診断はここまでです。");
+    expect(html).not.toContain("もう一度");
   });
 
   it("401（ログインが切れた）は、「もう一度」の代わりに、はじめへ戻る道を出す", () => {
