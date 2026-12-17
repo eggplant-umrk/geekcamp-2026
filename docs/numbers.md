@@ -54,6 +54,11 @@
   - Cron の取り込み（偽の掲示板・メモリの保存）：1 回目 3.1 ms、2 回目 0.4 ms、3 回目以降 0.2 ms
   - 口ごとの CPU は、この PR では変えていないので、前と後は同じ。1 回目が大きいのは、V8 が最初に関数を解析するため（isolate が使い回されれば 2 回目以降の値）
   - 本物の Workers の P99（97 ms）は、手元の偽物では出ない。外への通信の返事の解析・DB の接続（postgres の認証）・TLS・JWT の確かめが入るため。ここでは測れていない
+- 要求ごとに app を作る時間（手元・node。2026/12/18、PR「本番の入り口で、AI の書き手を診断の道で初めて作る」）
+  - 測り方：`createProductionApp`（偽の DB・偽の鍵の確かめ）を作って `GET /api/health` を 1 回呼ぶのを 300 回くり返し、1 回あたりを出す。これを 5 セットして中央値。Vitest の中で `performance.now()` と `process.cpuUsage()`。測りのファイルは commit していない
+  - 前：2.01 ms・2.01 ms・2.06 ms（CPU 2.3〜2.9 ms）
+  - 後：0.97 ms・0.94 ms（CPU 1.0〜1.1 ms）。AI の書き手（Claude の client と、答えの形の JSON Schema の計算）を、要求ごとに作らなくなった分
+  - 本物の Workers の CPU time P99 がどれだけ減るかは、出したあとに Metrics で見る（まだ見ていない）
 
 ## 予備の口（Supabase Edge Functions）の上限
 

@@ -1,7 +1,12 @@
 import { errorResponse } from "@next-commit/shared";
 import { Hono } from "hono";
 import { createAnthropicClient } from "./ai/client";
-import { createPraiseWriter, GLOBAL_DAILY_CALL_LIMIT, withGlobalUsageLimit } from "./ai/praise";
+import {
+  createPraiseWriter,
+  GLOBAL_DAILY_CALL_LIMIT,
+  type PraiseWriter,
+  withGlobalUsageLimit,
+} from "./ai/praise";
 import { createApp } from "./app";
 import { type AccessTokenVerifier, createBearerAuth } from "./auth";
 import { createDrizzleGithubLoginResolver, type GithubLoginResolver } from "./auth/github-login";
@@ -151,6 +156,17 @@ export function createProductionActivitySource(
   };
 }
 
+/** 書き手を、初めて writePraise が呼ばれたときに作る（作るのは 1 回だけ）。 */
+export function lazyPraiseWriter(create: () => PraiseWriter): PraiseWriter {
+  let writer: PraiseWriter | undefined;
+  return {
+    writePraise: (input) => {
+      writer ??= create();
+      return writer.writePraise(input);
+    },
+  };
+}
+
 /**
  * 本番の app を作る。ログインは Bearer ＋ 本物の Supabase の確かめだけ（X-Debug-User-Id は見ない）。
  * 必要な環境変数が欠けていたら、見本に戻らずに、全部の道で 503 `misconfigured` を返す。
@@ -196,10 +212,11 @@ export function createProductionApp(
   const runnerDeps: ProductionRunnerDeps = {
     activity: createProductionActivitySource(env, overrides.githubFetch),
     events: createDrizzleEventStore(db),
-    praiseWriter: createPraiseWriter({
-      client: createAnthropicClient(env),
-      limiter,
-    }),
+    // 書き手（Claude の client を含む）は、診断の道で初めて要るときに作る。
+    // Worker は要求ごとに app を作るので、health・questions・ネタ帳でも毎回作っていた。
+    praiseWriter: lazyPraiseWriter(() =>
+      createPraiseWriter({ client: createAnthropicClient(env), limiter }),
+    ),
     limiter,
     requestLimiter: createDrizzleDiagnosisRequestLimiter(db, { now }),
     // 送り直しで 2 回数えない・AI を 2 回呼ばないための記録。表が無ければ、記録なしで今までどおり動く。
