@@ -1,4 +1,4 @@
-import { createRoute } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import {
   CreateDiagnosisRequestSchema,
   DiagnosisSchema,
@@ -9,6 +9,8 @@ import {
   SavedPraiseSchema,
   SavePraiseRequestSchema,
 } from "@next-commit/shared";
+
+import { REQUEST_ID_PATTERN } from "../diagnosis/attempts";
 
 // 道の定義。入出力の形は shared/ の Zod だけを使う。
 
@@ -62,6 +64,9 @@ export const createDiagnosisRoute = createRoute({
   method: "post",
   path: "/api/diagnoses",
   request: {
+    // requestId は、画面が「診断する」を押すたびに 1 つ作る ID（落ちて送り直しても同じ）。
+    // body ではなく ?requestId= で受ける（body は shared の形のまま。古い api に送っても無視されるだけ）。
+    query: z.object({ requestId: z.string().regex(REQUEST_ID_PATTERN).optional() }),
     body: { content: { "application/json": { schema: CreateDiagnosisRequestSchema } } },
   },
   responses: {
@@ -69,6 +74,10 @@ export const createDiagnosisRoute = createRoute({
     400: json(ErrorResponseSchema, "入力が正しくない（400 系）"),
     401: json(ErrorResponseSchema, "ログインが要る（unauthorized）"),
     403: json(ErrorResponseSchema, "自分以外の GitHub は診断できない"),
+    409: json(
+      ErrorResponseSchema,
+      "同じ requestId の要求が、AI を呼んでいる途中（diagnosis_in_progress）",
+    ),
     413: json(ErrorResponseSchema, "入力が大きすぎる（payload_too_large）"),
     422: json(ErrorResponseSchema, "活動の根拠が無い（no_evidence）"),
     429: json(ErrorResponseSchema, "今日の回数の上限に達した"),

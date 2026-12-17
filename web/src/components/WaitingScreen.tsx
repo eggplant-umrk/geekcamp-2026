@@ -6,9 +6,10 @@ import {
   gatherStrength,
   MIN_WAIT_MS,
   reducedMotionProgress,
-  statusLine,
+  waitingLine,
   waitingPercent,
 } from "@/lib/progress";
+import { useSendStage } from "../api/sendStatus";
 
 /**
  * 待ち時間。大きな数字が 0 から増え、返事が来る（done）までは 100 にならない。
@@ -17,6 +18,8 @@ import {
  */
 export function WaitingScreen({ done, onComplete }: { done: boolean; onComplete: () => void }) {
   const [percent, setPercent] = useState(0);
+  // 落ちて自動で送り直している間は、その一言を出す（web/src/api/resend.ts）。
+  const stage = useSendStage();
   const doneRef = useRef(done);
   const completeRef = useRef(onComplete);
   doneRef.current = done;
@@ -79,7 +82,7 @@ export function WaitingScreen({ done, onComplete }: { done: boolean; onComplete:
         <div className="h-px bg-white" style={{ width: `${percent}%` }} />
       </div>
       <p aria-live="polite" className="text-xs tracking-[0.3em] text-white/60">
-        {statusLine(percent)}
+        {waitingLine(percent, stage)}
       </p>
     </div>
   );

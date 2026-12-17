@@ -8,6 +8,12 @@ import { answersToEvidences } from "../questions/answers";
 import { QUESTIONS } from "../questions/questions";
 import type { DiagnosisRunner } from "../routes/diagnosis-runner";
 import type { DiagnosisStore } from "../store";
+import {
+  AttemptInProgressError,
+  type AttemptState,
+  type DiagnosisAttemptStore,
+  type ServedBy,
+} from "./attempts";
 import { DiagnosisError } from "./errors";
 import type { DiagnosisRequestLimiter } from "./hourly-limit";
 import type { ActivitySource, EventSource } from "./sources";
@@ -28,6 +34,13 @@ export interface DiagnosisRunnerDeps {
    * 本番は必ず渡す（ProductionRunnerDeps）。見本・手元は渡さなくてよい。
    */
   requestLimiter?: DiagnosisRequestLimiter;
+  /**
+   * 要求ごとの記録（diagnosis_attempts）。渡すと、requestId の付いた要求を 2 回数えない・AI を 2 回呼ばない。
+   * 記録が読めない（表がまだ無いなど）ときは、記録なしで今までどおり進む（ログに attempts_unavailable）。
+   */
+  attempts?: DiagnosisAttemptStore;
+  /** 要求を受けた口。記録に残す。省略すると local。 */
+  servedBy?: ServedBy;
   /** 今の日時（ISO 8601）。テストでは決まったものを渡す。 */
   now: () => string;
   /** 診断の ID を作る。 */
@@ -43,14 +56,54 @@ export type ProductionRunnerDeps = DiagnosisRunnerDeps &
  * 根拠 → レベル → 前回との差分 → イベントの候補 → ほめ文 → 組み立て。
  */
 export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunner {
+  const servedBy = deps.servedBy ?? "local";
   return {
-    async run({ userId, request, report }) {
+    async run({ userId, request, requestId, report }) {
+      // 送り直しの記録を読む。記録が読めないときは、記録なしで今までどおり進む。
+      let attempts = requestId && deps.attempts ? deps.attempts : null;
+      let state: AttemptState = { kind: "new" };
+      if (attempts && requestId) {
+        try {
+          state = await attempts.begin(userId, requestId, servedBy);
+        } catch (error) {
+          if (error instanceof AttemptInProgressError) {
+            throw new DiagnosisError("diagnosis_in_progress");
+          }
+          report?.("attempts_unavailable");
+          attempts = null;
+        }
+      }
+      // 前の要求で診断まで作れていたら、その診断を返す（数えない・AI を呼ばない）。
+      if (state.kind === "done") {
+        const found = await deps.store.getById(userId, state.diagnosisId);
+        if (found) {
+          report?.("attempt_replayed");
+          return found;
+        }
+        // 記録はあるのに診断が無いことは、ふつう起きない（保存してから記録する）。数えずに 409 にする。
+        throw new DiagnosisError("diagnosis_in_progress");
+      }
+      if (state.kind !== "new") report?.("attempt_replayed");
+
       // 1 時間あたりの要求の上限。GitHub を呼ぶ前に数える（ここまででログイン・入力は確かめ済み）。
-      if (deps.requestLimiter && !(await deps.requestLimiter.tryConsume(userId))) {
-        throw new DiagnosisError("rate_limited_hourly");
+      // 送り直し（同じ requestId）は、前の要求で数え済みなので数えない。
+      if (state.kind === "new") {
+        if (deps.requestLimiter && !(await deps.requestLimiter.tryConsume(userId))) {
+          throw new DiagnosisError("rate_limited_hourly");
+        }
+        // 数えたことを残す（429 で止まった要求は残さないので、同じ requestId でも次はまた数える）。
+        if (attempts && requestId) {
+          try {
+            await attempts.markCounted(userId, requestId);
+          } catch {
+            report?.("attempts_unavailable");
+            attempts = null;
+          }
+        }
       }
       // 回数が尽きた利用者は、GitHub も DB の重い読みも使う前に 429 にする。
-      if (deps.limiter && !(await deps.limiter.hasRemaining(userId))) {
+      // AI の出力が残っている送り直しは、AI を呼ばないので見ない。
+      if (state.kind !== "ai_done" && deps.limiter && !(await deps.limiter.hasRemaining(userId))) {
         throw new DiagnosisError("rate_limited");
       }
       const responses = await deps.activity.fetchActivity(request.githubLogin);
@@ -90,13 +143,28 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         now: createdAt,
       });
 
-      const praise = await deps.praiseWriter.writePraise({
-        userId,
-        evidences,
-        level,
-        diff,
-        eventCandidates,
-      });
+      // AI の出力が残っている送り直しは、AI を呼ばずにその出力を使う。
+      // それ以外は、AI を呼ぶ前に目印を付ける。ほかの要求が先に付けていたら、呼ばずに 409。
+      if (state.kind !== "ai_done" && attempts && requestId) {
+        let claimed = true;
+        try {
+          claimed = await attempts.claimAi(userId, requestId);
+        } catch {
+          report?.("attempts_unavailable");
+          attempts = null;
+        }
+        if (!claimed) throw new DiagnosisError("diagnosis_in_progress");
+      }
+      const praise =
+        state.kind === "ai_done"
+          ? { ok: true as const, output: state.output, attempts: 0, notices: [] }
+          : await deps.praiseWriter.writePraise({
+              userId,
+              evidences,
+              level,
+              diff,
+              eventCandidates,
+            });
       if (!praise.ok) {
         if (praise.limited) {
           throw new DiagnosisError("rate_limited");
@@ -106,6 +174,14 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
       }
       // AI の文の決まり（ほめる点にレベルの話を書かない など）が守られていないときも、弾かずにログに残すだけ。
       for (const notice of praise.notices ?? []) report?.(notice);
+      // 診断を保存する前に落ちても、送り直しで AI を呼ばずに済むように、出力を残す。
+      if (state.kind !== "ai_done" && attempts && requestId) {
+        try {
+          await attempts.saveAiOutput(userId, requestId, praise.output);
+        } catch {
+          report?.("attempts_unavailable");
+        }
+      }
 
       const parsed = DiagnosisSchema.safeParse({
         schemaVersion: 1,
@@ -124,6 +200,14 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         throw new DiagnosisError("ai_invalid", "claude_invalid_output");
       }
       return parsed.data;
+    },
+    async complete({ userId, requestId, diagnosisId, report }) {
+      if (!requestId || !deps.attempts) return;
+      try {
+        await deps.attempts.finish(userId, requestId, diagnosisId, servedBy);
+      } catch {
+        report?.("attempts_unavailable");
+      }
     },
   };
 }

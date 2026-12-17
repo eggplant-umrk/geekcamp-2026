@@ -5,6 +5,7 @@ export type DiagnosisErrorCode =
   | "no_evidence"
   | "rate_limited"
   | "rate_limited_hourly"
+  | "diagnosis_in_progress"
   | "github_unavailable"
   | "ai_failed"
   | "ai_invalid";
@@ -26,7 +27,7 @@ export class DiagnosisError extends Error {
   }
 
   /** 返す HTTP の状態。 */
-  get status(): 422 | 429 | 502 {
+  get status(): 409 | 422 | 429 | 502 {
     return ERROR_STATUS[this.code];
   }
 }

@@ -168,10 +168,14 @@ export function createApp({
         return c.json(errorResponse("invalid_answers"), 400);
       }
       // runner の返事も、shared の Zod（根拠 ID・イベント ID の実在を含む）で確かめてから返す。
+      const { requestId } = c.req.valid("query");
+      const report = (reason: string) => reportFailure(c, reason);
       const diagnosis = DiagnosisSchema.parse(
-        await runner.run({ userId, request, report: (reason) => reportFailure(c, reason) }),
+        await runner.run({ userId, request, requestId, report }),
       );
+      // 送り直しで前の診断を返すときは、同じ ID なので入れ直さない（save は同じ ID なら何もしない）。
       await store.save(diagnosis);
+      await runner.complete?.({ userId, requestId, diagnosisId: diagnosis.id, report });
       return c.json(diagnosis, 201);
     });
 

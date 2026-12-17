@@ -1,5 +1,6 @@
-import type { Diagnosis, Event, SavedPraise } from "@next-commit/shared";
+import type { AiOutput, Diagnosis, Event, SavedPraise } from "@next-commit/shared";
 import {
+  boolean,
   date,
   index,
   integer,
@@ -112,3 +113,27 @@ export const ingestRuns = pgTable("ingest_runs", {
   /** 日本時間の日付（例：2026-12-13）。 */
   lastRunDay: date("last_run_day", { mode: "string" }).notNull(),
 });
+
+/**
+ * 診断の要求 1 回ぶんの記録。画面が付けた requestId（送り直しても同じ）ごとに 1 行。
+ * 送り直しで、同じ診断を 2 回数えない・AI を 2 回呼ばないために使う（api/src/diagnosis/attempts.ts）。
+ * served_by は、最後にこの要求を受けた口（cloudflare・supabase）。
+ */
+export const diagnosisAttempts = pgTable(
+  "diagnosis_attempts",
+  {
+    userId: uuid("user_id").notNull(),
+    requestId: text("request_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    servedBy: text("served_by").notNull(),
+    /** 1 時間の上限で数え済みか。数える前に落ちた・429 で止まった要求は、送り直しでもう一度数える。 */
+    hourlyCounted: boolean("hourly_counted").notNull().default(false),
+    /** AI を呼び始めた時刻。2 つ目の要求が AI を呼ばないための目印。 */
+    aiStartedAt: timestamp("ai_started_at", { withTimezone: true }),
+    /** AI の出力（shared の AiOutput）。読むときに AiOutputSchema で確かめる。 */
+    aiOutput: jsonb("ai_output").$type<AiOutput>(),
+    /** 作れた診断の ID。 */
+    diagnosisId: text("diagnosis_id"),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.requestId] })],
+);

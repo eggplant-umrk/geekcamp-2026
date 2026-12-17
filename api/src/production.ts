@@ -8,6 +8,7 @@ import { createDrizzleGithubLoginResolver, type GithubLoginResolver } from "./au
 import { createSupabaseJwtVerifier } from "./auth/supabase-jwt";
 import { parseAllowedOrigins } from "./cors";
 import { createDb, type Db, openDb } from "./db/client";
+import { createDrizzleAttemptStore, type ServedBy } from "./diagnosis/attempts";
 import { DiagnosisError } from "./diagnosis/errors";
 import { createDiagnosisRunner, type ProductionRunnerDeps } from "./diagnosis/runner";
 import type { ActivitySource } from "./diagnosis/sources";
@@ -90,6 +91,8 @@ export interface ProductionOverrides {
   /** GitHub への fetch。 */
   githubFetch?: FetchLike;
   now?: () => Date;
+  /** 要求を受けた口（記録に残す）。省略すると cloudflare。予備の口（Supabase）は supabase を渡す。 */
+  servedBy?: ServedBy;
 }
 
 type AppFetch = ReturnType<typeof createApp>["fetch"];
@@ -197,6 +200,9 @@ export function createProductionApp(
     }),
     limiter,
     requestLimiter: createDrizzleDiagnosisRequestLimiter(db, { now }),
+    // 送り直しで 2 回数えない・AI を 2 回呼ばないための記録。表が無ければ、記録なしで今までどおり動く。
+    attempts: createDrizzleAttemptStore(db),
+    servedBy: overrides.servedBy ?? "cloudflare",
     store,
     now: () => now().toISOString(),
     newId: () => `diag_${randomUuid()}`,
