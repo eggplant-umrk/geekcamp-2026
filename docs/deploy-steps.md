@@ -207,7 +207,7 @@ pnpm exec wrangler deployments list
 | Pages の画面で押す（作り直し） | 1 | 6 |
 
 - 5（Worker の確かめ）と 7（画面の確かめ）は、URL が分かれば、相談役やリーダーが代わりにできる
-- 11（予備の口）の梅澤の操作：ログインの許可 1 回（11-1）・秘密の値を貼る 2 つ（11-2）・Pages で保存と作り直しを押す（11-5）
+- 11（予備の口）の梅澤の操作：ログインの許可 1 回（11-1）・秘密の値を貼る 3 つ（11-2。`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`DATABASE_URL`）と `ALLOWED_ORIGIN` を 1 つ入れる・Pages で保存と作り直しを押す（11-5）
 
 ## 11. 予備の口（Supabase Edge Functions。2026/12/17 に足した）
 
@@ -218,6 +218,9 @@ pnpm exec wrangler deployments list
 - どちらで答えたかは、1 行のログの `servedBy` と、DB の `diagnosis_attempts.served_by`（`cloudflare` か `supabase`）に残る
 - 置き場所（秘密の値ではない）：`https://frelvpcphsualomihkzc.supabase.co/functions/v1/nobishiro-fallback`
 - 予備の口の画面のログは、Supabase の画面の Edge Functions → nobishiro-fallback → Logs（要確認）
+- 予備の口も落ちたら、画面は今までのエラーの画面（通信に失敗しました）を出す
+- 救えない場面：Cloudflare が AI を呼んでいる途中で落ちたときは、予備の口は 409（`diagnosis_in_progress`）を返す。AI を 2 回呼ばない決まりのため（少し待って押し直せば、前の結果か新しい診断になる）
+- 予備の口の上限（Supabase の公式の文書 https://supabase.com/docs/guides/functions/limits 、2026/12/17 に読んだ）：CPU は 1 回 2 秒、壁時計は無料で 150 秒、メモリ 256MB、関数の大きさは CLI でまとめたとき 20MB まで（今のまとめは約 2.8MB）
 
 ### 11-1. Supabase にログインする【ログイン】（梅澤。押す 1 回）
 
@@ -236,9 +239,12 @@ Supabase の画面で、プロジェクト nobishiro → Edge Functions → Secr
 | `ANTHROPIC_API_KEY` | Claude の API キー | 秘密（梅澤が貼る） |
 | `GITHUB_TOKEN` | GitHub のトークン | 秘密（梅澤が貼る） |
 | `ALLOWED_ORIGIN` | `https://nobishiro-m79.pages.dev` | 秘密ではない |
+| `DATABASE_URL` | Worker と同じ接続文字列（Transaction pooler、ポート 6543） | 秘密（梅澤が貼る） |
 
-- `SUPABASE_URL` と DB の接続（`SUPABASE_DB_URL`）は、Supabase が Edge Functions に自分で入れるので、足さなくてよい
-- Cloudflare と同じ接続プーラーを使いたいときだけ、`DATABASE_URL` も足す（値は Worker と同じ。秘密）
+- `SUPABASE_URL` は、Supabase が Edge Functions に自分で入れるので、足さなくてよい（足そうとしても、`SUPABASE_` で始まる名前は入れられない）
+- **`DATABASE_URL` は入れる（おすすめ）。** Supabase が自分で入れる `SUPABASE_DB_URL` もあり、`DATABASE_URL` が無いときはそちらを使う作りにしてある。ただ、公式の文書（https://supabase.com/docs/guides/functions/secrets ）には、`SUPABASE_DB_URL` が直接の接続（5432）かプーラー（6543）かが書いていない。文書は、エッジ関数からは Transaction pooler（6543）をすすめている（https://supabase.com/docs/guides/database/connecting-to-postgres ）。そこで、Worker と同じ、手元と本番で通ったプーラーの文字列を使う
+- api の接続は `prepare: false`（`api/src/db/client.ts`）なので、プーラーでも直接でも動く
+- DB のパスワードを作り直したときは、Worker の `DATABASE_URL` と、ここの `DATABASE_URL` の両方を入れ直す（`SUPABASE_DB_URL` が自動で変わるかは、文書に書いていない）
 
 ### 11-3. 予備の口を出す【デプロイ】（リーダー。梅澤の了承のあと）
 
@@ -277,3 +283,29 @@ Pages の Settings →「Variables and secrets」→「Add」で、次を 1 つ�
 - **画面が予備の口を使わないようにする（いちばん早い）**：Pages の `VITE_API_FALLBACK_URL` を消して（または空にして）、作り直す。画面は Cloudflare に 2 回送るだけになる（今までどおり）
 - 予備の口そのものは、残しておいても、画面から呼ばれなければ動かない。消すとき（`supabase functions delete`）は、先に梅澤に聞く
 - Cloudflare の Worker は、予備の口を足しても何も変わらない
+
+### 11-7. 手元で、予備に切り替わるかを確かめる（偽の Claude。2026/12/17 にした）
+
+本物の Claude・本物の DB・本物の GitHub は使わない。リポジトリに入れないスクリプトで、次の 2 つの口を手元に立てた。
+
+- 8788（落ちる Cloudflare の代わり）：`POST /api/diagnoses` だけ、Error 1102 の形の 503（HTML）を返す。ほかの道は見本の app に流す
+- 8789（予備の口の代わり）：`/nobishiro-fallback/api/diagnoses` だけを受け、見本の app（偽の Claude）で診断を作る
+
+画面は、次の値で 5174 に立てた（いつもの 5173 は止めない）。
+
+```powershell
+$env:VITE_API_MODE="api"; $env:VITE_API_BASE_URL="http://localhost:8788"; $env:VITE_API_FALLBACK_URL="http://localhost:8789/nobishiro-fallback"; pnpm --filter web exec vite --port 5174 --strictPort
+```
+
+- ログインは、そのタブの sessionStorage（`nobishiro.auth.session`）に試し用のトークンを置いて通した。手元の 2 つの口は見本の利用者に固定で、トークンを見ない
+
+結果（2 回流して、2 回とも同じ）：
+
+| 順 | 送り先 | requestId | 結果 |
+|---|---|---|---|
+| 1 | 8788（Cloudflare の代わり） | 同じ | 503 |
+| 2 | 8788（送り直し） | 同じ | 503 |
+| 3 | 8789（予備の口） | 同じ | 201。画面に診断の結果が出た |
+
+- 予備の口の返事を 6 秒遅らせた回で、待ち時間の画面に「予備の道から、もう一度送っています」が出た
+- 予備の口も落ちたとき・決まったエラーで予備に送らないことは、テスト（`web/src/api/resend.test.ts`）で確かめた。画面では試していない
