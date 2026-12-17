@@ -3,20 +3,22 @@
 `web/` の画面ごとに、何を見せるか・どのデータを使うか・今は見本か本物かをまとめる。
 画面を足したり、API につないだりしたら、ここも直す。
 
-- 画面は 3 つ（2026/12/6 の時点）。中身は仮で、見た目は作り込んでいない（見た目はあいらが作る）
+- 画面は 5 つ：はじめ・質問・待ち時間・診断の結果・話せるネタ帳（2026/12/18 の時点。`web/src/App.tsx` と `web/src/pages/`）。下の表の写真は 2026/12/6 の画像で、今の見た目とは違う
 - データの形は `shared/` の Zod。取りに行く処理は `web/src/api/` にまとめてある
 - 見本のデータは `web/src/mocks/` にあり、開発中（`pnpm dev`）だけ MSW が返す
-- API の道（パス）は仮に決めたもの。本物の `api/` はまだ無い
+- 本番は本物のモード（`VITE_API_MODE=api`）。API の道は `docs/api.md`、本物の `api/` は `api/src/`。見本のデータで動かすときは `pnpm dev`（見本）か `?demo=`（発表用の見本）
 
 | 画面 | URL | ファイル | 何を見せるか | どの API の、どのデータを使うか | 見本か本物か | 写真 |
 |---|---|---|---|---|---|---|
-| はじめの画面 | `#/` | `web/src/pages/StartPage.tsx` | 作品名、一言の説明、「GitHub でログイン」のボタン（押しても今は何も起きない） | 使わない | データなし（ログインはまだ作っていない） | `docs/screens/01-start.png` |
-| 診断の結果 | `#/diagnosis` | `web/src/pages/DiagnosisPage.tsx` | レベル、ほめた点とその根拠、足りない所、次にやること（1〜3）、おすすめのイベント | `GET /api/diagnoses/latest`（形は `DiagnosisSchema`）。使うのは `level`・`diff.previousLevel`・`ai.praises`・`evidences`・`ai.gaps`・`ai.nextActions`・`ai.recommendedEvents`・`eventCandidates` | 見本（`web/src/mocks/diagnosis.json`） | `docs/screens/02-diagnosis.png` |
-| 話せるネタ帳 | `#/notebook` | `web/src/pages/NotebookPage.tsx` | 保存したほめ言葉の一覧（保存した日、ほめ言葉、その根拠） | `GET /api/notebook`（形は `NotebookSchema`）。使うのは `savedPraises` の `savedAt`・`praise.text`・`evidences` | 見本（`web/src/mocks/notebook.json`） | `docs/screens/03-notebook.png` |
+| はじめの画面 | `#/` | `web/src/pages/StartPage.tsx` | 作品名、一言の説明、「GitHub でログイン」のボタン（本物のモードでは Supabase の GitHub ログイン。見本のモードでは質問へ進む） | 使わない | データなし（ログインは `web/src/auth/`） | `docs/screens/01-start.png`（12/6 の画像） |
+| 質問 | `#/questions` | `web/src/pages/QuestionsPage.tsx` | 問い 7 つ。選ぶ問いは必須、文の問いは飛ばせる。「診断する」で送る | `GET /api/questions`（`QuestionListSchema`）と `POST /api/diagnoses`（`answers` に答えを入れる） | 本物（`mock`・`demo` のときは見本） | なし |
+| 待ち時間 | `#/waiting`（見た目の確認用） | `web/src/components/WaitingScreen.tsx`・`web/src/pages/WaitingPreviewPage.tsx` | 数字が 0 から 100 へ増える。実際は、質問の画面で「診断する」を押すと同じ画面の中で出る | 診断を作る間だけ | 見た目のみ。本物のモードで `#/waiting` を開くと質問へ移る | なし |
+| 診断の結果 | `#/diagnosis` | `web/src/pages/DiagnosisPage.tsx` | レベル、ほめた点とその根拠、足りない所、次にやること（1〜3）、おすすめのイベント | `GET /api/diagnoses/latest`（形は `DiagnosisSchema`）。使うのは `level`・`diff.previousLevel`・`ai.praises`・`evidences`・`ai.gaps`・`ai.nextActions`・`ai.recommendedEvents`・`eventCandidates` | 本物のモードでは本物、見本のモードでは見本（`web/src/mocks/diagnosis.json`）。ほめ言葉ごとの「ネタ帳に保存」と、「もう一度診断する」がある | `docs/screens/02-diagnosis.png`（12/6 の画像） |
+| 話せるネタ帳 | `#/notebook` | `web/src/pages/NotebookPage.tsx` | 保存したほめ言葉の一覧（保存した日、ほめ言葉、その根拠） | `GET /api/notebook`（形は `NotebookSchema`）。使うのは `savedPraises` の `savedAt`・`praise.text`・`evidences` | 本物のモードでは本物、見本のモードでは見本（`web/src/mocks/notebook.json`） | `docs/screens/03-notebook.png`（12/6 の画像） |
 
 ## 見た目と流れ
 
-2026/12/13 と 12/15 に、あいらが決めた（理由は `docs/decisions.md`）。**これは決めた内容で、`main` の画面にはまだ一部しか反映されていない。** 診断の結果の見た目は PR #45（2026/12/14 にマージ済み）で入った。暗い入口・質問・待ち時間はその先の作業。
+2026/12/13 と 12/15 に、あいらが決めた（理由は `docs/decisions.md`）。これは決めた内容。診断の結果の見た目は PR #45（2026/12/14 にマージ済み）で入り、暗い入口・質問・待ち時間も今の画面にある（光の粒や 0→100 の細かい所が決めたとおりかは、画面で確かめること）。
 
 流れ：はじめ（暗い）→ 質問に答える（暗い）→ 待ち時間（暗い）→ レベルが上がったときは赤い「1→2」→ 診断の結果（明るい）
 
@@ -61,11 +63,7 @@
 
 ## まだ無いもの
 
-- 質問に答える画面（`#/questions` などは未定）。作るときは次のとおり（2026/12/13、Q24 で問いを A 組の 5 つにした）
-  - 使う API：`GET /api/questions`（形は `QuestionListSchema`）で問いを取り、`POST /api/diagnoses` の `answers` に答えを入れて送る（`fetchQuestions`・`createDiagnosis`、`web/src/api/client.ts`）
-  - 文の問い（3 の `q_best_work`・5 の `q_next_month`）は飛ばせるようにする。答えを送らなくても診断は通る
-  - 選んだ語をイベント選びの興味（`interests`）に入れるとき、「まだ決めていない」「まだ分からない」は入れない
-
-- ログイン（GitHub）。ボタンだけある
 - ネタ帳の画面から保存を直す操作（ネタ帳は、見るだけ。保存は診断の結果のボタンで、PR #42 で入った）
-- 本物の API。つなぐときは `web/src/api/client.ts` と `web/src/api/endpoints.ts` を直す
+- 質問に答える画面の作り（2026/12/13、Q24 で問いを決めた。今の問いは 7 つで `api/src/questions/questions.ts`）で気をつけること
+  - 文の問い（`q_best_work`・`q_next_month`）は飛ばせる。答えを送らなくても診断は通る
+  - 選んだ語をイベント選びの興味（`interests`）に入れるとき、「まだ決めていない」「まだ分からない」は入れない

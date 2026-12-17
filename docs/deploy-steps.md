@@ -112,7 +112,7 @@ pnpm exec wrangler secret list
 curl.exe -s <WorkerのURL>/api/health
 ```
 
-2. 質問が 5 つ返るか：`"questions":[` で始まる文が出ればよい
+2. 質問が 7 つ返るか：`"questions":[` で始まる文が出ればよい
 
 ```powershell
 curl.exe -s <WorkerのURL>/api/questions
