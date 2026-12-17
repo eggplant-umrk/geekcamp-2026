@@ -37,7 +37,7 @@ const warningId = (key: string) => `warning-${key}`;
 function Tag({ required }: { required: boolean }) {
   return (
     <span
-      className={`ml-2 inline-block rounded-sm border px-1.5 align-middle text-[0.65rem] leading-5 font-bold ${
+      className={`ml-2 inline-block rounded-sm border px-1.5 align-middle text-xs leading-5 font-bold ${
         required ? "border-white/70 text-white" : "border-white/20 text-white/50"
       }`}
     >
@@ -104,7 +104,7 @@ function QuestionField({
             type="button"
             aria-pressed={value === choice}
             onClick={() => onChange(value === choice ? "" : choice)}
-            className="min-h-11 rounded-sm border border-white/40 px-3 text-sm transition-colors hover:border-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black"
+            className="min-h-11 min-w-11 rounded-sm border border-white/40 px-3 text-sm transition-colors hover:border-white aria-pressed:border-white aria-pressed:bg-white aria-pressed:text-black"
           >
             {choice}
           </button>

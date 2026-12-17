@@ -86,7 +86,7 @@ export function App() {
                 >
                   <span
                     aria-hidden="true"
-                    className={`text-[0.625rem] tabular-nums ${active ? "text-signal" : ""}`}
+                    className={`text-xs tabular-nums ${active ? "text-signal" : ""}`}
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>

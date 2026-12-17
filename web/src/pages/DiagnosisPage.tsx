@@ -16,8 +16,8 @@ import { NO_RECOMMENDED_EVENTS_MESSAGE, pickRecommendedEvents } from "@/lib/reco
 import { safeHttpUrl } from "@/lib/safeUrl";
 
 /** 線で囲んだだけのボタン（塗りも影も付けない）。 */
-// 指で押しやすいように、狭い画面では高さを 44px 以上にする。
-const quietButton = "min-h-11 bg-transparent shadow-none hover:bg-foreground/5 sm:min-h-0";
+// 押しやすいように、どの幅でも高さを 44px 以上にする（発表で使う広い画面も含める）。
+const quietButton = "min-h-11 bg-transparent shadow-none hover:bg-foreground/5";
 
 /** 「ネタ帳に保存」ボタン。見た目はそのまま、押せる高さを 44px にする（広い画面でも）。 */
 const saveButton = "min-h-11 bg-transparent shadow-none hover:bg-foreground/5";
