@@ -26,6 +26,14 @@ export function statusLine(percent: number): string {
   return "ほめ言葉を書いています";
 }
 
+/** 自動で送り直している間の一言（数字の一言の代わりに出す。本当にしていることを書く）。 */
+export const RETRYING_LINE = "つながりが切れたので、もう一度送っています";
+
+/** 待ち時間に出す一言。送り直している間は、数字に関係なく送り直しの一言。 */
+export function waitingLine(percent: number, stage: "sending" | "retrying"): string {
+  return stage === "retrying" ? RETRYING_LINE : statusLine(percent);
+}
+
 /** 光の粒を真ん中に集める強さ（0〜1）。終わりに近づくと集まる。 */
 export function gatherStrength(percent: number): number {
   return Math.min(1, Math.max(0, (percent - 60) / 40));

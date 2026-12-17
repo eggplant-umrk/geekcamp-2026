@@ -22,10 +22,11 @@ const tableNames = Object.values(schema)
   .sort();
 
 describe("表の RLS と権限", () => {
-  it("schema の表は 6 つ", () => {
+  it("schema の表は 7 つ", () => {
     expect(tableNames).toEqual([
       "ai_usage",
       "diagnoses",
+      "diagnosis_attempts",
       "diagnosis_requests",
       "events",
       "ingest_runs",
@@ -40,7 +41,10 @@ describe("表の RLS と権限", () => {
   });
 
   it("どの表からも、anon と authenticated の権限を外している", () => {
-    const revoke = /REVOKE ALL ON TABLE ([^\n]+) FROM %I/.exec(allSql)?.[1] ?? "";
+    // 0003 と 0004 の両方の REVOKE を合わせて見る。
+    const revoke = [...allSql.matchAll(/REVOKE ALL ON TABLE ([^\n]+) FROM %I/g)]
+      .map((match) => match[1])
+      .join(" ");
     for (const name of tableNames) expect(revoke).toContain(`"${name}"`);
     expect(allSql).toContain("ARRAY['anon', 'authenticated']");
   });

@@ -10,7 +10,7 @@ vi.mock("@/lib/progress", () => ({
   finishingPercent: () => 0,
   gatherStrength: () => 0,
   reducedMotionProgress: () => ({ percent: 0, complete: false }),
-  statusLine: () => "",
+  waitingLine: () => "",
   waitingPercent: () => 0,
 }));
 

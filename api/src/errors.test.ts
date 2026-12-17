@@ -109,11 +109,12 @@ describe("エラーの返事は、形と決まった文で返る", () => {
     await expectError(await post(makeApp(), big), 413, "payload_too_large");
   });
 
-  it("422・429・502 は、DiagnosisError の code の文で返り、内部の理由は出ない", async () => {
-    const cases: [DiagnosisErrorCode, 422 | 429 | 502][] = [
+  it("409・422・429・502 は、DiagnosisError の code の文で返り、内部の理由は出ない", async () => {
+    const cases: [DiagnosisErrorCode, 409 | 422 | 429 | 502][] = [
       ["no_evidence", 422],
       ["rate_limited", 429],
       ["rate_limited_hourly", 429],
+      ["diagnosis_in_progress", 409],
       ["github_unavailable", 502],
       ["ai_failed", 502],
       ["ai_invalid", 502],
@@ -146,18 +147,19 @@ describe("エラーの返事は、形と決まった文で返る", () => {
 });
 
 describe("code の一覧", () => {
-  it("DiagnosisError の code は、すべて一覧にあり、状態は 422・429・502", () => {
+  it("DiagnosisError の code は、すべて一覧にあり、状態は 409・422・429・502", () => {
     const codes: DiagnosisErrorCode[] = [
       "no_evidence",
       "rate_limited",
       "rate_limited_hourly",
+      "diagnosis_in_progress",
       "github_unavailable",
       "ai_failed",
       "ai_invalid",
     ];
     for (const code of codes) {
       expect(ERROR_CODES).toContain(code);
-      expect([422, 429, 502]).toContain(new DiagnosisError(code).status);
+      expect([409, 422, 429, 502]).toContain(new DiagnosisError(code).status);
     }
   });
 });

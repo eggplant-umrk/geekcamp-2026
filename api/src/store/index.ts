@@ -6,7 +6,7 @@ import { findSameSavedPraise, type SavePraiseResult } from "./notebook";
 export interface DiagnosisStore {
   /** 利用者のいちばん新しい診断。無ければ null。 */
   getLatest(userId: string): Promise<Diagnosis | null>;
-  /** 診断を保存する。 */
+  /** 診断を保存する。同じ ID の診断が既にあれば、何もしない。 */
   save(diagnosis: Diagnosis): Promise<void>;
   /** 利用者の話せるネタ帳。無ければ空のネタ帳を返す。 */
   getNotebook(userId: string): Promise<Notebook>;
@@ -51,7 +51,9 @@ export function createMemoryStore(seed: MemoryStoreSeed = {}): DiagnosisStore {
       return latest;
     },
     async save(diagnosis) {
-      add(diagnosis);
+      // 送り直しで同じ診断をもう一度返すときは、入れ直さない。
+      const same = (diagnoses.get(diagnosis.userId) ?? []).some((item) => item.id === diagnosis.id);
+      if (!same) add(diagnosis);
     },
     async getNotebook(userId) {
       return notebooks.get(userId) ?? emptyNotebook(userId);

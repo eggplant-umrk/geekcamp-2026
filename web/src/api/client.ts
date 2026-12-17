@@ -18,6 +18,8 @@ import { hc } from "hono/client";
 import { createDemoBackend, createDemoFetchers, parseDemoOptions } from "../demo/backend";
 import { ApiError } from "./errors";
 import { apiBaseUrl, apiMode, currentSearch } from "./mode";
+import { newRequestId, SendFailedError, type SendStage, sendWithRecovery } from "./resend";
+import { setSendStage } from "./sendStatus";
 import { type AccessTokenProvider, currentAccessToken, notifyUnauthorized } from "./session";
 
 // 登録の口は session.ts にある。前からの読み込み先（client.ts）でも使えるように、ここからも出す。
@@ -77,6 +79,12 @@ async function parseResponse<T>(
 export function createFetchers(
   api: ReturnType<typeof createApiClient>,
   getAccessToken?: AccessTokenProvider,
+  options: {
+    /** 診断の要求を送っている段階（送っている・送り直している）を知らせる口。 */
+    onSendStage?: (stage: SendStage) => void;
+    /** 要求ごとの ID を作る。テストで決まったものを渡す。 */
+    newRequestId?: () => string;
+  } = {},
 ) {
   /** トークンがあれば Authorization: Bearer を付ける。 */
   async function authOptions(): Promise<{ headers: Record<string, string> }> {
@@ -101,8 +109,25 @@ export function createFetchers(
       return parseResponse(response, QuestionListSchema);
     },
     /** 診断を作る（POST /api/diagnoses。201）。ログインが要る。 */
+    // 落ちた（Cloudflare の CPU の上限・つながらない）ときは、同じ requestId で 1 回だけ自動で送り直す。
+    // api は同じ requestId の要求を 2 回数えない・AI を 2 回呼ばない。2 回目も落ちたら、今のエラーの画面を出す。
     async createDiagnosis(request: CreateDiagnosisRequest): Promise<Diagnosis> {
-      const response = await api.api.diagnoses.$post({ json: request }, await authOptions());
+      const requestId = (options.newRequestId ?? newRequestId)();
+      const send = async () =>
+        api.api.diagnoses.$post({ json: request, query: { requestId } }, await authOptions());
+      let response: Response;
+      try {
+        response = await sendWithRecovery(
+          [
+            { stage: "sending", send },
+            { stage: "retrying", send },
+          ],
+          options.onSendStage,
+        );
+      } catch (error) {
+        if (error instanceof SendFailedError) throw new ApiError(COMMUNICATION_FAILED_MESSAGE, 0);
+        throw error;
+      }
       return parseResponse(response, DiagnosisSchema);
     },
     /** ほめた点をネタ帳に保存する（POST /api/notebook。200 も 201 も成功）。ログインが要る。 */
@@ -130,7 +155,9 @@ function createDemoApiFetchers(): Fetchers {
 // queryFn に渡すので、引数なしの関数として出す（react-query が引数を渡しても影響しない）。
 // demo のときは、外へ問い合わせず、見本（web/src/demo/）を返す。fetch も MSW も使わない。
 const fetchers: Fetchers =
-  apiMode === "demo" ? createDemoApiFetchers() : createFetchers(client, currentAccessToken);
+  apiMode === "demo"
+    ? createDemoApiFetchers()
+    : createFetchers(client, currentAccessToken, { onSendStage: setSendStage });
 
 /** いちばん新しい診断の結果を取る。 */
 export const fetchLatestDiagnosis = (): Promise<Diagnosis> => fetchers.fetchLatestDiagnosis();

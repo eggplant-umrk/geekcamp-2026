@@ -44,7 +44,8 @@ export function createDrizzleDiagnosisStore<TSchema extends Record<string, unkno
       return row ? rowToDiagnosis(row) : null;
     },
     async save(diagnosis) {
-      await db.insert(diagnoses).values(diagnosisToRow(diagnosis));
+      // 送り直しで同じ診断をもう一度返すときは、入れ直さない（同じ ID の行があれば何もしない）。
+      await db.insert(diagnoses).values(diagnosisToRow(diagnosis)).onConflictDoNothing();
     },
     getNotebook,
     async getById(userId, diagnosisId): Promise<Diagnosis | null> {

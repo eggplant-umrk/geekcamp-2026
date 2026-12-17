@@ -55,6 +55,7 @@ describe("api のとき web が api/ を型どおりに呼べる", () => {
     const { api, calls } = createTestApi();
     const response = await api.api.diagnoses.$post({
       json: { githubLogin: "example-sophomore", interests: ["web"] },
+      query: {},
     });
     expect(response.status).toBe(201);
     expect(DiagnosisSchema.safeParse(await response.json()).success).toBe(true);

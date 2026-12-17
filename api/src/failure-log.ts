@@ -23,13 +23,22 @@ export type FailureReason =
   | "jwks_fetch_failed"
   | `env_missing:${string}`
   | "praise_level_mention"
-  | "praise_json_key";
+  | "praise_json_key"
+  | "attempts_unavailable"
+  | "attempt_replayed";
 
 /** 出してよい理由の形（許可の一覧）。環境変数の名前は大文字・数字・_ と区切りのカンマだけ。 */
 export const FAILURE_REASON_PATTERN =
-  /^(claude_http_[0-9]{3}|claude_timeout|claude_request_failed|claude_invalid_output|github_http_[0-9]{3}|github_timeout|github_connect_failed|github_bad_json|github_bad_shape|github_graphql_errors|github_unknown|jwks_fetch_failed|praise_level_mention|praise_json_key|env_missing:[A-Z][A-Z0-9_]*(,[A-Z][A-Z0-9_]*)*)$/;
+  /^(claude_http_[0-9]{3}|claude_timeout|claude_request_failed|claude_invalid_output|github_http_[0-9]{3}|github_timeout|github_connect_failed|github_bad_json|github_bad_shape|github_graphql_errors|github_unknown|jwks_fetch_failed|praise_level_mention|praise_json_key|attempts_unavailable|attempt_replayed|env_missing:[A-Z][A-Z0-9_]*(,[A-Z][A-Z0-9_]*)*)$/;
 
-export type FailureArea = "claude" | "github" | "auth" | "config" | "praise" | "unknown";
+export type FailureArea =
+  | "claude"
+  | "github"
+  | "auth"
+  | "config"
+  | "praise"
+  | "attempt"
+  | "unknown";
 
 /** 理由の種類から、どこで起きたか（area）を決める。 */
 export function failureArea(reason: string): FailureArea {
@@ -38,6 +47,7 @@ export function failureArea(reason: string): FailureArea {
   if (reason.startsWith("jwks_")) return "auth";
   if (reason.startsWith("env_missing:")) return "config";
   if (reason.startsWith("praise_")) return "praise";
+  if (reason.startsWith("attempt")) return "attempt";
   return "unknown";
 }
 
@@ -69,8 +79,8 @@ export function reportFailure(request: object, reason: string): void {
 export function failureLine(requestId: string, reason: string): string {
   const safe = FAILURE_REASON_PATTERN.test(reason) ? reason : "unknown";
   return JSON.stringify({
-    // praise_ は失敗ではなく知らせ（診断は通っている）。
-    type: safe.startsWith("praise_") ? "notice" : "failure",
+    // praise_ と attempt_replayed は失敗ではなく知らせ（診断は通っている）。
+    type: safe.startsWith("praise_") || safe === "attempt_replayed" ? "notice" : "failure",
     requestId,
     area: failureArea(safe),
     reason: safe,
