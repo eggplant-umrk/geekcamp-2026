@@ -37,7 +37,7 @@ export function buildSystemPrompt(): string {
 
 /**
  * AI に渡す JSON の中身。ほめる文を書くのに使わない項目は落とす（入力のトークンを減らす）。
- * - 根拠：url・repoFullName（持ち主/名前。名前は title にある。持ち主の名前は落とす）・questionId（id と同じもの）を落とす
+ * - 根拠：url・repoFullName（持ち主/名前。名前は title にある。持ち主の名前は落とす）・questionId（id と同じもの）・questionText（title と同じ問いの文）を落とす
  * - レベル：ruleVersion を落とす。差分：previousDiagnosisId を落とす
  * - イベント：source・sourceEventId・url・fetchedAt を落とす
  * 根拠 ID とイベント ID は残す（答えの ID の実在は、落とす前の入力で確かめる）。
@@ -60,7 +60,7 @@ export function buildPromptPayload(input: PraisePromptInput) {
         return rest;
       }
       if (evidence.kind === "answer" || evidence.kind === "self_report") {
-        const { questionId: _questionId, ...rest } = evidence;
+        const { questionId: _questionId, questionText: _questionText, ...rest } = evidence;
         return rest;
       }
       const { url: _url, ...rest } = evidence;

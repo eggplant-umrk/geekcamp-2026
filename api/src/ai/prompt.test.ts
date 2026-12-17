@@ -18,6 +18,7 @@ describe("AI に渡す JSON", () => {
       '"url"',
       '"repoFullName"',
       '"questionId"',
+      '"questionText"',
       '"ruleVersion"',
       '"previousDiagnosisId"',
       '"sourceEventId"',
@@ -82,5 +83,43 @@ describe("外から来た文の守り", () => {
     for (const tag of event?.tags ?? []) expect(tag.length).toBeLessThanOrEqual(30);
     // ID は切らない（答えの ID の確かめに使う）。
     expect(event?.id).toBe(first.id);
+  });
+});
+
+describe("問いの文の重なりを落とす", () => {
+  const answerEvidence = {
+    id: "ev_answer_q1",
+    kind: "answer" as const,
+    title: "最近つくったものは？",
+    occurredAt: "2026-12-01T00:00:00.000Z",
+    questionId: "q1",
+    questionText: "最近つくったものは？",
+    answerText: "家計簿アプリ",
+  };
+  const selfReportEvidence = {
+    id: "ev_self_report_articles",
+    kind: "self_report" as const,
+    title: "記事は何本書いた？",
+    occurredAt: "2026-12-01T00:00:00.000Z",
+    metric: "articles" as const,
+    count: 2,
+    questionId: "q2",
+    questionText: "記事は何本書いた？",
+    answerText: "1〜2 本",
+  };
+
+  it("answer と self_report には questionText が無く、title・answerText・id が残る", () => {
+    const evidences = [answerEvidence, selfReportEvidence];
+    const before = structuredClone(evidences);
+    const payload = buildPromptPayload({ ...input, evidences });
+    for (const [i, item] of payload.evidences.entries()) {
+      expect(item).not.toHaveProperty("questionText");
+      expect(item).not.toHaveProperty("questionId");
+      expect(item.id).toBe(before[i]?.id);
+      expect(item).toHaveProperty("title", before[i]?.title);
+      expect(item).toHaveProperty("answerText", before[i]?.answerText);
+    }
+    // 元の入力は書き換えない（根拠 ID の確かめは元の evidences でする）。
+    expect(evidences).toEqual(before);
   });
 });
