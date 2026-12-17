@@ -1,4 +1,4 @@
-// VITE_API_MODE と VITE_API_BASE_URL を読むのは、web/src/api/ のこのファイルだけ。
+// VITE_API_MODE・VITE_API_BASE_URL・VITE_API_FALLBACK_URL を読むのは、web/src/api/ のこのファイルだけ。
 
 /** 取得先。mock = MSW の見本、api = 本物の api/、demo = 発表用の見本（外へ問い合わせない）。 */
 export type ApiMode = "mock" | "api" | "demo";
@@ -30,6 +30,13 @@ export const apiMode: ApiMode = resolveApiMode(
 /** API の置き場所。mock と demo のときは空（外へは問い合わせない）。 */
 export const apiBaseUrl: string =
   apiMode === "api" ? (import.meta.env.VITE_API_BASE_URL ?? "") : "";
+
+/**
+ * 予備の診断の口（Supabase Edge Functions）の置き場所。api のときだけ。無い・空なら予備は使わない。
+ * 診断を作る要求（POST /api/diagnoses）だけが使う。ほかの取得はいつも apiBaseUrl。
+ */
+export const apiFallbackUrl: string =
+  apiMode === "api" ? (import.meta.env.VITE_API_FALLBACK_URL ?? "").trim() : "";
 
 /** いまの URL の ?～ の部分。demo の見本の 2 人の切り替え（?demo=freshman など）に使う。 */
 export function currentSearch(): string {

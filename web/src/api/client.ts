@@ -17,7 +17,7 @@ import {
 import { hc } from "hono/client";
 import { createDemoBackend, createDemoFetchers, parseDemoOptions } from "../demo/backend";
 import { ApiError } from "./errors";
-import { apiBaseUrl, apiMode, currentSearch } from "./mode";
+import { apiBaseUrl, apiFallbackUrl, apiMode, currentSearch } from "./mode";
 import { newRequestId, SendFailedError, type SendStage, sendWithRecovery } from "./resend";
 import { setSendStage } from "./sendStatus";
 import { type AccessTokenProvider, currentAccessToken, notifyUnauthorized } from "./session";
@@ -84,6 +84,11 @@ export function createFetchers(
     onSendStage?: (stage: SendStage) => void;
     /** 要求ごとの ID を作る。テストで決まったものを渡す。 */
     newRequestId?: () => string;
+    /**
+     * 予備の診断の口（Supabase Edge Functions）。渡すと、Cloudflare に 2 回送っても落ちたときだけ、
+     * 同じ requestId でここに 1 回送る（api は同じ requestId を 2 回数えない）。
+     */
+    fallbackApi?: ReturnType<typeof createApiClient>;
   } = {},
 ) {
   /** トークンがあれば Authorization: Bearer を付ける。 */
@@ -113,14 +118,18 @@ export function createFetchers(
     // api は同じ requestId の要求を 2 回数えない・AI を 2 回呼ばない。2 回目も落ちたら、今のエラーの画面を出す。
     async createDiagnosis(request: CreateDiagnosisRequest): Promise<Diagnosis> {
       const requestId = (options.newRequestId ?? newRequestId)();
-      const send = async () =>
-        api.api.diagnoses.$post({ json: request, query: { requestId } }, await authOptions());
+      const sendTo = (target: ReturnType<typeof createApiClient>) => async () =>
+        target.api.diagnoses.$post({ json: request, query: { requestId } }, await authOptions());
+      const send = sendTo(api);
       let response: Response;
       try {
         response = await sendWithRecovery(
           [
             { stage: "sending", send },
             { stage: "retrying", send },
+            ...(options.fallbackApi
+              ? [{ stage: "fallback" as const, send: sendTo(options.fallbackApi) }]
+              : []),
           ],
           options.onSendStage,
         );
@@ -157,7 +166,10 @@ function createDemoApiFetchers(): Fetchers {
 const fetchers: Fetchers =
   apiMode === "demo"
     ? createDemoApiFetchers()
-    : createFetchers(client, currentAccessToken, { onSendStage: setSendStage });
+    : createFetchers(client, currentAccessToken, {
+        onSendStage: setSendStage,
+        ...(apiFallbackUrl ? { fallbackApi: createApiClient(apiFallbackUrl) } : {}),
+      });
 
 /** いちばん新しい診断の結果を取る。 */
 export const fetchLatestDiagnosis = (): Promise<Diagnosis> => fetchers.fetchLatestDiagnosis();

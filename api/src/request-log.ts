@@ -78,6 +78,8 @@ export interface RequestLogOptions {
   now?: () => number;
   /** 要求の ID を作る。省略すると crypto.randomUUID。 */
   newId?: () => string;
+  /** 答えた口（cloudflare・supabase）。渡すと、1 行のログに servedBy として残す。 */
+  servedBy?: string;
 }
 
 /**
@@ -109,6 +111,7 @@ export function createRequestLogMiddleware(options: RequestLogOptions): Middlewa
       status: c.res.status,
     };
     if (errorCode) line.errorCode = errorCode;
+    if (options.servedBy) line.servedBy = options.servedBy;
     options.sink(JSON.stringify(line));
   };
 }

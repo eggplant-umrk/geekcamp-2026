@@ -1,7 +1,7 @@
 import { app } from "@next-commit/api";
 import { DiagnosisSchema, ERROR_MESSAGES } from "@next-commit/shared";
 import { describe, expect, it } from "vitest";
-import { RETRYING_LINE, statusLine, waitingLine } from "../lib/progress";
+import { FALLBACK_LINE, RETRYING_LINE, statusLine, waitingLine } from "../lib/progress";
 import { ApiError, COMMUNICATION_FAILED_MESSAGE, createApiClient, createFetchers } from "./client";
 import { isPlatformFailure, type SendStage } from "./resend";
 
@@ -19,25 +19,36 @@ const cpuLimitResponse = () =>
 
 type Failure = "cpu" | "network" | Response;
 
-/** 前から順に failures を返し、尽きたら本物の app に流す。送った requestId と段階を覚える。 */
-function setup(failures: Failure[]) {
+/** 前から順に failures を返し、尽きたら本物の app に流す。送った requestId と段階と送り先を覚える。 */
+function setup(failures: Failure[], options: { fallback?: boolean } = {}) {
   const requestIds: (string | null)[] = [];
+  const hosts: string[] = [];
   const stages: SendStage[] = [];
   const queue = [...failures];
-  const api = createApiClient("http://localhost", async (input, init) => {
+  const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     requestIds.push(new URL(request.url).searchParams.get("requestId"));
+    hosts.push(new URL(request.url).host);
     const next = queue.shift();
     if (next === "network") throw new TypeError("Failed to fetch");
     if (next === "cpu") return cpuLimitResponse();
     if (next) return next;
-    return app.request(request);
-  });
+    return app.request(
+      new Request(
+        new URL(new URL(request.url).pathname + new URL(request.url).search, "http://localhost"),
+        request,
+      ),
+    );
+  };
+  const api = createApiClient("http://localhost", fetchImpl);
   const fetchers = createFetchers(api, undefined, {
     onSendStage: (stage) => stages.push(stage),
     newRequestId: () => REQUEST_ID,
+    ...(options.fallback
+      ? { fallbackApi: createApiClient("http://fallback.test", fetchImpl) }
+      : {}),
   });
-  return { fetchers, requestIds, stages };
+  return { fetchers, requestIds, stages, hosts };
 }
 
 describe("診断の要求の自動の送り直し", () => {
@@ -99,7 +110,55 @@ describe("診断の要求の自動の送り直し", () => {
   });
 });
 
+describe("予備の口（Supabase）への切り替え", () => {
+  it("Cloudflare に 2 回送っても落ちたら、同じ requestId で予備の口に 1 回送って診断を返す", async () => {
+    const { fetchers, requestIds, stages, hosts } = setup(["cpu", "cpu"], { fallback: true });
+    const diagnosis = await fetchers.createDiagnosis(body);
+    expect(DiagnosisSchema.safeParse(diagnosis).success).toBe(true);
+    expect(requestIds).toEqual([REQUEST_ID, REQUEST_ID, REQUEST_ID]);
+    expect(hosts).toEqual(["localhost", "localhost", "fallback.test"]);
+    expect(stages).toEqual(["sending", "retrying", "fallback"]);
+  });
+
+  it("Cloudflare の 2 回目で通れば、予備の口には送らない", async () => {
+    const { fetchers, hosts } = setup(["cpu"], { fallback: true });
+    await fetchers.createDiagnosis(body);
+    expect(hosts).toEqual(["localhost", "localhost"]);
+  });
+
+  it("api の決まったエラー（429）は、予備の口にも送らない", async () => {
+    const { fetchers, hosts } = setup(
+      [
+        Response.json(
+          { error: { code: "rate_limited", message: ERROR_MESSAGES.rate_limited } },
+          { status: 429 },
+        ),
+      ],
+      { fallback: true },
+    );
+    await expect(fetchers.createDiagnosis(body)).rejects.toBeInstanceOf(ApiError);
+    expect(hosts).toEqual(["localhost"]);
+  });
+
+  it("予備の口も落ちたら、今のエラーの画面（通信に失敗しました）", async () => {
+    const { fetchers, hosts } = setup(["cpu", "network", "cpu"], { fallback: true });
+    const error = await fetchers.createDiagnosis(body).catch((caught: unknown) => caught);
+    expect((error as ApiError).message).toBe(COMMUNICATION_FAILED_MESSAGE);
+    expect(hosts).toHaveLength(3);
+  });
+
+  it("予備の URL が無いときは、予備に送らない（今までどおり 2 回まで）", async () => {
+    const { fetchers, hosts } = setup(["cpu", "cpu", "cpu"]);
+    await expect(fetchers.createDiagnosis(body)).rejects.toBeInstanceOf(ApiError);
+    expect(hosts).toEqual(["localhost", "localhost"]);
+  });
+});
+
 describe("待ち時間の一言", () => {
+  it("予備の口に送っている間は、その一言を出す", () => {
+    expect(waitingLine(50, "fallback")).toBe(FALLBACK_LINE);
+  });
+
   it("送り直している間は、数字に関係なく送り直しの一言を出す", () => {
     expect(waitingLine(10, "retrying")).toBe(RETRYING_LINE);
     expect(waitingLine(90, "retrying")).toBe(RETRYING_LINE);

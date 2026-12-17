@@ -207,3 +207,73 @@ pnpm exec wrangler deployments list
 | Pages の画面で押す（作り直し） | 1 | 6 |
 
 - 5（Worker の確かめ）と 7（画面の確かめ）は、URL が分かれば、相談役やリーダーが代わりにできる
+- 11（予備の口）の梅澤の操作：ログインの許可 1 回（11-1）・秘密の値を貼る 2 つ（11-2）・Pages で保存と作り直しを押す（11-5）
+
+## 11. 予備の口（Supabase Edge Functions。2026/12/17 に足した）
+
+ふだんは Cloudflare の Worker が診断を作る。画面が Cloudflare に 2 回送っても落ちた（CPU の上限の Error 1102・つながらない）ときだけ、画面が同じ要求をもう 1 回、予備の口に送る。
+
+- 予備の口が受けるのは、診断を作る `POST /api/diagnoses` だけ。ほかの道は 404
+- 中身は Cloudflare と同じ `api/src/` のコード（入口だけ `api/src/edge.ts` と `supabase/functions/nobishiro-fallback/index.ts`）。回数の上限・全員の上限・同じ要求を 2 回数えない記録は、同じ DB で数える
+- どちらで答えたかは、1 行のログの `servedBy` と、DB の `diagnosis_attempts.served_by`（`cloudflare` か `supabase`）に残る
+- 置き場所（秘密の値ではない）：`https://frelvpcphsualomihkzc.supabase.co/functions/v1/nobishiro-fallback`
+- 予備の口の画面のログは、Supabase の画面の Edge Functions → nobishiro-fallback → Logs（要確認）
+
+### 11-1. Supabase にログインする【ログイン】（梅澤。押す 1 回）
+
+リポジトリのいちばん上のフォルダで打つ。ブラウザが開くので、許可を押す。
+
+```powershell
+pnpm dlx supabase login
+```
+
+### 11-2. 秘密の値を入れる【貼る】（梅澤）
+
+Supabase の画面で、プロジェクト nobishiro → Edge Functions → Secrets（要確認）を開き、次の名前で足す。値は Cloudflare の Worker に入れたものと同じ。
+
+| 名前 | 値 | 秘密か |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Claude の API キー | 秘密（梅澤が貼る） |
+| `GITHUB_TOKEN` | GitHub のトークン | 秘密（梅澤が貼る） |
+| `ALLOWED_ORIGIN` | `https://nobishiro-m79.pages.dev` | 秘密ではない |
+
+- `SUPABASE_URL` と DB の接続（`SUPABASE_DB_URL`）は、Supabase が Edge Functions に自分で入れるので、足さなくてよい
+- Cloudflare と同じ接続プーラーを使いたいときだけ、`DATABASE_URL` も足す（値は Worker と同じ。秘密）
+
+### 11-3. 予備の口を出す【デプロイ】（リーダー。梅澤の了承のあと）
+
+```powershell
+pnpm --filter @next-commit/api run build:edge
+```
+
+```powershell
+pnpm dlx supabase functions deploy nobishiro-fallback --project-ref frelvpcphsualomihkzc --no-verify-jwt --use-api
+```
+
+- 1 つ目で `supabase/functions/nobishiro-fallback/bundle.mjs` ができる（commit しない）
+- `--no-verify-jwt`：ログインの確かめは、Cloudflare と同じく api のコードがする（Supabase の門で確かめると、CORS の下調べが通らないため）
+
+### 11-4. 予備の口を確かめる（リーダー）
+
+```powershell
+curl.exe -s -i -X OPTIONS https://frelvpcphsualomihkzc.supabase.co/functions/v1/nobishiro-fallback/api/diagnoses -H "Origin: https://nobishiro-m79.pages.dev" -H "Access-Control-Request-Method: POST"
+```
+
+- `Access-Control-Allow-Origin: https://nobishiro-m79.pages.dev` が返れば、CORS は合っている
+- ログインなしの `POST` が 401、`/api/health` が 404 になること
+
+### 11-5. 画面に予備の口を教える（梅澤が保存を押す）
+
+Pages の Settings →「Variables and secrets」→「Add」で、次を 1 つ足し、窓の中の「Save」を押す。そのあと Deployments の Production の行の「Details」→「Manage deployment」→「Retry deployment」で作り直す（6 と同じ）。
+
+| 名前 | 値 |
+|---|---|
+| `VITE_API_FALLBACK_URL` | `https://frelvpcphsualomihkzc.supabase.co/functions/v1/nobishiro-fallback`（最後に `/` を付けない） |
+
+- 相談役がブラウザで、入力の手前まで進めてもよい（梅澤が確かめて保存を押す）
+
+### 11-6. 元に戻す
+
+- **画面が予備の口を使わないようにする（いちばん早い）**：Pages の `VITE_API_FALLBACK_URL` を消して（または空にして）、作り直す。画面は Cloudflare に 2 回送るだけになる（今までどおり）
+- 予備の口そのものは、残しておいても、画面から呼ばれなければ動かない。消すとき（`supabase functions delete`）は、先に梅澤に聞く
+- Cloudflare の Worker は、予備の口を足しても何も変わらない
