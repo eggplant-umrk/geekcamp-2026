@@ -106,7 +106,8 @@ export function App() {
               );
             })}
           </nav>
-          <LogoutLink className="text-background/55 hover:text-background" />
+          {/* 押せる高さは 44px にし、帯の高さは変えない（ナビと同じく -my-3 で打ち消す）。 */}
+          <LogoutLink className="-my-3 min-h-11 text-background/55 hover:text-background" />
         </div>
       </header>
       {/* 診断の結果は「Lv」を 24px 上へ寄せるので、帯に重ならないように上の余白を広くとる。 */}
