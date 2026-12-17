@@ -98,6 +98,28 @@ function makeWriter(limiter?: UsageLimiter) {
 }
 
 describe("writePraise", () => {
+  it("出力が上限で切れた（stop_reason が max_tokens）ら作り直し、通れば知らせ praise_max_tokens_retried を付ける", async () => {
+    replies = [
+      json({ ...toolUseResponse({ praises: [] }), stop_reason: "max_tokens" }),
+      json(toolUseResponse(goodBody)),
+    ];
+    const result = await makeWriter().writePraise(input);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.attempts).toBe(2);
+      expect(result.notices).toContain("praise_max_tokens_retried");
+    }
+    expect(requests).toHaveLength(2);
+  });
+
+  it("2 回とも上限で切れたら、理由の種類は claude_max_tokens（形の誤りと分ける）", async () => {
+    const cut = json({ ...toolUseResponse({ praises: [] }), stop_reason: "max_tokens" });
+    replies = [cut, cut];
+    const result = await makeWriter().writePraise(input);
+    expect(result.ok).toBe(false);
+    if (!result.ok && !result.limited) expect(result.failureReason).toBe("claude_max_tokens");
+  });
+
   it("正しい返事なら ok で、attempts は 1、model は AI_MODEL", async () => {
     replies = [json(toolUseResponse(goodBody))];
     const result = await makeWriter().writePraise(input);
@@ -268,7 +290,7 @@ describe("本物の書き手のつなぎ（キャッシュ・上限・モデル�
     expect(Array.isArray(body.system)).toBe(true);
     expect(body.system[0]?.cache_control).toEqual({ type: "ephemeral" });
     expect(body.max_tokens).toBe(AI_MAX_TOKENS);
-    expect(AI_MAX_TOKENS).toBe(1500);
+    expect(AI_MAX_TOKENS).toBe(2000);
     expect(DAILY_CALL_LIMIT).toBe(10);
     expect(body.model).toBe("claude-sonnet-5-5");
   });
