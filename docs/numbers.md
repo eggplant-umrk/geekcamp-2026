@@ -37,6 +37,23 @@
   - 本物の Workers の CPU の時間は測っていない（12/16 の 18 時に出したあと、Cloudflare の画面の Metrics で見る。`docs/deploy-steps.md` の 7 の 4）
 - 1 回の診断で使う外への通信：Supabase の鍵（JWKS）・GitHub・Claude（作り直しを入れて 2 回まで）・DB（3 本まで）。50 と 6 の枠に収まる
 
+## 本番の CPU と起動の時間（2026/12/17）
+
+- 本番の Metrics（直近 24 時間。相談役が Cloudflare の画面で読んだ値。2026/12/17）：CPU time P99 が 97 ms、Startup time が 284 ms、エラー 0%。無料の枠の目安は、1 回 10 ms
+- 手元で測った起動のとき（モジュールを読み込む時間）。測り方：`pnpm exec wrangler deploy --dry-run --outdir <一時フォルダ>` で作った bundle を、node（v24）で 1 つずつ別のプロセスで読み込み、`performance.now()` の差を取る。前と後を交互に 60 回ずつ、2 セット。値は中央値（最小）。Windows の PC で、ほかの作業が動いている中の値なので、ぶれる。本物の Workers の Startup time（284 ms）とは同じ値にならない
+  - 前（`src/index.ts` が入り口）：125 ms と 149 ms（最小 106 ms と 108 ms）
+  - 後（`src/worker.ts` が入り口。見本の JSON・見本の取得・見本のメモリの保存・見本の app を、本番の入り口から外した）：94 ms と 117 ms（最小 80 ms と 82 ms）。約 2 割から 3 割減
+  - bundle の大きさ（dry-run）：前 2656.53 KiB（gzip 461.13 KiB）→ 後 2622.59 KiB（gzip 454.76 KiB）。34 KiB 減
+- 起動のときの時間の内訳（`node --cpu-prof`、前の bundle）：全部で約 190 ms のうち、読み込んで構文を解析する時間が約 90 ms、評価が約 56 ms（うち zod が約 32 ms。shared の Zod とルートの Zod を作る時間を含む）。残りは node の内部
+- bundle の部品ごとの大きさ（後。`--metafile`）：@anthropic-ai/sdk 1192 KiB・zod 764 KiB（うち 64 言語分の文言 364 KiB）・drizzle-orm 218 KiB・api/ 自分のコード約 90 KiB・postgres 83 KiB・hono 67 KiB・zod-to-openapi 64 KiB
+- 口ごとの CPU（手元・node。Claude・GitHub・DB は偽物で、待ち時間は入らない。`performance.now()`。7 回のプロセスの中央値）
+  - 本番の入り口の fetch、GET /api/health（偽の env。DB の接続を作る・Claude の client を作る・app を作る込み）：1 回目 12 ms、2 回目 1.9 ms、3 回目以降 1.2 ms
+  - 本番の入り口の fetch、GET /api/questions：1 回目 1.2 ms、3 回目以降 0.8 ms
+  - 見本の診断（app を作る ＋ POST /api/diagnoses。偽の書き手・見本の取得・メモリの保存）：1 回目 16 ms、2 回目 2.9 ms、3 回目以降 1.6 ms
+  - Cron の取り込み（偽の掲示板・メモリの保存）：1 回目 3.1 ms、2 回目 0.4 ms、3 回目以降 0.2 ms
+  - 口ごとの CPU は、この PR では変えていないので、前と後は同じ。1 回目が大きいのは、V8 が最初に関数を解析するため（isolate が使い回されれば 2 回目以降の値）
+  - 本物の Workers の P99（97 ms）は、手元の偽物では出ない。外への通信の返事の解析・DB の接続（postgres の認証）・TLS・JWT の確かめが入るため。ここでは測れていない
+
 ## イベントの取り込み（チャレンジ掲示板）
 
 - 1 回の取り込みで保存する件数の上限：200 件（仮。2026/12/16。開始が近いものから残す。今の掲示板の全件 161 件を通すと 32 件が入る）
