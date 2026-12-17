@@ -2,12 +2,12 @@
 
 Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は梅澤。
 
-- 入り口は `src/index.ts`。default export が Workers の `{ fetch, scheduled }`（本番）
+- 入り口は `src/worker.ts`（`wrangler.jsonc` の main）。default export が Workers の `{ fetch, scheduled }`（本番）。`src/index.ts` は手元・テスト・web/ の型用で、同じ default export を書き出し直している
 - データの形は `shared/` の Zod を使う。ここに同じ形を書き直さない
 - 道ごとの説明（送るもの・返るもの・エラー）は `docs/api.md`。機械が読む版は `GET /api/doc`
 - デプロイの設定は `wrangler.jsonc`（デプロイとログインは、先に梅澤に聞く）。秘密は `wrangler secret put` で入れ、値は書かない
 
-## 本番の入り口（`src/index.ts`・`src/production.ts`）
+## 本番の入り口（`src/worker.ts`・`src/production.ts`）
 
 - default export は `{ fetch(request, env, ctx), scheduled(controller, env, ctx) }`。`createProductionApp(env)` が env から本物の部品（Drizzle の保存・DB の回数の上限・本物の Claude・本物の GitHub・本物の Supabase の確かめ）を組み立てる。DB の接続はリクエストごとに作る
 - 環境変数（名前だけ）：`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN`・`CONNPASS_API_KEY`（取り込みだけ）。欠けていたら見本に戻らず、全部の道で 503（`code: misconfigured`、足りない名前だけ。値は出さない）。scheduled は欠けていれば投げる
