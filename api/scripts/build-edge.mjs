@@ -30,10 +30,14 @@ const result = await esbuild.build({
   outfile,
   bundle: true,
   format: "esm",
-  platform: "node",
+  // platform を "node" にすると、esbuild が "node" の分かれ道を自分で足し、Anthropic の SDK が Node 用の部品
+  // （node:worker_threads・node:child_process を読む）を選ぶ。Supabase Edge Functions では Worker 系が使えず、
+  // 起動の時点で落ちた（2026/12/17）。"neutral" にして、SDK はどこでも動く部品（neutral）を選ぶようにする。
+  platform: "neutral",
   target: "es2022",
-  // postgres は Workers 用（cloudflare:sockets）ではなく、node 用（node:net）を使う。
-  conditions: ["import", "module", "default"],
+  // postgres は "import"（node:net を使う src/）を選ぶ。Workers 用（"workerd"、cloudflare:sockets）は選ばない。
+  // "module" は入れない（SDK の Node 用の部品を選んでしまうため）。
+  conditions: ["import", "default"],
   mainFields: ["module", "main"],
   // CommonJS のパッケージの require を、Deno でも動くようにする。
   banner: {
