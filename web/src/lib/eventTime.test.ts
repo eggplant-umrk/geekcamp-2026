@@ -16,6 +16,15 @@ describe("formatEventStart", () => {
     expect(formatEventStart("2027-01-14T20:00:00Z")).toBe("1/15（金）05:00");
   });
 
+  it("時刻なし（日本時間の 0:00）は、日付だけを出す", () => {
+    expect(formatEventStart("2027-01-15T00:00:00+09:00")).toBe("1/15（金）");
+    expect(formatEventStart("2027-01-14T15:00:00Z")).toBe("1/15（金）");
+  });
+
+  it("0:00 でなければ、0 時台でも時刻を出す", () => {
+    expect(formatEventStart("2027-01-15T00:30:00+09:00")).toBe("1/15（金）00:30");
+  });
+
   it("日時として読めない文字は、そのまま返す", () => {
     expect(formatEventStart("未定")).toBe("未定");
   });
