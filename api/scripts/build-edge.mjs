@@ -41,7 +41,7 @@ const result = await esbuild.build({
   mainFields: ["module", "main"],
   // 頭に入れるもの（まとめたファイルの中で、いちばん先に動く）。
   // - CommonJS のパッケージの require を、Deno でも動くようにする。
-  // - postgres（src/）は Node の全体の名前（Buffer・process・setImmediate・global）をそのまま使う。
+  // - postgres（src/）は Node の全体の名前（Buffer・process・setImmediate・clearImmediate・global）をそのまま使う。
   //   Supabase Edge Functions にはこれが無く、起動の時点で「Buffer is not defined」で落ちた（2026/12/17）。
   //   node: の部品から読み、無いときだけ全体に置く。
   banner: {
@@ -49,11 +49,12 @@ const result = await esbuild.build({
       'import { createRequire as __createRequire } from "node:module";',
       'import { Buffer as __Buffer } from "node:buffer";',
       'import __process from "node:process";',
-      'import { setImmediate as __setImmediate } from "node:timers";',
+      'import { clearImmediate as __clearImmediate, setImmediate as __setImmediate } from "node:timers";',
       "const require = __createRequire(import.meta.url);",
       "globalThis.Buffer ??= __Buffer;",
       "globalThis.process ??= __process;",
       "globalThis.setImmediate ??= __setImmediate;",
+      "globalThis.clearImmediate ??= __clearImmediate;",
       "globalThis.global ??= globalThis;",
     ].join("\n"),
   },
