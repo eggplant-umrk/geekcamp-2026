@@ -40,7 +40,7 @@
 
 1. `/?demo=freshman&step=0#/`（はじめの画面）
 2. `/?demo=freshman&step=1#/diagnosis`（1 回目）
-3. `/?demo=freshman#/diagnosis`（3 回目。赤い画面の演出。開き直すたびに出るかは未確認）
+3. `/?demo=freshman#/diagnosis`（3 回目。赤い画面「2 → 3」が約 1.5 秒出る。開き直すたびに出る。2026/12/18 にリーダーが手元の見本で確かめた）
 4. `/?demo=freshman#/notebook`（話せるネタ帳）
 5. 予備：`/?demo=sophomore#/diagnosis`（2 年生。Lv3 → 4）
 
