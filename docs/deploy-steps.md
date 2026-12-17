@@ -220,7 +220,7 @@ pnpm exec wrangler deployments list
 - 予備の口の画面のログは、Supabase の画面の Edge Functions → nobishiro-fallback → Logs（要確認）
 - 予備の口も落ちたら、画面は今までのエラーの画面（通信に失敗しました）を出す
 - 救えない場面：Cloudflare が AI を呼んでいる途中で落ちたときは、予備の口は 409（`diagnosis_in_progress`）を返す。AI を 2 回呼ばない決まりのため（少し待って押し直せば、前の結果か新しい診断になる）
-- 予備の口の上限（Supabase の公式の文書 https://supabase.com/docs/guides/functions/limits 、2026/12/17 に読んだ）：CPU は 1 回 2 秒、壁時計は無料で 150 秒、メモリ 256MB、関数の大きさは CLI でまとめたとき 20MB まで（今のまとめは約 2.8MB）
+- 予備の口にも CPU の時間などの上限がある（Cloudflare の無料の枠より広い）。数字は `docs/numbers.md` の「予備の口（Supabase Edge Functions）の上限」
 
 ### 11-1. Supabase にログインする【ログイン】（梅澤。押す 1 回）
 
@@ -297,13 +297,15 @@ Pages の Settings →「Variables and secrets」→「Add」で、次を 1 つ�
 $env:VITE_API_MODE="api"; $env:VITE_API_BASE_URL="http://localhost:8788"; $env:VITE_API_FALLBACK_URL="http://localhost:8789/nobishiro-fallback"; pnpm --filter web exec vite --port 5174 --strictPort
 ```
 
+- この 1 行は、打ったシェルに環境変数を残す。ほかの画面（`pnpm dev`）は、新しいシェルで立てる
+- 再現するときは、同じ形の小さな口を 2 つ立てる（上の 8788・8789 の説明のとおり。スクリプトはリポジトリに入れていない）
 - ログインは、そのタブの sessionStorage（`nobishiro.auth.session`）に試し用のトークンを置いて通した。手元の 2 つの口は見本の利用者に固定で、トークンを見ない
 
 結果（2 回流して、2 回とも同じ）：
 
 | 順 | 送り先 | requestId | 結果 |
 |---|---|---|---|
-| 1 | 8788（Cloudflare の代わり） | 同じ | 503 |
+| 1 | 8788（Cloudflare の代わり） | 同じ（送り直しでも変わらない） | 503 |
 | 2 | 8788（送り直し） | 同じ | 503 |
 | 3 | 8789（予備の口） | 同じ | 201。画面に診断の結果が出た |
 
