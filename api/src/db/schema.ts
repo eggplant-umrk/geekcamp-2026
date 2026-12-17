@@ -1,5 +1,6 @@
 import type { AiOutput, Diagnosis, Event, SavedPraise } from "@next-commit/shared";
 import {
+  boolean,
   date,
   index,
   integer,
@@ -125,6 +126,8 @@ export const diagnosisAttempts = pgTable(
     requestId: text("request_id").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     servedBy: text("served_by").notNull(),
+    /** 1 時間の上限で数え済みか。数える前に落ちた・429 で止まった要求は、送り直しでもう一度数える。 */
+    hourlyCounted: boolean("hourly_counted").notNull().default(false),
     /** AI を呼び始めた時刻。2 つ目の要求が AI を呼ばないための目印。 */
     aiStartedAt: timestamp("ai_started_at", { withTimezone: true }),
     /** AI の出力（shared の AiOutput）。読むときに AiOutputSchema で確かめる。 */

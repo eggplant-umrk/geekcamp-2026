@@ -37,7 +37,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   no_evidence: "活動の根拠が見つからないので、診断を作れません。",
   rate_limited: "今日の診断はここまでです。明日また試してください。",
   rate_limited_hourly: "短い時間に何度も診断しました。少し時間をおいてから試してください。",
-  diagnosis_in_progress: "前に送った診断を、まだ作っています。少し待ってから結果を開いてください。",
+  diagnosis_in_progress:
+    "前に送った診断が、作っている途中で止まったか、まだ作っています。少し待ってから、もう一度「診断する」を押してください。",
   github_unavailable: "GitHub から活動を取れませんでした。少し待ってから試してください。",
   ai_failed: "AI の呼び出しに失敗しました。少し待ってから試してください。",
   ai_invalid: "AI の答えを診断にできませんでした。少し待ってから試してください。",

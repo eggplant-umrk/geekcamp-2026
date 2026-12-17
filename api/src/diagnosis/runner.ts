@@ -87,12 +87,19 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
 
       // 1 時間あたりの要求の上限。GitHub を呼ぶ前に数える（ここまででログイン・入力は確かめ済み）。
       // 送り直し（同じ requestId）は、前の要求で数え済みなので数えない。
-      if (
-        state.kind === "new" &&
-        deps.requestLimiter &&
-        !(await deps.requestLimiter.tryConsume(userId))
-      ) {
-        throw new DiagnosisError("rate_limited_hourly");
+      if (state.kind === "new") {
+        if (deps.requestLimiter && !(await deps.requestLimiter.tryConsume(userId))) {
+          throw new DiagnosisError("rate_limited_hourly");
+        }
+        // 数えたことを残す（429 で止まった要求は残さないので、同じ requestId でも次はまた数える）。
+        if (attempts && requestId) {
+          try {
+            await attempts.markCounted(userId, requestId);
+          } catch {
+            report?.("attempts_unavailable");
+            attempts = null;
+          }
+        }
       }
       // 回数が尽きた利用者は、GitHub も DB の重い読みも使う前に 429 にする。
       // AI の出力が残っている送り直しは、AI を呼ばないので見ない。

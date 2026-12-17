@@ -18,18 +18,20 @@ export const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 
 /** その requestId の、今の状態。 */
 export type AttemptState =
-  /** 初めての要求。いつもどおり数えて進む。 */
+  /** 初めての要求か、前の要求が 1 時間の上限で数える前に止まった。いつもどおり数えて進む。 */
   | { kind: "new" }
   /** 前の要求で診断まで作れた。その診断を返す（数えない・AI を呼ばない）。 */
   | { kind: "done"; diagnosisId: string }
   /** 前の要求で AI の出力まで取れた（診断の保存の前に落ちた）。AI を呼ばずに、その出力を使う。 */
   | { kind: "ai_done"; output: AiOutput }
-  /** 前の要求は数え済みで、AI はまだ呼んでいない。数えずに進む。 */
+  /** 前の要求は 1 時間の上限で数え済みで、AI はまだ呼んでいない。数えずに進む。 */
   | { kind: "counted" };
 
 export interface DiagnosisAttemptStore {
   /** 行が無ければ作って new。あれば、今の状態を返す。 */
   begin(userId: string, requestId: string, servedBy: ServedBy): Promise<AttemptState>;
+  /** 1 時間の上限で数えたことを残す（数えて通ったあとに呼ぶ）。 */
+  markCounted(userId: string, requestId: string): Promise<void>;
   /**
    * AI を呼ぶ前に、目印を付ける。ほかの要求が先に付けていたら false（AI を呼ばない）。
    * 1 本の update（ai_started_at が空のときだけ）なので、同時に来ても 1 つだけが true になる。
@@ -42,6 +44,7 @@ export interface DiagnosisAttemptStore {
 }
 
 interface AttemptRow {
+  hourlyCounted: boolean;
   aiStartedAt: Date | null;
   aiOutput: unknown;
   diagnosisId: string | null;
@@ -59,7 +62,9 @@ export function attemptStateFromRow(row: AttemptRow): AttemptState | null {
     return parsed.success ? { kind: "ai_done", output: parsed.data } : null;
   }
   if (row.aiStartedAt) return null;
-  return { kind: "counted" };
+  // 数える前に落ちた・1 時間の上限の 429 で止まった要求は、送り直しでもう一度数える
+  // （同じ requestId を使い回して、1 時間の上限を飛ばせないように）。
+  return row.hourlyCounted ? { kind: "counted" } : { kind: "new" };
 }
 
 /** メモリで持つ記録（手元・テスト用）。再起動すると消える。 */
@@ -74,6 +79,7 @@ export function createMemoryAttemptStore(): DiagnosisAttemptStore & {
       const found = rows.get(key(userId, requestId));
       if (!found) {
         rows.set(key(userId, requestId), {
+          hourlyCounted: false,
           aiStartedAt: null,
           aiOutput: null,
           diagnosisId: null,
@@ -83,6 +89,10 @@ export function createMemoryAttemptStore(): DiagnosisAttemptStore & {
       }
       found.servedBy = servedBy;
       return attemptStateFromRow(found) ?? inProgress();
+    },
+    async markCounted(userId, requestId) {
+      const found = rows.get(key(userId, requestId));
+      if (found) found.hourlyCounted = true;
     },
     async claimAi(userId, requestId) {
       const found = rows.get(key(userId, requestId));
@@ -135,6 +145,7 @@ export function createDrizzleAttemptStore<TSchema extends Record<string, unknown
         .set({ servedBy })
         .where(where(userId, requestId))
         .returning({
+          hourlyCounted: diagnosisAttempts.hourlyCounted,
           aiStartedAt: diagnosisAttempts.aiStartedAt,
           aiOutput: diagnosisAttempts.aiOutput,
           diagnosisId: diagnosisAttempts.diagnosisId,
@@ -142,6 +153,12 @@ export function createDrizzleAttemptStore<TSchema extends Record<string, unknown
       const row = rows[0];
       if (!row) return { kind: "new" };
       return attemptStateFromRow(row) ?? inProgress();
+    },
+    async markCounted(userId, requestId) {
+      await db
+        .update(diagnosisAttempts)
+        .set({ hourlyCounted: true })
+        .where(where(userId, requestId));
     },
     async claimAi(userId, requestId) {
       const rows = await db

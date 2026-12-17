@@ -112,6 +112,26 @@ describe("送り直し（同じ requestId）", () => {
     expect(calls.ai).toBe(1);
   });
 
+  it("1 時間の上限の 429 で止まった requestId を使い回しても、上限を飛ばせない（GitHub も呼ばない）", async () => {
+    const { app, calls } = makeApp({ hourlyLimit: 1 });
+    expect((await post(app, "first-request-0001")).status).toBe(201);
+    expect((await post(app, REQUEST_ID)).status).toBe(429);
+    expect((await post(app, REQUEST_ID)).status).toBe(429);
+    expect((await post(app, REQUEST_ID)).status).toBe(429);
+    expect(calls.ai).toBe(1);
+  });
+
+  it("数えて通ったあと AI の前に落ちた requestId は、送り直しで数えずに進む", async () => {
+    const attempts = createMemoryAttemptStore();
+    await attempts.begin(USER_ID, REQUEST_ID, "cloudflare");
+    await attempts.markCounted(USER_ID, REQUEST_ID);
+    // 上限 1 を、別の要求で使い切っておく。
+    const { app, calls } = makeApp({ hourlyLimit: 1, attempts });
+    expect((await post(app, "other-request-0001")).status).toBe(201);
+    expect((await post(app, REQUEST_ID)).status).toBe(201);
+    expect(calls.ai).toBe(2);
+  });
+
   it("同じ requestId の要求が AI を呼んでいる途中なら、409 diagnosis_in_progress で AI を呼ばない", async () => {
     const attempts = createMemoryAttemptStore();
     await attempts.begin(USER_ID, REQUEST_ID, "cloudflare");
@@ -126,6 +146,7 @@ describe("送り直し（同じ requestId）", () => {
   it("記録が使えない（表がまだ無いなど）ときは、記録なしで今までどおり診断を作る", async () => {
     const broken: DiagnosisAttemptStore = {
       begin: () => Promise.reject(new Error("relation does not exist")),
+      markCounted: () => Promise.reject(new Error("x")),
       claimAi: () => Promise.reject(new Error("x")),
       saveAiOutput: () => Promise.reject(new Error("x")),
       finish: () => Promise.reject(new Error("x")),
@@ -154,20 +175,55 @@ describe("送り直し（同じ requestId）", () => {
 });
 
 describe("記録の行から状態を決める", () => {
-  it("診断があれば done、AI の出力だけなら ai_done、AI の途中なら null、何も無ければ counted", () => {
-    expect(attemptStateFromRow({ aiStartedAt: null, aiOutput: null, diagnosisId: "d1" })).toEqual({
+  it("1 時間の上限で数える前に止まった行は new（もう一度数える）", () => {
+    expect(
+      attemptStateFromRow({
+        hourlyCounted: false,
+        aiStartedAt: null,
+        aiOutput: null,
+        diagnosisId: null,
+      }),
+    ).toEqual({ kind: "new" });
+  });
+
+  it("診断があれば done、AI の出力だけなら ai_done、AI の途中なら null、数え済みなら counted", () => {
+    expect(
+      attemptStateFromRow({
+        hourlyCounted: true,
+        aiStartedAt: null,
+        aiOutput: null,
+        diagnosisId: "d1",
+      }),
+    ).toEqual({
       kind: "done",
       diagnosisId: "d1",
     });
     expect(
-      attemptStateFromRow({ aiStartedAt: new Date(), aiOutput: null, diagnosisId: null }),
+      attemptStateFromRow({
+        hourlyCounted: true,
+        aiStartedAt: new Date(),
+        aiOutput: null,
+        diagnosisId: null,
+      }),
     ).toBeNull();
-    expect(attemptStateFromRow({ aiStartedAt: null, aiOutput: null, diagnosisId: null })).toEqual({
+    expect(
+      attemptStateFromRow({
+        hourlyCounted: true,
+        aiStartedAt: null,
+        aiOutput: null,
+        diagnosisId: null,
+      }),
+    ).toEqual({
       kind: "counted",
     });
     // 形の合わない出力は使わない（AI の途中と同じに扱い、呼ばない）。
     expect(
-      attemptStateFromRow({ aiStartedAt: new Date(), aiOutput: { x: 1 }, diagnosisId: null }),
+      attemptStateFromRow({
+        hourlyCounted: true,
+        aiStartedAt: new Date(),
+        aiOutput: { x: 1 },
+        diagnosisId: null,
+      }),
     ).toBeNull();
   });
 });

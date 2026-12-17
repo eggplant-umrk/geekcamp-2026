@@ -5,6 +5,7 @@ CREATE TABLE "diagnosis_attempts" (
 	"request_id" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"served_by" text NOT NULL,
+	"hourly_counted" boolean DEFAULT false NOT NULL,
 	"ai_started_at" timestamp with time zone,
 	"ai_output" jsonb,
 	"diagnosis_id" text,

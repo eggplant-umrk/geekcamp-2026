@@ -1,5 +1,5 @@
 {
-  "id": "7b36fb4d-47d5-4b19-a4eb-8f16cbe89472",
+  "id": "cb9cf6f0-7bc2-4eb1-9db3-68af895adc17",
   "prevId": "72b7c63d-9c4b-4308-9ed4-affb9159ac39",
   "version": "7",
   "dialect": "postgresql",
@@ -149,6 +149,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "hourly_counted": {
+          "name": "hourly_counted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "ai_started_at": {
           "name": "ai_started_at",
