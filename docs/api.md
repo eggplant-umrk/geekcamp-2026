@@ -1,12 +1,12 @@
 # API の説明（画面を作る人向け）
 
 **正とする形は `shared/` の Zod（`shared/src/`）。この文書と食い違ったら、`shared/` が正しい。**
-道の宣言は `api/src/routes/routes.ts`、組み立ては `api/src/app.ts`。機械が読む版は `GET /api/doc`（OpenAPI）。
+道の宣言は `api/src/routes/routes.ts`、組み立ては `api/src/app.ts`。機械が読む版は `GET /api/doc`（OpenAPI。手元とテストだけ。本番は出さない）。
 
 ## はじめに
 
 - 返事はすべて JSON。エラーも同じ形（下の「エラー」）。
-- 道は、下の表の 7 行（`/api/doc` と `/api/openapi.json` は同じ行）。ログインが要らないのは `/api/health`・`/api/questions`・`/api/doc`・`/api/openapi.json` の 4 つだけ。ほかの `/api/*` はログインが先に確かめられる（知らない道も、ログインが無ければ 401）。
+- 道は、下の表の 7 行（`/api/doc` と `/api/openapi.json` は同じ行）。ログインが要らないのは `/api/health`・`/api/questions`・`/api/doc`・`/api/openapi.json` の 4 つだけ（本番では `/api/doc`・`/api/openapi.json` を出さないので、`/api/health`・`/api/questions` の 2 つだけ）。ほかの `/api/*` はログインが先に確かめられる（知らない道も、ログインが無ければ 401）。
 - ログインが要る道には、次の見出しを付ける。
 
   ```
@@ -23,7 +23,7 @@
 |---|---|---|
 | GET `/api/health` | 要らない | 動いているかを返す |
 | GET `/api/questions` | 要らない | AI の短い質問の一覧 |
-| GET `/api/doc`・`/api/openapi.json` | 要らない | OpenAPI の文書（2 つは同じ中身） |
+| GET `/api/doc`・`/api/openapi.json` | 要らない（手元だけ） | OpenAPI の文書（2 つは同じ中身）。本番は出さない |
 | POST `/api/diagnoses` | 要る | 診断を作る |
 | GET `/api/diagnoses/latest` | 要る | いちばん新しい診断 |
 | GET `/api/notebook` | 要る | 話せるネタ帳 |
@@ -103,6 +103,7 @@
 ### GET /api/doc（と /api/openapi.json）
 
 - OpenAPI 3.0 の文書を返す（200）。`/api/doc` と `/api/openapi.json` は同じ中身。
+- 本番（`createProductionApp`）は出さない。ログインなしは 401、ログインしても 404（2026/12/19、点検の ②）。手元の `pnpm dev`・テストでは出す。
 - 文書の `paths` には、上の道のうち `/api/doc`・`/api/openapi.json` 以外の 5 つの道が入る。
 
 ### POST /api/diagnoses

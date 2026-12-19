@@ -103,6 +103,14 @@ describe("本番の入り口のログイン", () => {
     const res = await app.request("/api/questions");
     expect(res.status).toBe(200);
   });
+
+  it("本番は OpenAPI の文書を出さない（/api/doc・/api/openapi.json はログインなしで 401）", async () => {
+    for (const path of ["/api/doc", "/api/openapi.json"]) {
+      const res = await app.request(path);
+      expect(res.status).toBe(401);
+      expect(await res.text()).not.toContain("openapi");
+    }
+  });
 });
 
 describe("本番の入り口で診断できるのは本人の login だけ", () => {

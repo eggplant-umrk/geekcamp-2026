@@ -45,18 +45,20 @@ export interface AppDeps {
   requestLog?: RequestLogSink;
   /** 答えた口（cloudflare・supabase）。1 行のログに残す。 */
   servedBy?: string;
+  /**
+   * OpenAPI の文書（/api/openapi.json・/api/doc）を出すか。省略すると出す（手元・テスト）。
+   * 本番は出さない（道の一覧と入力の形を、ログインなしで読ませない）。
+   */
+  exposeDoc?: boolean;
 }
 
 /** body の大きさの上限（バイト）。診断の入力は小さいので 16KB で足りる。 */
 export const MAX_BODY_BYTES = 16 * 1024;
 
 /** ログインなしで使える道。これ以外の /api/* は、入力を読む前にログインを確かめる。 */
-const PUBLIC_PATHS: ReadonlySet<string> = new Set([
-  "/api/health",
-  "/api/questions",
-  "/api/openapi.json",
-  "/api/doc",
-]);
+const PUBLIC_PATHS: ReadonlySet<string> = new Set(["/api/health", "/api/questions"]);
+/** OpenAPI の文書の道。文書を出すときだけ、ログインなしで読める。 */
+const DOC_PATHS: ReadonlySet<string> = new Set(["/api/openapi.json", "/api/doc"]);
 
 /** crypto.randomUUID（型が見えないので globalThis から取り出す）。 */
 function randomUuid(): string {
@@ -78,6 +80,7 @@ export function createApp({
   allowedOrigins = [],
   requestLog,
   servedBy,
+  exposeDoc = true,
 }: AppDeps) {
   const base = new OpenAPIHono({
     // 入力が壊れているときは、共通のエラーの形で 400 を返す（Zod の文は返さない）。
@@ -110,7 +113,8 @@ export function createApp({
   // 道を付け忘れても守れるように、公開の道以外の /api/* は、入力を読む前に一律でログインを確かめる。
   // 先に 401 を返す。ログインした人にだけ body の上限（413）をかける。
   base.use("/api/*", async (c, next) => {
-    if (!PUBLIC_PATHS.has(c.req.path)) await getUser(c.req.raw);
+    const isPublic = PUBLIC_PATHS.has(c.req.path) || (exposeDoc && DOC_PATHS.has(c.req.path));
+    if (!isPublic) await getUser(c.req.raw);
     await next();
   });
   base.use(
@@ -202,12 +206,15 @@ export function createApp({
   });
 
   // OpenAPI の文書。/api/doc は画面を作る人向けの入り口（docs/api.md）。中身は同じ。
-  const openApiConfig = {
-    openapi: "3.0.0",
-    info: { title: "next-commit API", version: "0.0.0" },
-  } as const;
-  app.doc("/api/openapi.json", openApiConfig);
-  app.doc("/api/doc", openApiConfig);
+  // 本番（exposeDoc: false）では出さない。ログインなしは 401、ログインしても 404。
+  if (exposeDoc) {
+    const openApiConfig = {
+      openapi: "3.0.0",
+      info: { title: "nobishiro API", version: "0.0.0" },
+    } as const;
+    app.doc("/api/openapi.json", openApiConfig);
+    app.doc("/api/doc", openApiConfig);
+  }
 
   return app;
 }

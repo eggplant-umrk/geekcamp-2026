@@ -235,6 +235,8 @@ export function createProductionApp(
     allowedOrigins,
     requestLog: consoleLogSink,
     servedBy,
+    // 本番は OpenAPI の文書を出さない（点検の ②、2026/12/19）。
+    exposeDoc: false,
     // 本番は必ず付ける（診断できるのは本人の login だけ。引けなければ 403）。
     githubLoginResolver: overrides.githubLoginResolver ?? createDrizzleGithubLoginResolver(db),
   });
