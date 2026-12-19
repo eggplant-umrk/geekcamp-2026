@@ -65,7 +65,7 @@ export function App() {
   return (
     <>
       {/* 黒い帯は画面の端まで。中身の左右は、下の本文の幅にそろえる。 */}
-      <header className="bg-foreground text-background">
+      <header className="relative z-10 bg-foreground text-background">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
           <a href="#/" className="-my-3 py-3 text-base font-black tracking-tight sm:text-xl">
             nobishiro<span className="text-signal">.</span>
@@ -110,7 +110,7 @@ export function App() {
           <LogoutLink className="-my-3 min-h-11 text-background/55 hover:text-background" />
         </div>
       </header>
-      {/* 診断の結果は「Lv」を 24px 上へ寄せるので、帯に重ならないように上の余白を広くとる。 */}
+      {/* 診断の結果は「Lv」の箱を帯の下のふちまで 40px 上へ寄せる（帯は relative z-10 で手前）。上の余白は 40px。 */}
       <div className="mx-auto max-w-3xl px-4 pt-10 pb-4">
         <main>
           <Suspense fallback={null}>{current.element}</Suspense>
