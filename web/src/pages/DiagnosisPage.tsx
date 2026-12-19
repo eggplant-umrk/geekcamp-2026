@@ -141,8 +141,8 @@ function DiagnosisView({
       {splash && <LevelUpSplash diagnosis={diagnosis} onLeave={startPlaying} />}
       <h1 className="sr-only">診断の結果</h1>
 
-      {/* レベルの数字が主役。画面の幅いっぱいに大きく、下からせり上がる。上を少しはみ出させる。 */}
-      <div className="relative left-1/2 -mt-6 w-screen -translate-x-1/2 overflow-hidden px-4">
+      {/* レベルの数字が主役。画面の幅いっぱいに大きく、下からせり上がる。上を少しはみ出させる。箱の上は帯の下のふちにぴったり付け（-mt-10）、見える位置は pt-4 で今までどおりにする。 */}
+      <div className="relative left-1/2 -mt-10 w-screen -translate-x-1/2 overflow-hidden px-4 pt-4">
         <span className="sr-only">レベル {level}</span>
         <p
           aria-hidden="true"
