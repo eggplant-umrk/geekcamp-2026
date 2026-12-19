@@ -88,8 +88,19 @@ function isStillAhead(event: Event, nowMs: number): boolean {
 }
 
 /**
+ * もう始まっているか（画面の web/src/lib/eventTime.ts の formatEventWhen とそろえる）。
+ * 日付だけのものは、開始の日が今日（日本時間）より前なら始まっている。時刻のあるものは、開始の時刻が過ぎていれば始まっている。
+ */
+function hasStarted(event: Event, nowMs: number): boolean {
+  const startMs = Date.parse(event.startsAt);
+  if (!isJstMidnight(startMs)) return startMs <= nowMs;
+  const jstDay = (ms: number) => Math.floor((ms + JST_OFFSET_MS) / DAY_MS);
+  return jstDay(startMs) < jstDay(nowMs);
+}
+
+/**
  * 先のイベントから、候補を最大 3 件選ぶ。
- * むずかしさが合うものを、興味に合う数の多い順（同じなら始まりの早い順）に並べる。
+ * むずかしさが合うものを、興味に合う数の多い順（同じなら、まだ始まっていないものを先に、その中で始まりの早い順）に並べる。
  * むずかしさが合うものが 1 件も無いときは、先のイベント全部から選ぶ。
  */
 export function pickEventCandidates(events: Event[], options: PickOptions): Event[] {
@@ -100,10 +111,16 @@ export function pickEventCandidates(events: Event[], options: PickOptions): Even
   const pool = fitting.length > 0 ? fitting : upcoming;
 
   return pool
-    .map((event) => ({ event, score: interestScore(event, options.interests) }))
+    .map((event) => ({
+      event,
+      score: interestScore(event, options.interests),
+      started: hasStarted(event, nowMs),
+    }))
     .sort(
       (a, b) =>
         b.score - a.score ||
+        // 興味に合う数が同じなら、まだ始まっていないものを先にする（始まっている件は開始日が早いので、上に来やすかった）。
+        Number(a.started) - Number(b.started) ||
         Date.parse(a.event.startsAt) - Date.parse(b.event.startsAt) ||
         a.event.id.localeCompare(b.event.id),
     )

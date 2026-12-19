@@ -193,6 +193,15 @@ describe("日付だけのイベント（掲示板の件。開始が日本時間�
     ]);
   });
 
+  it("興味に合う数が同じなら、まだ始まっていない件を、始まっている件より先に並べる", () => {
+    const list: Event[] = [
+      dateOnly("started", "2026-12-01", "2027-01-31"),
+      dateOnly("today", "2026-12-18", null),
+      dateOnly("next", "2026-12-25", null),
+    ];
+    expect(pickIds(list, "2026-12-18T12:00:00+09:00")).toEqual(["today", "next", "started"]);
+  });
+
   it("時刻のあるイベントは、今までどおり始まりが過ぎたら落ちる", () => {
     const timed: Event = {
       ...dateOnly("timed", "2026-12-18", null),
