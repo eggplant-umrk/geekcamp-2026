@@ -1,4 +1,5 @@
 import type { DiagnosisDiff, Event, Evidence, LevelResult } from "@next-commit/shared";
+import { type Region, regionsOfPlace, TRAVEL_SUPPORT_TAG } from "../events/region";
 
 // AI に渡す文を作る。数える・レベルを決める・イベントを絞るのはコードの仕事で、AI は選んで書くだけ。
 
@@ -8,6 +9,8 @@ export type PraisePromptInput = {
   level: LevelResult;
   diff: DiagnosisDiff | null;
   eventCandidates: Event[];
+  /** 住んでいる地方（答えていなければ null か無し）。 */
+  homeRegion?: Region | null;
 };
 
 /** システムの文。 */
@@ -22,6 +25,7 @@ export function buildSystemPrompt(): string {
     "- 次にやること（nextActions）は 1〜3 個。",
     "- おすすめイベント（recommendedEvents）は、渡されたイベントの候補（eventCandidates）の ID（evt_ で始まる）の中からだけ選びます。選べるものが無ければ空にします。",
     "- 候補に無いイベント ID や、根拠に無い根拠 ID は、書きません。",
+    "- イベントの候補の regions は会場の地方、travelSupport は交通費か宿泊が出るか、homeRegion は本人が住んでいる地方です。コードが決めた値なので、そのまま使います。おすすめの理由に「近い地方で開かれる」「交通費が出る」と書いてかまいません。travelSupport が true でないものに、交通費が出るとは書きません。",
     "- おすすめイベントの理由（reason）に、日付や締切の日（例：「1 月 25 日まで」）を書きません。日付は画面が別に出します。",
     "- 根拠に書かれていないことは、事実として書きません。",
     "- 種類が self_report の根拠は、本人の答えです。「本人の答えでは、〜」と書きます。本人が 0 と答えたことは、事実として書いてかまいません。答えが無いこと（根拠に無いこと）を、「0 だ」「足りない」とは書きません。",
@@ -84,8 +88,13 @@ export function buildPromptPayload(input: PraisePromptInput) {
         title: clip(rest.title, PROMPT_TEXT_MAX),
         place: rest.place === null ? null : clip(rest.place, PROMPT_TEXT_MAX),
         tags: rest.tags.slice(0, PROMPT_TAGS_MAX).map((tag) => clip(tag, PROMPT_TAG_MAX)),
+        // 会場の地方（県からコードが決める）と、交通費か宿泊が出るか。
+        regions: regionsOfPlace(rest.place),
+        travelSupport: rest.tags.includes(TRAVEL_SUPPORT_TAG),
       }),
     ),
+    // 住んでいる地方。答えていないときは項目ごと出さない（入力のトークンを増やさない）。
+    ...(input.homeRegion ? { homeRegion: input.homeRegion } : {}),
   };
 }
 

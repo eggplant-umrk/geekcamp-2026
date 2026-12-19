@@ -1,6 +1,7 @@
 import type { Event } from "@next-commit/shared";
 import { EventSchema, HttpUrlSchema } from "@next-commit/shared";
 import { z } from "zod";
+import { TRAVEL_SUPPORT_TAG } from "./region";
 
 // チャレンジ掲示板の公開 JSON（items.json）を、イベントの配列にする。
 // 形は掲示板の側のもので、shared/ の形ではないので、api/ の中だけで使う。
@@ -35,6 +36,10 @@ const BoardItemSchema = z.object({
   eventStart: z.string().optional(),
   eventEnd: z.string().optional(),
   tags: z.array(z.string()).nullable().optional(),
+  /** 交通費の説明（例：「支給：交通費支給、…」「一部支給：…」「公式に記載なし」）。 */
+  travel: z.string().nullable().optional(),
+  /** 特典（例：「交通費支給」「宿泊支給」）。文でないものは見ない。 */
+  perks: z.array(z.unknown()).nullable().optional(),
 });
 type BoardItem = z.infer<typeof BoardItemSchema>;
 
@@ -85,6 +90,23 @@ export function boardDeadline(raw: string | undefined): string | null {
   if (!raw || !DATE.test(raw)) return null;
   const value = `${raw}T00:00:00+09:00`;
   return EventSchema.shape.deadline.safeParse(value).success ? value : null;
+}
+
+/** 特典のうち、交通費か宿泊が出ることを表すもの。 */
+const TRAVEL_PERK = /交通費|宿泊/;
+
+/**
+ * 交通費か宿泊が出る件か。特典に「交通費支給」「宿泊支給」などがあるか、交通費の説明が「支給：」「一部支給：」で始まる。
+ * 「一部支給」も入れる：掲示板の一部支給は、遠方の人への交通費や、宿泊の無料など、遠くから出る人の負担を減らすものが多いため。
+ */
+export function boardHasTravelSupport(item: {
+  travel?: string | null | undefined;
+  perks?: unknown[] | null | undefined;
+}): boolean {
+  const perks = (item.perks ?? []).filter((perk): perk is string => typeof perk === "string");
+  if (perks.some((perk) => TRAVEL_PERK.test(perk))) return true;
+  const travel = (item.travel ?? "").trim();
+  return travel.startsWith("支給") || travel.startsWith("一部支給");
 }
 
 /** 掲示板の format をイベントの format にする。 */
@@ -192,7 +214,8 @@ export function boardToEvents(
       continue;
     }
     const format = boardFormat(item.format);
-    const tags = [item.kind, ...(item.tags ?? [])]
+    const travelTags = boardHasTravelSupport(item) ? [TRAVEL_SUPPORT_TAG] : [];
+    const tags = [item.kind, ...(item.tags ?? []), ...travelTags]
       .map((tag) => tag.trim())
       .filter((tag, index, all) => tag.length > 0 && all.indexOf(tag) === index);
     const result = EventSchema.safeParse({

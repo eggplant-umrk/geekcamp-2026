@@ -1,5 +1,6 @@
 import type { Event, Level } from "@next-commit/shared";
 import { wordsForInterest } from "./interest-words";
+import { type Region, regionRank } from "./region";
 
 /** レベルごとに受け入れるむずかしさの表。 */
 export const DIFFICULTIES_BY_LEVEL: Record<Level, readonly Event["difficulty"][]> = {
@@ -18,6 +19,8 @@ export type PickOptions = {
   interests: string[];
   /** 基準の日時（ISO 8601）。中で現在時刻を取らない。 */
   now: string;
+  /** 住んでいる地方。答えていなければ null か無し（並びは今までどおり）。 */
+  homeRegion?: Region | null;
 };
 
 /** 比べる前に、全角・半角と大文字・小文字をそろえる。 */
@@ -106,7 +109,8 @@ function hasStarted(event: Event, nowMs: number): boolean {
 
 /**
  * 先のイベントから、候補を最大 3 件選ぶ。
- * むずかしさが合うものを、興味に合う数の多い順（同じなら、まだ始まっていないものを先に、その中で始まりの早い順）に並べる。
+ * むずかしさが合うものを、興味に合う数の多い順に並べる。同じなら、住んでいる地方から近いもの・交通費が出るものを先に
+ * （events/region.ts の regionRank）、次に、まだ始まっていないものを先に、その中で始まりの早い順にする。
  * むずかしさが合うものが 1 件も無いときは、先のイベント全部から選ぶ。
  */
 export function pickEventCandidates(events: Event[], options: PickOptions): Event[] {
@@ -121,10 +125,12 @@ export function pickEventCandidates(events: Event[], options: PickOptions): Even
       event,
       score: interestScore(event, options.interests),
       started: hasStarted(event, nowMs),
+      region: regionRank(event, options.homeRegion ?? null),
     }))
     .sort(
       (a, b) =>
         b.score - a.score ||
+        a.region - b.region ||
         // 興味に合う数が同じなら、まだ始まっていないものを先にする（始まっている件は開始日が早いので、上に来やすかった）。
         Number(a.started) - Number(b.started) ||
         Date.parse(a.event.startsAt) - Date.parse(b.event.startsAt) ||

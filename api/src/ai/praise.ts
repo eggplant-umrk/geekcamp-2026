@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { DiagnosisDiff, LevelResult } from "@next-commit/shared";
 import { type AiOutput, AiOutputSchema, type Event, type Evidence } from "@next-commit/shared";
 import { z } from "zod";
+import type { Region } from "../events/region";
 import { type FailureReason, safeStatus } from "../failure-log";
 import { buildSystemPrompt, buildUserPrompt } from "./prompt";
 import { findTextNotices, findTextProblems, type TextNotice } from "./text-checks";
@@ -138,6 +139,8 @@ export type PraiseInput = {
   level: LevelResult;
   diff: DiagnosisDiff | null;
   eventCandidates: Event[];
+  /** 住んでいる地方（答えていなければ null か無し）。AI がおすすめの理由に使う。 */
+  homeRegion?: Region | null;
 };
 
 export type PraiseResult =
