@@ -69,9 +69,8 @@ function isJstMidnight(ms: number): boolean {
 /**
  * まだ候補にしてよいイベントか。
  * - 時刻があるもの（connpass など）は、今までどおり、始まりが今より後のものだけ
- * - 日付だけのもの（開始が日本時間の 0 時）は、終わりの日（無ければ開始の日）の終わりまで残す。
- *   取り込み（events/challenge-board.ts）が「終了日が今日以降なら残す」のと、そろえるため。
- *   これが無いと、今日開催の件は、今日の 0 時を過ぎた時点で候補から落ちていた
+ * - 日付だけのもの（開始が日本時間の 0 時）は、開始の日が明日以降なら残す。
+ *   開始の日が今日以前（今日開催・開催中）のものは、締切が先にあるときだけ、終わりの日（無ければ開始の日）の終わりまで残す
  */
 function isStillAhead(event: Event, nowMs: number): boolean {
   // 締切（日付だけ）がもう過ぎたものは、まだ開催中でも出さない（取り込みは 1 日 1 回なので、その間に過ぎることがある）。
@@ -82,9 +81,17 @@ function isStillAhead(event: Event, nowMs: number): boolean {
   }
   const startMs = Date.parse(event.startsAt);
   if (!isJstMidnight(startMs)) return startMs > nowMs;
+  // 日付だけのもので、開始の日が今日（日本時間）以前のものは、締切が先にあるときだけ残す。
+  // 締切が無い件は、もう申し込めないことが多いため（例：12/19 開始の件が 12/19 の診断に出ていた）。
+  if (jstDay(startMs) <= jstDay(nowMs) && !event.deadline) return false;
   const endMs = Date.parse(event.endsAt ?? event.startsAt);
   const endOfDayMs = isJstMidnight(endMs) ? endMs + DAY_MS : endMs;
   return endOfDayMs > nowMs;
+}
+
+/** 日本時間の日の番号（日付だけを比べるため）。 */
+function jstDay(ms: number): number {
+  return Math.floor((ms + JST_OFFSET_MS) / DAY_MS);
 }
 
 /**
@@ -94,7 +101,6 @@ function isStillAhead(event: Event, nowMs: number): boolean {
 function hasStarted(event: Event, nowMs: number): boolean {
   const startMs = Date.parse(event.startsAt);
   if (!isJstMidnight(startMs)) return startMs <= nowMs;
-  const jstDay = (ms: number) => Math.floor((ms + JST_OFFSET_MS) / DAY_MS);
   return jstDay(startMs) < jstDay(nowMs);
 }
 
