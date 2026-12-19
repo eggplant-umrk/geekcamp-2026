@@ -60,7 +60,7 @@ function PraiseCard({ saved, number, now }: { saved: SavedPraise; number: number
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="-my-3.5 inline-block py-4 break-all underline"
+                    className="-my-3.5 inline-block min-h-11 min-w-11 py-4 break-all underline"
                   >
                     {evidenceLabel(evidence)}
                   </a>

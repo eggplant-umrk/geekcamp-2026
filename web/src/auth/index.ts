@@ -92,9 +92,13 @@ export const signOut = (): void => {
   tokenStore.clear();
 };
 
-/** 401 を受け取ったとき。ログインが切れたものとして、トークンを捨てる。 */
+/**
+ * 401 を受け取ったとき。トークンは、あってもなくても捨てる。
+ * 「切れた」の印は、ログインの記録があったときだけ立てる（一度もログインしていない人には出さない）。
+ * 期限が切れても記録は残るので、exists（記録があるか）を基準にする。
+ */
 export const expireSession = (): void => {
-  expired = true;
+  if (tokenStore.exists()) expired = true;
   tokenStore.clear();
 };
 

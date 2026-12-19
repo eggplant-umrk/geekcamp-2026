@@ -130,3 +130,61 @@ describe("興味の語の合い方", () => {
     expect(top(list, ["機械学習"])).toBe("b");
   });
 });
+
+describe("日付だけのイベント（掲示板の件。開始が日本時間の 0 時）", () => {
+  const dateOnly = (id: string, start: string, end: string | null): Event => ({
+    id: `evt_challenge_board_${id}`,
+    source: "challenge_board",
+    sourceEventId: id,
+    title: `イベント ${id}`,
+    url: `https://example.com/${id}`,
+    startsAt: `${start}T00:00:00+09:00`,
+    endsAt: end ? `${end}T00:00:00+09:00` : null,
+    format: "unknown",
+    place: null,
+    tags: [],
+    difficulty: "unknown",
+    fetchedAt: "2026-12-18T05:00:00+09:00",
+  });
+  const pickIds = (list: Event[], now: string) =>
+    pickEventCandidates(list, { level: 1, interests: [], now }).map((event) => event.sourceEventId);
+
+  it("今日開催（終わりの日なし）は、今日の昼でも残る", () => {
+    expect(pickIds([dateOnly("today", "2026-12-18", null)], "2026-12-18T12:00:00+09:00")).toEqual([
+      "today",
+    ]);
+  });
+
+  it("昨日から今日までの件は、今日の昼でも残る", () => {
+    expect(
+      pickIds([dateOnly("multi", "2026-12-17", "2026-12-18")], "2026-12-18T12:00:00+09:00"),
+    ).toEqual(["multi"]);
+  });
+
+  it("昨日で終わった件は落ちる", () => {
+    expect(
+      pickIds([dateOnly("past", "2026-12-16", "2026-12-17")], "2026-12-18T12:00:00+09:00"),
+    ).toEqual([]);
+  });
+
+  it("日付の境：23:59 までは残り、翌日 0:00 で落ちる", () => {
+    const list = [dateOnly("today", "2026-12-18", null)];
+    expect(pickIds(list, "2026-12-18T23:59:59+09:00")).toEqual(["today"]);
+    expect(pickIds(list, "2026-12-19T00:00:00+09:00")).toEqual([]);
+  });
+
+  it("明日の件は今までどおり残る", () => {
+    expect(pickIds([dateOnly("next", "2026-12-19", null)], "2026-12-18T12:00:00+09:00")).toEqual([
+      "next",
+    ]);
+  });
+
+  it("時刻のあるイベントは、今までどおり始まりが過ぎたら落ちる", () => {
+    const timed: Event = {
+      ...dateOnly("timed", "2026-12-18", null),
+      startsAt: "2026-12-18T10:00:00+09:00",
+      endsAt: "2026-12-18T18:00:00+09:00",
+    };
+    expect(pickIds([timed], "2026-12-18T12:00:00+09:00")).toEqual([]);
+  });
+});

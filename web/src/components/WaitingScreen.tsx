@@ -18,6 +18,8 @@ import { useSendStage } from "../api/sendStatus";
  */
 export function WaitingScreen({ done, onComplete }: { done: boolean; onComplete: () => void }) {
   const [percent, setPercent] = useState(0);
+  // 経過の秒（遅い一言の判定用）。秒が変わるときだけ描き直す。
+  const [elapsedSec, setElapsedSec] = useState(0);
   // 落ちて自動で送り直している間は、その一言を出す（web/src/api/resend.ts）。
   const stage = useSendStage();
   const doneRef = useRef(done);
@@ -33,6 +35,7 @@ export function WaitingScreen({ done, onComplete }: { done: boolean; onComplete:
     let end: ReturnType<typeof setTimeout> | undefined;
 
     const timer = setInterval(() => {
+      setElapsedSec(Math.floor((performance.now() - start) / 1000));
       if (reduced) {
         // 演出を止める：数字は動かさず、返事が来たらすぐ結果へ。
         const step = reducedMotionProgress(doneRef.current);
@@ -82,7 +85,7 @@ export function WaitingScreen({ done, onComplete }: { done: boolean; onComplete:
         <div className="h-px bg-white" style={{ width: `${percent}%` }} />
       </div>
       <p aria-live="polite" className="text-xs tracking-[0.3em] text-white/60">
-        {waitingLine(percent, stage)}
+        {waitingLine(percent, stage, elapsedSec * 1000)}
       </p>
     </div>
   );

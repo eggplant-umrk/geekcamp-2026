@@ -117,7 +117,12 @@ GitHub の活動などから診断を作る。ログインが要る。時間が�
   | `interests` | 文字列の配列 | 0〜5 個。1 語は 1〜50 文字 |
   | `answers` | 配列（省略できる） | 最大 10 個。1 つは `{ questionId, answerText }`。`answerText` は前後の空白を除いて 1〜200 文字。知らない問い・同じ問いに 2 回・`choice` の問いで選択肢に無い答えは 400 |
 
-  余計な欄を付けると 400（`strictObject`）。例（`shared/examples/diagnosis-request-with-answers.json`）：
+  余計な欄を付けると 400（`strictObject`）。
+
+- 付けてよい query：`?requestId=<ID>`（省略できる。`[A-Za-z0-9_-]` の 8〜64 文字）。画面が「診断する」を押すたびに 1 つ作る ID で、落ちて送り直しても同じ ID を使う。api は同じ `requestId` の要求を 2 回数えず（回数の上限）、AI も 2 回呼ばない。body には入れない（body は `CreateDiagnosisRequestSchema` のまま）。形に合わない ID は 400。
+  - 同じ `requestId` の前の要求が、AI を呼び始めたあとで止まっていたら 409（`diagnosis_in_progress`）。自動では呼び直さない
+  - 画面は、Cloudflare への要求が落ちたとき（Error 1102・つながらない）、同じ `requestId` で 1 回だけ自動で送り直す。それでも落ちたら、`VITE_API_FALLBACK_URL` が設定されていれば、同じ `requestId` で予備の口（Supabase Edge Functions）に 1 回だけ送る（`docs/deploy-steps.md` の 11）。予備の口が受けるのは、この道だけ
+- body の例（`shared/examples/diagnosis-request-with-answers.json`）：
 
   ```json
   {
@@ -142,7 +147,7 @@ GitHub の活動などから診断を作る。ログインが要る。時間が�
   | `ai` | AI の出力：`praises`（ほめる点。1〜5 個。必ず根拠 ID つき）・`gaps`（5 個まで）・`nextActions`（1〜3 個）・`recommendedEvents`（3 個まで。同じイベントは 1 回）・`model`。文は 300 文字まで（`nextActions` の title は 60、`recommendedEvents` の reason は 200）。URL を含む文は api が弾いて作り直す |
 
   `ai` が引用する根拠 ID・イベント ID は、必ず `evidences`・`eventCandidates` の中にある。
-- エラー：400・401・403・413・422・429・502・503・500（下の「エラー」）。
+- エラー：400・401・403・409・413・422・429・502・503・500（下の「エラー」）。
 
 ### GET /api/diagnoses/latest
 
@@ -236,7 +241,7 @@ GitHub の活動などから診断を作る。ログインが要る。時間が�
   }
   ```
 
-- `web/src/api/client.ts` が出している関数は 5 つ。画面にはまだつながっていない（つなぐのは画面の担当）。
+- `web/src/api/client.ts` が出している関数は 5 つ。画面（`web/src/pages/`）が使っている（質問の画面が `fetchQuestions`・`createDiagnosis`、診断の結果が `fetchLatestDiagnosis`・`savePraise`、ネタ帳が `fetchNotebook`）。
 
   | 関数 | 道 | 引数 → 返すもの |
   |---|---|---|

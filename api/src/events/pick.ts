@@ -58,6 +58,29 @@ function interestScore(event: Event, interests: string[]): number {
   return score;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** 日本時間のちょうど 0 時か（掲示板の件のように、時刻が分からず日付だけのとき）。 */
+function isJstMidnight(ms: number): boolean {
+  return (ms + JST_OFFSET_MS) % DAY_MS === 0;
+}
+
+/**
+ * まだ候補にしてよいイベントか。
+ * - 時刻があるもの（connpass など）は、今までどおり、始まりが今より後のものだけ
+ * - 日付だけのもの（開始が日本時間の 0 時）は、終わりの日（無ければ開始の日）の終わりまで残す。
+ *   取り込み（events/challenge-board.ts）が「終了日が今日以降なら残す」のと、そろえるため。
+ *   これが無いと、今日開催の件は、今日の 0 時を過ぎた時点で候補から落ちていた
+ */
+function isStillAhead(event: Event, nowMs: number): boolean {
+  const startMs = Date.parse(event.startsAt);
+  if (!isJstMidnight(startMs)) return startMs > nowMs;
+  const endMs = Date.parse(event.endsAt ?? event.startsAt);
+  const endOfDayMs = isJstMidnight(endMs) ? endMs + DAY_MS : endMs;
+  return endOfDayMs > nowMs;
+}
+
 /**
  * 先のイベントから、候補を最大 3 件選ぶ。
  * むずかしさが合うものを、興味に合う数の多い順（同じなら始まりの早い順）に並べる。
@@ -65,7 +88,7 @@ function interestScore(event: Event, interests: string[]): number {
  */
 export function pickEventCandidates(events: Event[], options: PickOptions): Event[] {
   const nowMs = Date.parse(options.now);
-  const upcoming = events.filter((event) => Date.parse(event.startsAt) > nowMs);
+  const upcoming = events.filter((event) => isStillAhead(event, nowMs));
   const allowed = DIFFICULTIES_BY_LEVEL[options.level] ?? [];
   const fitting = upcoming.filter((event) => allowed.includes(event.difficulty));
   const pool = fitting.length > 0 ? fitting : upcoming;

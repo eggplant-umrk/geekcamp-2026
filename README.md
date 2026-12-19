@@ -41,11 +41,17 @@
 
 ## 動かし方
 
-Node.js 24 以上と pnpm が要ります。アプリ本体はまだありません。今あるのは、データの形とその確かめです。
+ノビシロは、GitHub の活動から、ほめる点と次にやることを見つけるアプリです。画面は 5 つ（はじめ・質問・待ち時間・診断の結果・話せるネタ帳。`docs/screens.md`）、API は `api/` にあります（道は `docs/api.md`）。本番の URL は `docs/project-facts.md` の「場所」の表にあります。
+
+Node.js 24 以上と pnpm が要ります。
 
 ```bash
 pnpm install
+pnpm dev         # 画面を手元で動かす（見本のデータが出る）
 pnpm typecheck   # 型の確認
 pnpm lint        # 静的解析（Biome）
 pnpm test        # テスト（Vitest）
+pnpm --filter web build   # web の build（出力は web/dist）
 ```
+
+手元の動かし方のくわしい話は `web/README.md`、本物の api/ につなぐ手順は `docs/deploy-steps.md` にあります。
