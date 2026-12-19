@@ -149,13 +149,15 @@ describe("入れない件（掲示板の印・締切・url）", () => {
     expect(result.skipped.deadlinePassed).toBe(1);
   });
 
-  it("締切を Event の deadline に入れる（日付だけなので日本時間の 0 時）。無い・形が違うときは null", () => {
+  it("締切を Event の deadline に入れる（日付だけなので日本時間の 0 時）。無い・形が違う・暦に無い日のときは null で、イベントは残す", () => {
     const result = boardToEvents(
       wrap([
         { ...base, id: "future", deadline: "2027-01-01" },
         { ...base, id: "none" },
         { ...base, id: "empty", deadline: "" },
         { ...base, id: "odd", deadline: "1/5" },
+        { ...base, id: "feb30", deadline: "2027-02-30" },
+        { ...base, id: "month13", deadline: "2027-13-01" },
       ]),
       FETCHED_AT,
     );
@@ -165,6 +167,8 @@ describe("入れない件（掲示板の印・締切・url）", () => {
       none: null,
       empty: null,
       odd: null,
+      feb30: null,
+      month13: null,
     });
   });
 
