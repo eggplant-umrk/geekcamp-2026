@@ -17,7 +17,7 @@ api を Cloudflare Workers に出し、画面（Cloudflare Pages）を本物の�
 | Worker の名前 | `nobishiro-api`（`api/wrangler.jsonc`） |
 | 画面の URL | `docs/project-facts.md` の「本番の URL（画面）」（`https://nobishiro-m79.pages.dev`） |
 | Worker に入れる秘密の値（5 つ） | `ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN` |
-| 入れないもの | `CONNPASS_API_KEY`（connpass の取り込みは、まだ入れない。イベントは 0 件のまま） |
+| 入れないもの | `CONNPASS_API_KEY`（今は使わない。イベントは、チャレンジ掲示板から毎朝取り込む。`docs/project-facts.md` の「イベントの取得元」と `docs/decisions.md`） |
 | 使わないもの | Hyperdrive・Workers の有料のプラン（お金がかかるため） |
 
 - 値は、手元の `api/.dev.vars` と同じものを使う。ただし `ALLOWED_ORIGIN` だけは本番の画面の URL にする（手元は `http://localhost:5173`）
