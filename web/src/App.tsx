@@ -67,8 +67,14 @@ export function App() {
       {/* 黒い帯は画面の端まで。中身の左右は、下の本文の幅にそろえる。 */}
       <header className="relative z-10 bg-foreground text-background">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
-          <a href="#/" className="-my-3 py-3 text-base font-black tracking-tight sm:text-xl">
-            nobishiro<span className="text-signal">.</span>
+          <a href="#/" className="-my-3 flex items-center py-3">
+            <img
+              src="/logo-horizontal-paper.svg"
+              alt="ノビシロ"
+              width={634.58}
+              height={132.12}
+              className="h-7 w-auto sm:h-8"
+            />
           </a>
           <nav aria-label="画面の切り替え" className="flex gap-3 text-xs sm:gap-6 sm:text-sm">
             {pages.map((page, index) => {

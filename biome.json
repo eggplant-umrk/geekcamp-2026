@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["api/**", "shared/**", "web/**", "*.json", "!web/public/mockServiceWorker.js"]
+    "includes": [
+      "api/**",
+      "shared/**",
+      "web/**",
+      "*.json",
+      "!web/public/mockServiceWorker.js",
+      "!web/public/*.svg"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
