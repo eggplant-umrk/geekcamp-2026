@@ -227,7 +227,7 @@ pnpm exec wrangler dev
 | 502 `github_unavailable` | GitHub から活動を取れなかった。message は「GitHub から活動を取れませんでした。少し待ってから試してください。」（理由の文は返さない） | `GITHUB_TOKEN` の期限と権限。login の綴り。GitHub の障害 |
 | 502 `ai_failed` | Claude を呼べなかった、または答えが決まりに合わなかった。message は「AI の呼び出しに失敗しました。少し待ってから試してください。」 | もう 1 回やってみる（1 日 10 回に数えられる）。続くなら、ログを見る（ログの見方は（要確認）。返事には理由は出ない） |
 | 502 `ai_invalid` | 書き手の確かめを抜けた答えが、最後の確かめ（`DiagnosisSchema`）で落ちた。ふつうは起きない。message は「AI の答えを診断にできませんでした。少し待ってから試してください。」 | コードの不具合の見込み。起きた時刻と login を控えて、作業のセッションに渡す（返事には理由は出ない） |
-| 422 `no_evidence` | 活動の根拠が 0 件。message は「活動の根拠が見つからないので、診断を作れません。」 | 公開のリポジトリが無い login ではないか |
+| 422 `no_evidence` | 活動の根拠も答えも 0 件。message は「活動の根拠も質問の答えも無いので、診断を作れません。」 | 公開のリポジトリが無い login で、答えも送っていないのではないか |
 | 429 `rate_limited` | 1 日 10 回に達した（Claude は呼ばれない）。message は「今日の診断はここまでです。明日また試してください。」 | 翌日（日本時間）に戻る |
 | 429 `rate_limited_hourly` | 1 時間あたりの要求の上限（`docs/numbers.md`）に達した（GitHub も Claude も呼ばれない）。message は「短い時間に何度も診断しました。少し時間をおいてから試してください。」 | 次の時間の枠（日本時間の 1 時間ごと）に戻る |
 | 403 `forbidden_login` | message は「自分の GitHub アカウントだけ診断できます。」。入れた GitHub の login が、ログインした本人の login と違う。または、本人の GitHub の login を DB（`auth.identities`）から引けなかった（GitHub でログインしていない、など） | 自分の GitHub アカウントの login を入れる。GitHub でログインしているか（Supabase の GitHub ログイン） |

@@ -88,14 +88,30 @@ export function buildPromptPayload(input: PraisePromptInput) {
   };
 }
 
+/** 根拠が本人の答えだけ（GitHub・記事の活動の根拠が 0 件）か。 */
+export function isAnswersOnly(evidences: PraisePromptInput["evidences"]): boolean {
+  return (
+    evidences.length > 0 &&
+    evidences.every((evidence) => evidence.kind === "answer" || evidence.kind === "self_report")
+  );
+}
+
 /** ユーザーの文。入力は JSON にして渡す（字下げなし。字下げの空白もトークンになるため）。 */
 export function buildUserPrompt(input: PraisePromptInput, previousProblems?: string[]): string {
   const lines = [
     "次の JSON は、コードが作った根拠・レベル・前回との差分・イベントの候補です。",
     "これだけをもとに、ほめる文と次にやることを、ツールに入れて返してください。",
-    "",
-    JSON.stringify(buildPromptPayload(input)),
   ];
+  // 活動の根拠（GitHub・記事）が無く、本人の答えだけのときは、コードがそう決めて伝える。
+  if (isAnswersOnly(input.evidences)) {
+    lines.push(
+      "",
+      "今回は、GitHub と記事の活動の根拠がありません。根拠は本人の答え（answer・self_report）だけです。",
+      "- ほめる文は、本人の答えに書かれていることだけを「本人の答えでは、〜」の形で書きます。活動があったようには書きません。",
+      "- 次にやることの 1 つ目は、作ったものを公開リポジトリに 1 つ上げるなど、活動の根拠を増やす一歩にします。",
+    );
+  }
+  lines.push("", JSON.stringify(buildPromptPayload(input)));
   if (previousProblems && previousProblems.length > 0) {
     lines.push(
       "",

@@ -18,13 +18,13 @@ describe("エラーのあとの次の一手", () => {
     const html = render(new ApiError("根拠なし", 422, "no_evidence"));
     expect(html).toContain('href="#/questions"');
     expect(html).toContain("質問に戻る");
-    expect(html).toContain("公開リポジトリを 1 つ作ると診断できます");
+    expect(html).toContain("質問に答えるか、公開リポジトリを 1 つ作ると診断できます");
     expect(html).not.toContain("もう一度");
   });
 
   it("no_evidence を質問の画面で出すときは、案内だけでリンクは出さない", () => {
     const html = render(new ApiError("根拠なし", 422, "no_evidence"), true);
-    expect(html).toContain("公開リポジトリを 1 つ作ると診断できます");
+    expect(html).toContain("質問に答えるか、公開リポジトリを 1 つ作ると診断できます");
     expect(html).not.toContain("<a");
     expect(html).not.toContain("<button");
   });
