@@ -16,7 +16,7 @@ export const AI_MAX_TOKENS = 2000;
 /** 1 人 1 日の呼び出し回数の上限（仮の値）。作り直しの 1 回も数える。値は docs/numbers.md と同じにする。 */
 export const DAILY_CALL_LIMIT = 10;
 /** 全員の合計の 1 日の呼び出し回数の上限（仮の値）。値は docs/numbers.md と同じにする。 */
-export const GLOBAL_DAILY_CALL_LIMIT = 100;
+export const GLOBAL_DAILY_CALL_LIMIT = 200;
 /**
  * 全員の合計を数える行の userId。Supabase のログインが出す ID（ランダムな UUID）とは重ならない。
  * ai_usage の同じ表に、この ID の行として数える。
