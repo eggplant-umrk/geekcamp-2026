@@ -76,6 +76,17 @@ function jstDate(iso: string): string {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * 締切（YYYY-MM-DD）を Event の deadline にする。日付だけなので、日本時間の 0 時を入れる。
+ * 無い・形が違う・暦に無い日（2027-02-30 など）は「分からない」（null）にする。
+ * 締切が読めないだけで、イベントそのものは落とさない。
+ */
+export function boardDeadline(raw: string | undefined): string | null {
+  if (!raw || !DATE.test(raw)) return null;
+  const value = `${raw}T00:00:00+09:00`;
+  return EventSchema.shape.deadline.safeParse(value).success ? value : null;
+}
+
 /** 掲示板の format をイベントの format にする。 */
 export function boardFormat(format: string | undefined): Event["format"] {
   if (format === "会場") return "offline";
@@ -192,9 +203,7 @@ export function boardToEvents(
       url: item.url,
       startsAt: `${item.eventStart}T00:00:00+09:00`,
       endsAt: item.eventEnd ? `${item.eventEnd}T00:00:00+09:00` : null,
-      // 締切は日付だけ。形が違うものは「分からない」（null）にする。
-      deadline:
-        item.deadline && DATE.test(item.deadline) ? `${item.deadline}T00:00:00+09:00` : null,
+      deadline: boardDeadline(item.deadline),
       format,
       place: placeOf(item, format),
       tags,
