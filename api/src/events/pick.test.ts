@@ -149,28 +149,33 @@ describe("日付だけのイベント（掲示板の件。開始が日本時間�
   const pickIds = (list: Event[], now: string) =>
     pickEventCandidates(list, { level: 1, interests: [], now }).map((event) => event.sourceEventId);
 
-  it("今日開催（終わりの日なし）は、今日の昼でも残る", () => {
-    expect(pickIds([dateOnly("today", "2026-12-18", null)], "2026-12-18T12:00:00+09:00")).toEqual([
-      "today",
-    ]);
+  it("今日始まって締切の無い件は、出さない（例：12/19 開始の JAPAN BY CHOICE が 12/19 に出ていた）", () => {
+    expect(pickIds([dateOnly("today", "2026-12-18", null)], "2026-12-18T00:00:00+09:00")).toEqual(
+      [],
+    );
+    expect(
+      pickIds([dateOnly("today2", "2026-12-18", "2026-12-19")], "2026-12-18T12:00:00+09:00"),
+    ).toEqual([]);
   });
 
-  it("昨日から今日までの件は、今日の昼でも残る", () => {
+  it("もう始まっていて締切の無い件は、まだ開催中でも出さない", () => {
     expect(
-      pickIds([dateOnly("multi", "2026-12-17", "2026-12-18")], "2026-12-18T12:00:00+09:00"),
-    ).toEqual(["multi"]);
+      pickIds([dateOnly("multi", "2026-12-17", "2026-12-20")], "2026-12-18T12:00:00+09:00"),
+    ).toEqual([]);
+  });
+
+  it("今日始まった件でも、締切が先にあれば残る。締切の日の終わりで落ちる", () => {
+    const list: Event[] = [
+      { ...dateOnly("today", "2026-12-18", "2026-12-25"), deadline: "2026-12-20T00:00:00+09:00" },
+    ];
+    expect(pickIds(list, "2026-12-18T12:00:00+09:00")).toEqual(["today"]);
+    expect(pickIds(list, "2026-12-21T00:00:00+09:00")).toEqual([]);
   });
 
   it("昨日で終わった件は落ちる", () => {
     expect(
       pickIds([dateOnly("past", "2026-12-16", "2026-12-17")], "2026-12-18T12:00:00+09:00"),
     ).toEqual([]);
-  });
-
-  it("日付の境：23:59 までは残り、翌日 0:00 で落ちる", () => {
-    const list = [dateOnly("today", "2026-12-18", null)];
-    expect(pickIds(list, "2026-12-18T23:59:59+09:00")).toEqual(["today"]);
-    expect(pickIds(list, "2026-12-19T00:00:00+09:00")).toEqual([]);
   });
 
   it("明日の件は今までどおり残る", () => {
@@ -186,19 +191,17 @@ describe("日付だけのイベント（掲示板の件。開始が日本時間�
       { ...dateOnly("lastday", "2026-12-01", "2027-01-31"), deadline: "2026-12-18T00:00:00+09:00" },
       { ...dateOnly("nodeadline", "2026-12-01", "2027-01-31"), deadline: null },
     ];
-    expect(pickIds(list, "2026-12-18T23:59:59+09:00").sort()).toEqual([
-      "lastday",
-      "nodeadline",
-      "open",
-    ]);
+    // 締切の無い「nodeadline」は、もう始まっているので出さない
+    expect(pickIds(list, "2026-12-18T23:59:59+09:00").sort()).toEqual(["lastday", "open"]);
   });
 
   it("興味に合う数が同じなら、まだ始まっていない件を、始まっている件より先に並べる", () => {
     const list: Event[] = [
-      dateOnly("started", "2026-12-01", "2027-01-31"),
-      dateOnly("today", "2026-12-18", null),
+      { ...dateOnly("started", "2026-12-01", "2027-01-31"), deadline: "2027-01-26T00:00:00+09:00" },
+      { ...dateOnly("today", "2026-12-18", null), deadline: "2026-12-30T00:00:00+09:00" },
       dateOnly("next", "2026-12-25", null),
     ];
+    // 開始の日が今日の件は、締切が先にあれば残り、「始まっている」には数えない（画面の表示とそろえる）
     expect(pickIds(list, "2026-12-18T12:00:00+09:00")).toEqual(["today", "next", "started"]);
   });
 

@@ -67,6 +67,11 @@ describe("外から来た文の守り", () => {
     expect(system).toContain("URL");
   });
 
+  it("system の決まりに、おすすめの理由に日付を書かないことがある（日付は画面が出す）", async () => {
+    const { buildSystemPrompt } = await import("./prompt");
+    expect(buildSystemPrompt()).toContain("理由（reason）に、日付や締切の日");
+  });
+
   it("イベントの題名・場所・タグは、長すぎれば切ってから AI に渡す", () => {
     const first = input.eventCandidates[0];
     if (!first) throw new Error("見本にイベントが無い");
