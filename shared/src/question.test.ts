@@ -20,6 +20,7 @@ describe("AI の短い質問の形", () => {
       "text",
       "choice",
       "choice",
+      "choice",
     ]);
   });
 

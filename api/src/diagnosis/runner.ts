@@ -2,6 +2,7 @@ import { DiagnosisSchema } from "@next-commit/shared";
 import type { PraiseWriter, UsageLimiter } from "../ai/praise";
 import { qiitaToEvidences, zennToEvidences } from "../articles/articles";
 import { pickEventCandidates } from "../events/pick";
+import { HOME_REGION_QUESTION_ID, toRegion } from "../events/region";
 import { githubResponseToEvidences } from "../evidence/github";
 import { computeDiff, computeLevel, countActivity } from "../level/level";
 import { answersToEvidences } from "../questions/answers";
@@ -135,10 +136,16 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
           : null,
       );
 
+      // 住んでいる地方（答えない・答えなしは null）。近いイベントと交通費が出るイベントを上に出すのに使う。
+      const homeRegion = toRegion(
+        (request.answers ?? []).find((answer) => answer.questionId === HOME_REGION_QUESTION_ID)
+          ?.answerText,
+      );
       const eventCandidates = pickEventCandidates(await deps.events.listEvents(), {
         level: level.level,
         interests: request.interests,
         now: createdAt,
+        homeRegion,
       });
 
       // AI の出力が残っている送り直しは、AI を呼ばずにその出力を使う。
@@ -162,6 +169,7 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
               level,
               diff,
               eventCandidates,
+              homeRegion,
             });
       if (!praise.ok) {
         if (praise.limited) {

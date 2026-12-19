@@ -37,11 +37,11 @@ const post = (app: ReturnType<typeof makeApp>, body: Record<string, unknown>) =>
   });
 
 describe("GET /api/questions", () => {
-  it("問いの一覧が shared の形で、7 つ、ID が重ならない", async () => {
+  it("問いの一覧が shared の形で、8 つ、ID が重ならない", async () => {
     const res = await makeApp().request("/api/questions");
     expect(res.status).toBe(200);
     const list = QuestionListSchema.parse(await res.json());
-    expect(list.questions).toHaveLength(7);
+    expect(list.questions).toHaveLength(8);
     expect(list.questions.map((q) => q.id)).toEqual([
       "q_interest_area",
       "q_learn_style",
@@ -50,8 +50,9 @@ describe("GET /api/questions", () => {
       "q_next_month",
       "q_events_count",
       "q_articles_count",
+      "q_home_region",
     ]);
-    expect(new Set(list.questions.map((q) => q.id)).size).toBe(7);
+    expect(new Set(list.questions.map((q) => q.id)).size).toBe(8);
   });
 });
 
@@ -148,5 +149,44 @@ describe("checkAnswers（選ぶ形）", () => {
   it("固定の問いの ID から作った根拠 ID が、すべて別々", () => {
     const ids = QUESTIONS.map((q) => answerEvidenceId(q.id));
     expect(new Set(ids).size).toBe(QUESTIONS.length);
+  });
+});
+
+describe("住んでいる地方の問い（2026/12/19）", () => {
+  it("選択肢は 8 つの地方と「答えない」。選択肢に無い文は弾く", () => {
+    const question = QUESTIONS.find((q) => q.id === "q_home_region");
+    expect(question?.answerType === "choice" && question.choices).toEqual([
+      "北海道",
+      "東北",
+      "関東",
+      "中部",
+      "近畿",
+      "中国",
+      "四国",
+      "九州沖縄",
+      "答えない",
+    ]);
+    expect(checkAnswers([{ questionId: "q_home_region", answerText: "東京" }], QUESTIONS)).toEqual([
+      "選択肢に無い答え: q_home_region",
+    ]);
+  });
+
+  it("地方の答えは、根拠にしない（ほめる材料にせず、答えが地方だけなら根拠は 0 件）", () => {
+    const evidences = answersToEvidences(
+      [
+        { questionId: "q_home_region", answerText: "関東" },
+        { questionId: "q_interest_area", answerText: "AI" },
+      ],
+      QUESTIONS,
+      "2026-12-19T12:00:00+09:00",
+    );
+    expect(evidences.map((evidence) => evidence.id)).toEqual([answerEvidenceId("q_interest_area")]);
+    expect(
+      answersToEvidences(
+        [{ questionId: "q_home_region", answerText: "九州沖縄" }],
+        QUESTIONS,
+        "2026-12-19T12:00:00+09:00",
+      ),
+    ).toEqual([]);
   });
 });

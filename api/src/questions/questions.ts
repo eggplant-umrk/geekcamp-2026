@@ -44,4 +44,11 @@ export const QUESTIONS: readonly Question[] = [
     answerType: "choice",
     choices: ["0 本", "1〜2 本", "3〜5 本", "6 本以上"],
   },
+  // 2026/12/19 に足した（梅澤の案）。近いイベントと交通費が出るイベントを上に出すのに使う。根拠にはしない。
+  {
+    id: "q_home_region",
+    text: "住んでいるのはどの地方ですか",
+    answerType: "choice",
+    choices: ["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州沖縄", "答えない"],
+  },
 ];

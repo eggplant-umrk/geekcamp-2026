@@ -6,6 +6,7 @@ import {
   boardDifficulty,
   boardEventId,
   boardFormat,
+  boardHasTravelSupport,
   boardToEvents,
   MAX_BOARD_EVENTS,
 } from "./challenge-board";
@@ -284,5 +285,59 @@ describe("件数の上限", () => {
     const result = boardToEvents(stripped, FETCHED_AT, { max: 3 });
     expect(result.events).toHaveLength(3);
     expect(result.truncated).toBe(7);
+  });
+});
+
+describe("交通費支給のタグ（2026/12/19）", () => {
+  it("特典に交通費か宿泊があるか、交通費の説明が「支給」「一部支給」で始まれば、交通費支給にする", () => {
+    expect(boardHasTravelSupport({ perks: ["交通費支給"] })).toBe(true);
+    expect(boardHasTravelSupport({ perks: ["宿泊支給"] })).toBe(true);
+    expect(boardHasTravelSupport({ perks: ["交通費・宿泊費サポート（遠方）"] })).toBe(true);
+    expect(boardHasTravelSupport({ travel: "支給：交通費 上限21,000円" })).toBe(true);
+    expect(boardHasTravelSupport({ travel: "一部支給：交通費（上限1万円）" })).toBe(true);
+  });
+
+  it("支給が無い・書いていない・オンラインで要らないものは付けない", () => {
+    expect(boardHasTravelSupport({ travel: "公式に記載なし" })).toBe(false);
+    expect(boardHasTravelSupport({ travel: "不要（オンライン）" })).toBe(false);
+    expect(boardHasTravelSupport({ travel: "なし（公式に明記）：交通費・宿泊費は自己負担" })).toBe(
+      false,
+    );
+    expect(boardHasTravelSupport({ perks: ["時給あり", "選考優遇", 3] })).toBe(false);
+    expect(boardHasTravelSupport({ travel: null, perks: null })).toBe(false);
+    expect(boardHasTravelSupport({})).toBe(false);
+  });
+
+  it("取り込みで、交通費が出る件のタグに「交通費支給」を足す。出ない件には足さない。形の違う特典でも件は落とさない", () => {
+    const base = {
+      kind: "ハッカソン",
+      url: "https://example.com/x",
+      eventStart: "2027-01-20",
+      format: "会場",
+      venues: [{ pref: "福岡県", city: "福岡市" }],
+    };
+    const { events } = boardToEvents(
+      wrap([
+        {
+          ...base,
+          id: "with-travel",
+          title: "支給あり",
+          travel: "支給：交通費支給",
+          perks: [1, null],
+        },
+        {
+          ...base,
+          id: "no-travel",
+          title: "支給なし",
+          travel: "公式に記載なし",
+          perks: ["時給あり"],
+        },
+      ]),
+      FETCHED_AT,
+    );
+    const byId = new Map(events.map((event) => [event.sourceEventId, event]));
+    expect(byId.get("with-travel")?.tags).toEqual(["ハッカソン", "交通費支給"]);
+    expect(byId.get("no-travel")?.tags).toEqual(["ハッカソン"]);
+    expect(byId.get("with-travel")?.place).toBe("福岡県福岡市");
   });
 });
