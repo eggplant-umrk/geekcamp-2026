@@ -1,10 +1,10 @@
 # api/
 
-Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は梅澤。
+Hono API を置く場所。Cloudflare Workers で本番に出している（URL は `docs/project-facts.md`）。担当は梅澤。
 
 - 入り口は `src/worker.ts`（`wrangler.jsonc` の main）。default export が Workers の `{ fetch, scheduled }`（本番）。`src/index.ts` は手元・テスト・web/ の型用で、同じ default export を書き出し直している
 - データの形は `shared/` の Zod を使う。ここに同じ形を書き直さない
-- 道ごとの説明（送るもの・返るもの・エラー）は `docs/api.md`。機械が読む版は `GET /api/doc`
+- 道ごとの説明（送るもの・返るもの・エラー）は `docs/api.md`。機械が読む版は `GET /api/doc`（手元とテストだけ。本番は出さない。下の「公開の道」）
 - デプロイの設定は `wrangler.jsonc`（デプロイとログインは、先に梅澤に聞く）。秘密は `wrangler secret put` で入れ、値は書かない
 
 ## 本番の入り口（`src/worker.ts`・`src/production.ts`）
@@ -13,7 +13,8 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - 環境変数（名前だけ）：`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN`・`CONNPASS_API_KEY`（取り込みだけ）。欠けていたら見本に戻らず、全部の道で 503（`code: misconfigured`、足りない名前だけ。値は出さない）。scheduled は欠けていれば投げる
 - `buildApp`・`app`・`AppType` は見本のメモリで動く手元・テスト用（web/ の型とテストが使う）。本番の default export では使わない
 - 手元で動かすときは `api/.dev.vars.example` を `api/.dev.vars` に写して値を入れる（git に上げない）。Cron は 1 日 1 回（UTC 20:00 = 日本時間 05:00、`wrangler.jsonc`）
-- マイグレーションは `drizzle/0000`・`0001_ingest_runs`・`0002_diagnosis_requests`。まだ本物の DB に流していない
+- マイグレーションは `drizzle/0000`〜`0004`（5 つ）。本物の DB に流し済み（経緯と確かめは `docs/setup-keys.md`）
+- 予備の口：Cloudflare が落ちたときだけ、画面が `POST /api/diagnoses` を Supabase Edge Functions（`src/edge.ts`、`supabase/functions/nobishiro-fallback`）に送り直す。中身は同じ `src/` のコード。詳しくは `docs/deploy-steps.md` の 11
 
 ## エラーの返事
 
@@ -49,7 +50,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 ## ログインの口（`src/auth.ts`）
 
 - `AuthPort`：リクエストから利用者の ID を返す口。`createDebugAuth`（手元用）・`createFixedUserAuth`（本番の入り口）に加えて、`createBearerAuth(verifier)` がある
-- `AccessTokenVerifier`：アクセストークン（Supabase Auth の JWT）を確かめる口。通れば `{ userId }`、だめなら `null`。本物（JWKS・署名の確かめ）はまだ無く、偽物の `createFakeAccessTokenVerifier` だけ（テストと手元用）
+- `AccessTokenVerifier`：アクセストークン（Supabase Auth の JWT）を確かめる口。通れば `{ userId }`、だめなら `null`。本物は `createSupabaseJwtVerifier`（`src/auth/supabase-jwt.ts`。下の「本物の JWT の確かめ」）。偽物の `createFakeAccessTokenVerifier` はテストと手元用
 - `createBearerAuth`：`Authorization: Bearer <token>` だけを見る。無い・形が違う・確かめに落ちたら 401（`code: unauthorized`）。`X-Debug-User-Id` は見ない
 - 本番の入り口は `createBearerAuth` ＋ 本物の Supabase の確かめだけ。`X-Debug-User-Id` は見ない
 - 診断できる GitHub の login は、ログインした本人のものだけ。本人の login は `src/auth/github-login.ts` の `GithubLoginResolver` で引く。トークンの claims（`user_metadata` は本人が `updateUser` で書き換えられる）からは取らない。本番は DB の `auth.identities`（`provider = 'github'` の `identity_data->>'user_name'`）から引き、入力と違うか引けなければ 403 `forbidden_login`。**要確認（本物の Supabase で）**：`updateUser` で `user_metadata.user_name` を変えても、この値が変わらないこと。見本・手元は resolver なしで、確かめない
@@ -66,7 +67,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 - `fetchGithubRepositories(login, { env, fetch })`：GitHub GraphQL を呼び、`githubResponseToEvidences` がそのまま受け付ける返事を返す。`fetch` は引数で差し替えられる（既定は `globalThis.fetch`）
 - トークンは `env.GITHUB_TOKEN` から読む（値は書かない・ログやエラーに出さない）。無ければエラー
 - commit は、作者を問わず既定の枝の全部を数える（Q28。2026/12/16 に Q14 から変更。AI が作った commit も入る）。呼び出しは 1 回で、`history { totalCount }` で取る
-- `errors` を含む返事・HTTP が 200 でない返事はエラー。`ActivitySource` の github の部分に使う形で。本番の入り口（`production.ts`）でつないである。Zenn・Qiita は本番ではまだ取らず空にしている
+- `errors` を含む返事・HTTP が 200 でない返事はエラー。`ActivitySource` の github の部分に使う形で。本番の入り口（`production.ts`）でつないである。診断では Zenn・Qiita は取らず空にしている（`production.ts`）
 
 ## 本物の JWT の確かめ（`src/auth/supabase-jwt.ts`）
 
@@ -79,7 +80,7 @@ Hono API（Cloudflare Workers で動かす予定）を置く場所。担当は�
 
 - 診断の要求の 1 時間の上限（`src/diagnosis/hourly-limit.ts`）：1 人 1 時間あたりの回数（値は `docs/numbers.md` の上限）。ログインと入力の確かめ（401・400・403）のあと、GitHub を呼ぶ前に 1 回数え、超えたら 429 `rate_limited_hourly`（「短い時間に何度も診断しました。少し時間をおいてから試してください。」。1 日の上限と書き手の上限は `rate_limited` のまま）で GitHub も DB の重い読みもしない。根拠が 0 件の 422・GitHub の 502 になる要求も数える。枠は日本時間の 1 時間（`2026-12-13T09` の形）。本番は `diagnosis_requests` 表（主キー `user_id`・`hour_jst`）に、1 本の `insert ... on conflict do update`（`count < 上限` のときだけ足す）で数えるので、同時に来ても超えない。`createProductionApp` は `ProductionRunnerDeps`（型）で渡し忘れを防ぐ。見本・手元は渡さず、上限なし。古い行は消していない（数が増えたら消す作業を足す）。本物の DB での動きは未確認
 - 回数の上限は、GitHub を呼ぶ前に見る。`UsageLimiter.hasRemaining`（数えずに残りだけ見る）を足し、runner の最初で残りが無ければすぐ 429 `rate_limited`
-- 公開の道（health・questions・openapi）以外の `/api/*` は、入力を読む前にログインを確かめる（`app.ts` の中間処理。付け忘れても 401）。body は `MAX_BODY_BYTES`（16KB）まで、超えたら 413。`githubLogin` は GitHub の形（英数字とハイフン・39 文字まで・先頭はハイフン以外）、`interests` の 1 語は 50 文字まで（`shared/src/api.ts`）
+- 公開の道（health・questions。手元とテストでは doc・openapi も。本番は `exposeDoc: false` で出さず、`production.ts` で指定）以外の `/api/*` は、入力を読む前にログインを確かめる（`app.ts` の中間処理。付け忘れても 401）。body は `MAX_BODY_BYTES`（16KB）まで、超えたら 413。`githubLogin` は GitHub の形（英数字とハイフン・39 文字まで・先頭はハイフン以外）、`interests` の 1 語は 50 文字まで（`shared/src/api.ts`）
 - 502 の `ai_failed`・`ai_invalid` は決まった日本語の文だけ返す。中の理由は利用者には返さない（ログには「理由の種類」だけ出す。下の「ログに残すもの・残さないもの」）
 - 時間切れ：GitHub と JWKS の取得は 5 秒、Claude は 30 秒。JWKS の取得中は Promise を共有し、同時の取りに行きを 1 つにまとめる
 - Supabase の匿名サインイン（`is_anonymous: true`）はログイン扱いにしない（null）

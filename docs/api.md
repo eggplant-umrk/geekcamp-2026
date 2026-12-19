@@ -144,7 +144,7 @@ GitHub の活動などから診断を作る。ログインが要る。時間が�
   | `evidences` | コードが作った根拠の一覧 |
   | `level` | コードが決めたレベルと、数えた数（`counts`） |
   | `diff` | 前回との差分。初めての診断は `null` |
-  | `eventCandidates` | コードが絞ったイベントの候補。各イベントの `source` は `connpass` か `challenge_board`（取得元。今の本番はチャレンジ掲示板。`id` は `evt_board_…`）。掲示板の件は時刻が分からないので、開始・終了は日本時間の 0 時 |
+  | `eventCandidates` | コードが絞ったイベントの候補。各イベントの `source` は `connpass` か `challenge_board`（取得元。今の本番はチャレンジ掲示板。`id` は `evt_board_…`）。掲示板の件は時刻が分からないので、開始・終了は日本時間の 0 時。`deadline`（締切）は日時・`null`・項目なしのどれでもよい（`shared/src/event.ts`）。締切が過ぎた件は候補から外す（`api/src/events/pick.ts`）。画面は、始まっている件に「締切 ○/○ まで」を出し、締切が無ければ日付を出さない（`web/src/lib/eventTime.ts` の `formatEventWhen`） |
   | `ai` | AI の出力：`praises`（ほめる点。1〜5 個。必ず根拠 ID つき）・`gaps`（5 個まで）・`nextActions`（1〜3 個）・`recommendedEvents`（3 個まで。同じイベントは 1 回）・`model`。文は 300 文字まで（`nextActions` の title は 60、`recommendedEvents` の reason は 200）。URL を含む文は api が弾いて作り直す |
 
   `ai` が引用する根拠 ID・イベント ID は、必ず `evidences`・`eventCandidates` の中にある。

@@ -79,9 +79,6 @@
 | もの | 置き場所 | 状態 |
 |---|---|---|
 | Discord の通知の送り先（`DISCORD_WEBHOOK_URL`） | GitHub の Secret | 登録済み（梅澤から聞いた。値は見ていない） |
-| Claude API のキー | `.env` と、デプロイ先の環境変数 | 未作成 |
-| Supabase の接続情報 | `.env` と、デプロイ先の環境変数 | 未作成 |
-| GitHub API のトークン | `.env` と、デプロイ先の環境変数 | 未作成 |
 | Langfuse のキー | `.env` と、デプロイ先の環境変数 | 未作成 |
 | Sentry の送り先 | `.env` と、デプロイ先の環境変数 | 未作成 |
 | connpass API のキー | `.env` と、デプロイ先の環境変数 | 未作成 |
@@ -91,6 +88,8 @@
 | `DATABASE_URL`（Postgres の接続文字列） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 手元と本番に入れた（本番は 2026/12/16、梅澤。値は見ていない） |
 | `CONNPASS_API_KEY`（connpass のキー） | 手元は `api/.dev.vars`、本番は Cloudflare の secret | 名前を決めた。まだ入れていない（取り込みをどうするか決まっていない。Q32） |
 | `ALLOWED_ORIGIN`（画面の置き場所。CORS） | 手元は `api/.dev.vars`（localhost）、本番は Cloudflare の secret（Cloudflare Pages の URL） | 本番に入れた（2026/12/16、梅澤。値は「本番の URL（画面）」） |
+| `VITE_API_FALLBACK_URL`（予備の口の URL） | Cloudflare Pages の環境変数 | 秘密ではない。入れた（2026/12/19、本番の画面の JS に入っていることをリーダーが確かめた。URL は `docs/deploy-steps.md` の 11） |
+| 予備の口の Secrets（`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`DATABASE_URL`・`ALLOWED_ORIGIN`） | Supabase の Edge Functions の Secrets | 値は書かない。梅澤が入れた（2026/12/17、相談役が Supabase の画面で 4 つの名前があることを確かめた。値は見ていない。手順は `docs/deploy-steps.md` の 11-2） |
 
 - `.env` は `.gitignore` に入っていて、GitHub に上がらない
-- 環境変数の名前は、作るときに決めてここに足す。api/（Workers）の名前は上の 6 つ。`api/.dev.vars` も `.gitignore` に入っている（例は `api/.dev.vars.example`、名前だけ）
+- 環境変数の名前は、作るときに決めてここに足す。api/（Workers）に入れる名前は 5 つ（`ANTHROPIC_API_KEY`・`GITHUB_TOKEN`・`SUPABASE_URL`・`DATABASE_URL`・`ALLOWED_ORIGIN`。`api/src/production.ts` の `API_ENV_NAMES`）。`CONNPASS_API_KEY` は今は使わない。`api/.dev.vars` も `.gitignore` に入っている（例は `api/.dev.vars.example`、名前だけ）
