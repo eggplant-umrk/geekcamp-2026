@@ -13,6 +13,7 @@ import { createMemoryIngestRunLog } from "./ingest/connpass";
 import {
   API_ENV_NAMES,
   createProductionApp,
+  lazyPraiseWriter,
   missingEnvNames,
   type ProductionEnv,
   runScheduledIngest,
@@ -247,5 +248,19 @@ describe("scheduled（毎日の取り込み）", () => {
       expect((error as Error).message).toContain("EVENTS_SOURCE");
       expect((error as Error).message).not.toContain("zzz-secret");
     });
+  });
+});
+
+describe("lazyPraiseWriter（書き手を、初めて要るときに作る）", () => {
+  it("writePraise が呼ばれるまで作らず、2 回呼んでも作るのは 1 回だけ", async () => {
+    let created = 0;
+    const writer = lazyPraiseWriter(() => {
+      created += 1;
+      return { writePraise: async () => ({ ok: false, reason: "test" }) as never };
+    });
+    expect(created).toBe(0);
+    await writer.writePraise({} as never);
+    await writer.writePraise({} as never);
+    expect(created).toBe(1);
   });
 });

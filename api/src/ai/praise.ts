@@ -172,6 +172,13 @@ function buildToolInputSchema(): Anthropic.Messages.Tool.InputSchema {
   return { ...schema, type: "object" };
 }
 
+/** ツールの入力の形（JSON Schema）。中身は変わらないので、isolate の中で 1 回だけ作って使い回す。 */
+let cachedToolInputSchema: Anthropic.Messages.Tool.InputSchema | undefined;
+function toolInputSchema(): Anthropic.Messages.Tool.InputSchema {
+  cachedToolInputSchema ??= buildToolInputSchema();
+  return cachedToolInputSchema;
+}
+
 export function createPraiseWriter(options: {
   client: Anthropic;
   model?: string;
@@ -180,7 +187,7 @@ export function createPraiseWriter(options: {
 }): PraiseWriter {
   const model = options.model ?? AI_MODEL;
   const maxTokens = options.maxTokens ?? AI_MAX_TOKENS;
-  const inputSchema = buildToolInputSchema();
+  const inputSchema = toolInputSchema();
 
   /** Claude を 1 回呼んで、ツールの入力（無ければ問題の一覧）を返す。 */
   async function callOnce(
