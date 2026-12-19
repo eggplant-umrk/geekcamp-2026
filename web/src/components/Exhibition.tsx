@@ -86,7 +86,7 @@ function Work({
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="-my-4 inline-block py-4 underline"
+                  className="-my-4 inline-block min-h-11 min-w-11 py-4 underline"
                 >
                   {evidenceLabel(evidence)}
                 </a>

@@ -15,7 +15,7 @@ export function EvidenceList({ evidences }: { evidences: Evidence[] }) {
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="-my-3 inline-block py-3 underline"
+                className="-my-3 inline-block min-h-11 min-w-11 py-3 underline"
               >
                 {evidenceLabel(evidence)}
               </a>
