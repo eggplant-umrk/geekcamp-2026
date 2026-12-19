@@ -74,6 +74,7 @@ describe("boardToEvents（fixture。締切と分野外は外した版）", () =>
       url: expect.stringMatching(/^https?:\/\//),
       startsAt: "2027-01-09T00:00:00+09:00",
       endsAt: "2027-01-10T00:00:00+09:00",
+      deadline: null,
       format: "offline",
       place: expect.any(String),
       tags: ["ハッカソン"],
@@ -146,6 +147,25 @@ describe("入れない件（掲示板の印・締切・url）", () => {
       "today",
     ]);
     expect(result.skipped.deadlinePassed).toBe(1);
+  });
+
+  it("締切を Event の deadline に入れる（日付だけなので日本時間の 0 時）。無い・形が違うときは null", () => {
+    const result = boardToEvents(
+      wrap([
+        { ...base, id: "future", deadline: "2027-01-01" },
+        { ...base, id: "none" },
+        { ...base, id: "empty", deadline: "" },
+        { ...base, id: "odd", deadline: "1/5" },
+      ]),
+      FETCHED_AT,
+    );
+    const byId = Object.fromEntries(result.events.map((e) => [e.sourceEventId, e.deadline]));
+    expect(byId).toEqual({
+      future: "2027-01-01T00:00:00+09:00",
+      none: null,
+      empty: null,
+      odd: null,
+    });
   });
 
   it("url は http と https だけ。javascript: や data: の件は、その件だけ飛ばす", () => {

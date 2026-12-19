@@ -192,6 +192,9 @@ export function boardToEvents(
       url: item.url,
       startsAt: `${item.eventStart}T00:00:00+09:00`,
       endsAt: item.eventEnd ? `${item.eventEnd}T00:00:00+09:00` : null,
+      // 締切は日付だけ。形が違うものは「分からない」（null）にする。
+      deadline:
+        item.deadline && DATE.test(item.deadline) ? `${item.deadline}T00:00:00+09:00` : null,
       format,
       place: placeOf(item, format),
       tags,

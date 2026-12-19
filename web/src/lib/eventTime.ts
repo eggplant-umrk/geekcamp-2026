@@ -27,3 +27,31 @@ export function formatEventStart(iso: string): string {
   if (part("hour") === "00" && part("minute") === "00") return day;
   return `${day}${part("hour")}:${part("minute")}`;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** 日本時間の日の番号（1970-01-01 からの日数）。 */
+function jstDayNumber(ms: number): number {
+  return Math.floor((ms + JST_OFFSET_MS) / DAY_MS);
+}
+
+/**
+ * おすすめのイベントの横に出す日付の文。出すものが無いときは null。
+ * - まだ始まっていない：開始の日時（formatEventStart）
+ * - もう始まっている（日付だけの件は、開始の日が今日より前。時刻のある件は、開始の時刻が今より前）：
+ *   締切があれば「締切 12/25（金）まで」。締切も無ければ出さない（null）
+ *   開始の日だけを出すと、もう終わったように見えるため（2026/12/19、梅澤）
+ */
+export function formatEventWhen(
+  event: { startsAt: string; deadline?: string | null },
+  nowMs: number,
+): string | null {
+  const startMs = Date.parse(event.startsAt);
+  if (Number.isNaN(startMs)) return formatEventStart(event.startsAt);
+  const dateOnly = (startMs + JST_OFFSET_MS) % DAY_MS === 0;
+  const started = dateOnly ? jstDayNumber(startMs) < jstDayNumber(nowMs) : startMs <= nowMs;
+  if (!started) return formatEventStart(event.startsAt);
+  if (!event.deadline) return null;
+  return `締切 ${formatEventStart(event.deadline)} まで`;
+}

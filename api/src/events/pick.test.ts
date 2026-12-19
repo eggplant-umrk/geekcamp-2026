@@ -179,6 +179,20 @@ describe("日付だけのイベント（掲示板の件。開始が日本時間�
     ]);
   });
 
+  it("締切（日付だけ）が過ぎたものは、まだ開催中でも落ちる。締切の日いっぱいは残る", () => {
+    const list: Event[] = [
+      { ...dateOnly("open", "2026-12-01", "2027-01-31"), deadline: "2027-01-05T00:00:00+09:00" },
+      { ...dateOnly("closed", "2026-12-01", "2027-01-31"), deadline: "2026-12-17T00:00:00+09:00" },
+      { ...dateOnly("lastday", "2026-12-01", "2027-01-31"), deadline: "2026-12-18T00:00:00+09:00" },
+      { ...dateOnly("nodeadline", "2026-12-01", "2027-01-31"), deadline: null },
+    ];
+    expect(pickIds(list, "2026-12-18T23:59:59+09:00").sort()).toEqual([
+      "lastday",
+      "nodeadline",
+      "open",
+    ]);
+  });
+
   it("時刻のあるイベントは、今までどおり始まりが過ぎたら落ちる", () => {
     const timed: Event = {
       ...dateOnly("timed", "2026-12-18", null),

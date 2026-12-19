@@ -10,7 +10,7 @@ import { RecoverAction } from "@/components/RecoverAction";
 import { Reveal } from "@/components/Reveal";
 import { Button } from "@/components/ui/button";
 import { isEventLinkable } from "@/lib/eventLink";
-import { formatEventStart } from "@/lib/eventTime";
+import { formatEventWhen } from "@/lib/eventTime";
 import { levelUpRepeatFor, shouldShowLevelUp } from "@/lib/levelUp";
 import { NO_RECOMMENDED_EVENTS_MESSAGE, pickRecommendedEvents } from "@/lib/recommendedEvents";
 import { safeHttpUrl } from "@/lib/safeUrl";
@@ -227,6 +227,8 @@ function DiagnosisView({
             {recommendedEvents.map(({ event, reason }) => {
               // http と https だけをリンクにする（それ以外は文字だけで出す）。
               const href = isEventLinkable(apiMode) ? safeHttpUrl(event.url) : null;
+              // 始まっているものは締切を出す。締切も無ければ日付は出さない。
+              const when = formatEventWhen(event, Date.now());
               return (
                 <Reveal
                   as="li"
@@ -246,7 +248,7 @@ function DiagnosisView({
                     <span className="text-base font-bold sm:text-lg">{event.title}</span>
                   )}
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {formatEventStart(event.startsAt)} ／ {reason}
+                    {when ? `${when} ／ ${reason}` : reason}
                   </p>
                 </Reveal>
               );

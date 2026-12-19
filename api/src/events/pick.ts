@@ -74,6 +74,12 @@ function isJstMidnight(ms: number): boolean {
  *   これが無いと、今日開催の件は、今日の 0 時を過ぎた時点で候補から落ちていた
  */
 function isStillAhead(event: Event, nowMs: number): boolean {
+  // 締切（日付だけ）がもう過ぎたものは、まだ開催中でも出さない（取り込みは 1 日 1 回なので、その間に過ぎることがある）。
+  if (event.deadline) {
+    const deadlineMs = Date.parse(event.deadline);
+    const deadlineEndMs = isJstMidnight(deadlineMs) ? deadlineMs + DAY_MS : deadlineMs;
+    if (deadlineEndMs <= nowMs) return false;
+  }
   const startMs = Date.parse(event.startsAt);
   if (!isJstMidnight(startMs)) return startMs > nowMs;
   const endMs = Date.parse(event.endsAt ?? event.startsAt);
