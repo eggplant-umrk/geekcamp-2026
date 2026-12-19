@@ -1,4 +1,5 @@
 import type { Event, Level } from "@next-commit/shared";
+import { wordsForInterest } from "./interest-words";
 
 /** レベルごとに受け入れるむずかしさの表。 */
 export const DIFFICULTIES_BY_LEVEL: Record<Level, readonly Event["difficulty"][]> = {
@@ -19,15 +20,40 @@ export type PickOptions = {
   now: string;
 };
 
-/** 興味のうち、タグか題名に合うものの数。 */
+/** 比べる前に、全角・半角と大文字・小文字をそろえる。 */
+function normalize(text: string): string {
+  return text.normalize("NFKC").trim().toLowerCase();
+}
+
+/** 英字と数字だけの短い語（AI・Web・LT・iOS など）は、単語の境界で比べる。rails・main に「ai」が当たらないように。 */
+const SHORT_ASCII_WORD = /^[a-z0-9]{1,4}$/;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** 語が、題名かタグのどれかに当たるか。 */
+function matchesWord(haystacks: string[], word: string): boolean {
+  if (SHORT_ASCII_WORD.test(word)) {
+    const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegExp(word)}($|[^a-z0-9])`);
+    return haystacks.some((text) => pattern.test(text));
+  }
+  return haystacks.some((text) => text.includes(word));
+}
+
+/**
+ * 興味のうち、タグか題名に合うものの数。
+ * 選択肢の文は表（interest-words.ts）で語に写し、どれか 1 つが当たれば、その興味を 1 つと数える。
+ */
 function interestScore(event: Event, interests: string[]): number {
-  const haystacks = [event.title, ...event.tags].map((text) => text.toLowerCase());
-  const wanted = new Set(
-    interests.map((word) => word.trim().toLowerCase()).filter((word) => word.length > 0),
-  );
+  const haystacks = [event.title, ...event.tags].map(normalize);
+  const wanted = new Set(interests.map((word) => word.trim()).filter((word) => word.length > 0));
   let score = 0;
-  for (const word of wanted) {
-    if (haystacks.some((text) => text.includes(word))) score += 1;
+  for (const interest of wanted) {
+    const words = wordsForInterest(interest)
+      .map(normalize)
+      .filter((word) => word.length > 0);
+    if (words.some((word) => matchesWord(haystacks, word))) score += 1;
   }
   return score;
 }
