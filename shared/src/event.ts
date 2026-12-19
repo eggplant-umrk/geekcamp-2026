@@ -24,6 +24,12 @@ export const EventSchema = z.strictObject({
   url: HttpUrlSchema,
   startsAt: DateTimeSchema,
   endsAt: DateTimeSchema.nullable(),
+  /**
+   * 募集・提出の締切（2026/12/19 に足した）。分からないときは null か、項目が無い。
+   * 掲示板の件は日付だけなので、日本時間の 0:00 を入れる（その日いっぱいまで）。
+   * 前からある行と診断には項目が無いので、無くても通す。
+   */
+  deadline: DateTimeSchema.nullable().optional(),
   /** 開き方。 */
   format: z.enum(["online", "offline", "hybrid", "unknown"]),
   /** 場所。オンラインや不明のときは null。 */
