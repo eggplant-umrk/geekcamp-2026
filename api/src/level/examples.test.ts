@@ -1,6 +1,7 @@
 import type { Diagnosis } from "@next-commit/shared";
 import { DiagnosisSchema, EvidenceSchema } from "@next-commit/shared";
 import { describe, expect, it } from "vitest";
+import answersOnly from "../../../shared/examples/answers-only.json";
 import brokenExample from "../../../shared/examples/broken-unknown-evidence-id.json";
 import freshmanEmpty from "../../../shared/examples/freshman-empty.json";
 import someActivity from "../../../shared/examples/some-activity.json";
@@ -34,6 +35,7 @@ const samples: Sample[] = [
   { name: "web/src/mocks/diagnosis.json", value: mockDiagnosis, previous: null },
   { name: "shared/examples/some-activity.json", value: someActivity, previous: null },
   { name: "shared/examples/freshman-empty.json", value: freshmanEmpty, previous: null },
+  { name: "shared/examples/answers-only.json", value: answersOnly, previous: null },
   // わざと壊した見本：実在しない根拠 ID を引用しているだけで、レベルの数え方は正しく保つ。
   // 形が弾かれること自体は、下で別に確かめる。
   { name: "shared/examples/broken-unknown-evidence-id.json", value: brokenExample, previous: null },

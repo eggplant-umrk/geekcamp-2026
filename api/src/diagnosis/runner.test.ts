@@ -7,6 +7,7 @@ import {
   createMemoryUsageLimiter,
   createPraiseWriter,
   PRAISE_TOOL_NAME,
+  type PraiseInput,
   type PraiseWriter,
 } from "../ai/praise";
 import { createApp } from "../app";
@@ -133,6 +134,56 @@ describe("POST /api/diagnoses", () => {
     expect(res.status).toBe(422);
     expect(await res.json()).toMatchObject({ error: { code: "no_evidence" } });
     expect((await app.request("/api/diagnoses/latest")).status).toBe(404);
+  });
+
+  it("公開の活動が 0 件でも、答えが 1 つでもあれば、答えだけを根拠に 201（Q43）", async () => {
+    const seen: PraiseInput[] = [];
+    const base = createFixturePraiseWriter();
+    const recording: PraiseWriter = {
+      writePraise(input) {
+        seen.push(input);
+        return base.writePraise(input);
+      },
+    };
+    const app = makeApp(recording);
+    const res = await app.request("/api/diagnoses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        githubLogin: "nobody-known",
+        interests: [],
+        answers: [{ questionId: "q_best_work", answerText: "友だちと作った時間割アプリ" }],
+      }),
+    });
+    expect(res.status).toBe(201);
+    const diagnosis = DiagnosisSchema.parse(await res.json());
+    expect(diagnosis.evidences.map((e) => e.kind)).toEqual(["answer"]);
+    expect(diagnosis.level.level).toBe(1);
+    expect(diagnosis.level.counts).toEqual({
+      githubRepos: 0,
+      githubCommits: 0,
+      articles: 0,
+      eventsAttended: 0,
+    });
+    // AI に渡したのも、答えの根拠だけ。
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.evidences.every((e) => e.kind === "answer" || e.kind === "self_report")).toBe(
+      true,
+    );
+  });
+
+  it("公開の活動も答えも 0 件なら、今までどおり 422 no_evidence（AI を呼ばない）", async () => {
+    let called = 0;
+    const counting: PraiseWriter = {
+      async writePraise() {
+        called += 1;
+        throw new Error("呼ばれないはず");
+      },
+    };
+    const res = await post(makeApp(counting), "nobody-known");
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "no_evidence" } });
+    expect(called).toBe(0);
   });
 
   it("書き手が ok: false を返すと 502", async () => {

@@ -112,17 +112,15 @@ export function createDiagnosisRunner(deps: DiagnosisRunnerDeps): DiagnosisRunne
         ...zennToEvidences(responses.zenn),
         ...qiitaToEvidences(responses.qiita),
       ];
-      // ほめる点は 1 個以上の決まりなので、根拠が無いときは作らずに 422 を返す。
-      if (activityEvidences.length === 0) {
-        throw new DiagnosisError("no_evidence");
-      }
-
       // 質問の答えも根拠にする（ID は問いの ID から決まる）。レベルには数えない。
       const createdAt = deps.now();
-      const evidences = [
-        ...activityEvidences,
-        ...answersToEvidences(request.answers ?? [], QUESTIONS, createdAt),
-      ];
+      const answerEvidences = answersToEvidences(request.answers ?? [], QUESTIONS, createdAt);
+      // ほめる点は 1 個以上の決まりなので、活動の根拠も答えも無いときは作らずに 422 を返す。
+      // 公開リポジトリが 0 個の人も、答えが 1 つでもあれば、答えだけを根拠に診断する（Q43、2026/12/19）。
+      if (activityEvidences.length === 0 && answerEvidences.length === 0) {
+        throw new DiagnosisError("no_evidence");
+      }
+      const evidences = [...activityEvidences, ...answerEvidences];
 
       const level = computeLevel(countActivity(evidences));
       const latest = await deps.store.getLatest(userId);

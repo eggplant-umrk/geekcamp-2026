@@ -34,7 +34,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   forbidden_login: "自分の GitHub アカウントだけ診断できます。",
   not_found: "見つかりませんでした。",
   payload_too_large: "入力が大きすぎます。",
-  no_evidence: "活動の根拠が見つからないので、診断を作れません。",
+  no_evidence: "活動の根拠も質問の答えも無いので、診断を作れません。",
   rate_limited: "今日の診断はここまでです。明日また試してください。",
   rate_limited_hourly: "短い時間に何度も診断しました。少し時間をおいてから試してください。",
   diagnosis_in_progress:

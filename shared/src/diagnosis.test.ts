@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import answersOnly from "../examples/answers-only.json" with { type: "json" };
 import brokenUnknownEvidence from "../examples/broken-unknown-evidence-id.json" with {
   type: "json",
 };
@@ -26,6 +27,15 @@ function issuePaths(value: unknown): string[] {
 }
 
 describe("例の JSON が形に合う", () => {
+  it("公開の活動が 0 件で、根拠が本人の答えだけの人（Q43）", () => {
+    const result = DiagnosisSchema.safeParse(answersOnly);
+    expect(result.error?.issues).toBeUndefined();
+    expect(result.data?.level.level).toBe(1);
+    expect(
+      result.data?.evidences.every((e) => e.kind === "answer" || e.kind === "self_report"),
+    ).toBe(true);
+  });
+
   it("GitHub がほぼ空の1年生", () => {
     const result = DiagnosisSchema.safeParse(freshmanEmpty);
     expect(result.error?.issues).toBeUndefined();

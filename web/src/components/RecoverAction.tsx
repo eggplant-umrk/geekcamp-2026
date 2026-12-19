@@ -47,7 +47,9 @@ export function RecoverAction({
   if (code === "no_evidence") {
     return (
       <>
-        <p className="w-full text-sm text-pretty">公開リポジトリを 1 つ作ると診断できます。</p>
+        <p className="w-full text-sm text-pretty">
+          質問に答えるか、公開リポジトリを 1 つ作ると診断できます。
+        </p>
         {onQuestionsPage ? null : (
           <a href="#/questions" className={className}>
             {BACK_TO_QUESTIONS.no_evidence}
