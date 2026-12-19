@@ -32,11 +32,34 @@ export const RETRYING_LINE = "つながりが切れたので、もう一度送�
 /** 予備の道（Supabase）に送っている間の一言。 */
 export const FALLBACK_LINE = "予備の道から、もう一度送っています";
 
-/** 待ち時間に出す一言。送り直している間は、数字に関係なく、いま送っている道の一言。 */
-export function waitingLine(percent: number, stage: "sending" | "retrying" | "fallback"): string {
+/**
+ * 遅いと言い出す待ち時間（秒）。演出の数字なので numbers.md には書かない。
+ * 数字は 10 秒ごろには 90 近くで止まって見える（SPEED_MS が 1.8 秒なので、約 10 秒で 89 になる）。
+ * それより短いと、普通の通信（見本のモードの約 5 秒や、速い本物の診断）にも出てしまう。
+ * 本物の診断は作り直しや自動の送り直しで長くなることがあり、止まって見えて押し直されるのを防ぐ。
+ */
+export const SLOW_AFTER_SEC = 10;
+
+/** 時間がかかっているときの一言。まだ閾値に届かないなら null。 */
+export const SLOW_LINE = "少し時間がかかっています。このままお待ちください";
+
+/** 閾値を過ぎたら遅い一言、まだなら null。 */
+export function slowLine(elapsedMs: number): string | null {
+  return elapsedMs >= SLOW_AFTER_SEC * 1000 ? SLOW_LINE : null;
+}
+
+/**
+ * 待ち時間に出す一言。送り直している間は、数字や時間に関係なく、いま送っている道の一言（本当にしていること）。
+ * それ以外で、経過が閾値を過ぎたら遅い一言。elapsedMs を渡さなければ、遅い一言は出さない。
+ */
+export function waitingLine(
+  percent: number,
+  stage: "sending" | "retrying" | "fallback",
+  elapsedMs = 0,
+): string {
   if (stage === "retrying") return RETRYING_LINE;
   if (stage === "fallback") return FALLBACK_LINE;
-  return statusLine(percent);
+  return slowLine(elapsedMs) ?? statusLine(percent);
 }
 
 /** 光の粒を真ん中に集める強さ（0〜1）。終わりに近づくと集まる。 */
